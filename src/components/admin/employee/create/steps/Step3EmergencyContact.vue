@@ -150,26 +150,6 @@ const form = computed({
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
-          <!-- Preferred Language -->
-          <div class="mb-4">
-            <Select
-              v-model="form.preferred_language"
-              label="Preferred Language"
-              placeholder="Select language"
-              :error="props.errors?.preferred_language?.join(', ')"
-              :options="[
-                { value: 'en', label: 'English' },
-                { value: 'id', label: 'Indonesian' },
-                { value: 'es', label: 'Spanish' },
-                { value: 'fr', label: 'French' },
-              ]"
-            >
-              <template #icon>
-                <Globe class="w-5 h-5 text-gray-400" />
-              </template>
-            </Select>
-          </div>
-
           <!-- Additional Notes -->
           <div class="md:col-span-2 mb-4">
             <TextArea

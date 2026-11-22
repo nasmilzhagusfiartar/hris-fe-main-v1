@@ -1,37 +1,20 @@
 import { createI18n } from "vue-i18n";
 import en from "@/locales/en.json";
-import id from "@/locales/id.json";
-
-const STORAGE_KEY = "hip_locale";
-const SUPPORTED_LOCALES = ["en", "id"];
-
-function getSavedLocale() {
-  try {
-    const saved = window.localStorage.getItem(STORAGE_KEY);
-    if (saved && SUPPORTED_LOCALES.includes(saved)) {
-      return saved;
-    }
-  } catch (e) {
-    // Ignore storage access errors (e.g. private browsing / restricted storage)
-  }
-  return "en";
-}
 
 export const i18n = createI18n({
   legacy: false,
   globalInjection: true,
-  locale: getSavedLocale(),
+  locale: "en",
   fallbackLocale: "en",
   missingWarn: import.meta.env.DEV,
   fallbackWarn: import.meta.env.DEV,
   messages: {
     en,
-    id,
   },
 });
 
 export function getLocale() {
-  return i18n.global.locale.value;
+  return "en";
 }
 
 export function updateDocumentTitle(routeName) {
@@ -46,24 +29,8 @@ export function updateDocumentTitle(routeName) {
   }
 }
 
-export function setLocale(locale) {
-  if (!SUPPORTED_LOCALES.includes(locale)) return;
-  i18n.global.locale.value = locale;
-  try {
-    window.localStorage.setItem(STORAGE_KEY, locale);
-  } catch (e) {
-    // Ignore storage write errors
-  }
-  if (typeof document !== "undefined") {
-    document.documentElement.lang = locale;
-    if (window.__HIP_CURRENT_ROUTE_NAME__) {
-      updateDocumentTitle(window.__HIP_CURRENT_ROUTE_NAME__);
-    }
-  }
-}
-
 export function getIntlLocale() {
-  return getLocale() === "id" ? "id-ID" : "en-US";
+  return "en-US";
 }
 
 export function formatRoleLabel(role) {
@@ -94,7 +61,7 @@ export function formatEnumLabel(val) {
 }
 
 if (typeof document !== "undefined") {
-  document.documentElement.lang = getLocale();
+  document.documentElement.lang = "en";
 }
 
 export default i18n;

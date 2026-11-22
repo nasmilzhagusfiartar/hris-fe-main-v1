@@ -22,13 +22,12 @@ export const formatRupiahCompact = (amount) => {
   if (!n) return "Rp 0";
   const abs = Math.abs(n);
   const sign = n < 0 ? "-" : "";
-  const isId = getIntlLocale() === "id-ID";
   if (abs >= 1000000000) {
-    return `Rp ${sign}${(abs / 1000000000).toFixed(1)}${isId ? " M" : "B"}`;
+    return `Rp ${sign}${(abs / 1000000000).toFixed(1)}B`;
   } else if (abs >= 1000000) {
-    return `Rp ${sign}${(abs / 1000000).toFixed(1)}${isId ? " Jt" : "M"}`;
+    return `Rp ${sign}${(abs / 1000000).toFixed(1)}M`;
   } else if (abs >= 1000) {
-    return `Rp ${sign}${(abs / 1000).toFixed(1)}${isId ? " Rb" : "K"}`;
+    return `Rp ${sign}${(abs / 1000).toFixed(1)}K`;
   }
   return formatRupiah(n);
 };

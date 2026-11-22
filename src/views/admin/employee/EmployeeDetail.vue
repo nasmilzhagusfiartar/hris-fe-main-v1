@@ -637,12 +637,6 @@ onMounted(() => {
               {{ employee.code }}
             </span>
           </div>
-          <div class="flex justify-between items-center">
-            <span class="text-brand-light text-base">Preferred Language</span>
-            <span class="text-brand-dark text-base font-medium">
-              {{ capitalize(employee.preferred_language) || "-" }}
-            </span>
-          </div>
           <div class="space-y-2" v-if="employee.additional_notes">
             <span class="text-brand-light text-base mb-[10px] block"
               >Additional Notes</span

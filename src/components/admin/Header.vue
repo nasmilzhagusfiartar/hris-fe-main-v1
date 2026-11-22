@@ -21,7 +21,6 @@ import { can } from "@/helpers/permissionHelper";
 import { useClickOutside } from "@/composables/useClickOutside";
 import { getTimeAgo } from "@/utils/dateUtils";
 import { formatRoleLabel } from "@/plugins/i18n";
-import LanguageToggle from "@/components/common/LanguageToggle.vue";
 
 const { t, te } = useI18n();
 
@@ -187,9 +186,6 @@ onUnmounted(() => {
       </div>
 
       <div class="flex items-center gap-3 sm:gap-4">
-        <!-- Language Toggle (EN | ID) -->
-        <LanguageToggle />
-
         <!-- Action Buttons: Notifications & Settings (Chat Removed) -->
         <div class="flex items-center gap-2.5 sm:gap-3">
           <!-- Notification Bell & Dropdown -->

@@ -5,7 +5,6 @@ import { useI18n } from "vue-i18n";
 import Alert from "@/components/common/Alert.vue";
 import Input from "@/components/common/form/Input.vue";
 import PasswordInput from "@/components/common/form/PasswordInput.vue";
-import LanguageToggle from "@/components/common/LanguageToggle.vue";
 import {
   AtSign,
   BuildingIcon,
@@ -124,7 +123,6 @@ const handleBackToLogin = () => {
             <p class="text-brand-dark text-xs font-normal">{{ t("auth.brandSubtitle") }}</p>
           </div>
         </div>
-        <LanguageToggle />
       </div>
 
       <!-- STEP 1: EMAIL & PASSWORD LOGIN -->
