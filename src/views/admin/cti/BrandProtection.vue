@@ -670,7 +670,7 @@
     </div>
 
     <!-- DOMAIN MODAL (4 SECTIONS) -->
-    <div v-if="selectedDomain" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-gray-900/60">
+    <div v-if="selectedDomain" @click.self="selectedDomain = null" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-gray-900/60">
       <div class="bg-white rounded-xl shadow-2xl w-full max-w-5xl border border-gray-300 overflow-hidden flex flex-col max-h-[90vh]">
         <div class="flex items-center justify-between bg-gray-100 border-b border-gray-300 px-6 py-4">
           <h3 class="text-xl font-bold text-gray-900 flex items-center gap-2">
@@ -767,7 +767,7 @@
     </div>
     
     <!-- SSL DETAIL MODAL -->
-    <div v-if="selectedSsl" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-gray-900/60">
+    <div v-if="selectedSsl" @click.self="selectedSsl = null" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-gray-900/60">
       <div class="bg-white rounded-xl shadow-2xl w-full max-w-2xl border border-gray-300 overflow-hidden">
         <div class="flex items-center justify-between bg-gray-100 border-b border-gray-300 px-6 py-4">
           <h3 class="text-xl font-bold text-gray-900 flex items-center gap-2">
@@ -809,7 +809,7 @@
     </div>
 
     <!-- SCREENSHOT PREVIEW MODAL -->
-    <div v-if="previewScreenshotUrl" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-gray-900/70">
+    <div v-if="previewScreenshotUrl" @click.self="previewScreenshotUrl = null" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-gray-900/70">
       <div class="bg-white rounded-2xl shadow-2xl max-w-4xl w-full border border-gray-300 overflow-hidden flex flex-col max-h-[90vh]">
         <div class="flex items-center justify-between bg-gray-100 border-b border-gray-300 px-6 py-4">
           <h3 class="text-base font-bold text-gray-900">Screenshot: {{ previewScreenshotDomain }}</h3>
@@ -841,6 +841,7 @@ import ctiService from '@/services/ctiService';
 import { useCtiStore } from '@/stores/cti';
 import { useAuthStore } from '@/stores/auth';
 import { useToastStore } from '@/stores/toast';
+import { useDismissibleModal } from '@/composables/useDismissibleModal';
 import { can } from '@/helpers/permissionHelper';
 import { formatDateTimeWithTz } from '@/utils/dateUtils';
 import Pagination from '@/components/admin/team/Pagination.vue';
@@ -1237,6 +1238,15 @@ const dnsMonitorData = ref(domainsList.map(d => ({
 
 const selectedDomain = ref(null);
 const selectedSsl = ref(null);
+
+useDismissibleModal(
+  () => Boolean(selectedDomain.value || selectedSsl.value || previewScreenshotUrl.value),
+  () => {
+    selectedDomain.value = null;
+    selectedSsl.value = null;
+    previewScreenshotUrl.value = null;
+  }
+);
 const isEnriching = ref(false);
 const vtData = ref(null);
 const whoisData = ref(null);

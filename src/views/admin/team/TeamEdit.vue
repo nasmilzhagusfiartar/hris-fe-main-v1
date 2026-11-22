@@ -30,6 +30,7 @@ import { useTeamStore } from "@/stores/team";
 import { useOptionStore } from "@/stores/option";
 import { useEmployeeStore } from "@/stores/employee";
 import { useToastStore } from "@/stores/toast";
+import { useDismissibleModal } from "@/composables/useDismissibleModal";
 import { storeToRefs } from "pinia";
 import router from "@/router";
 import { useRoute } from "vue-router";
@@ -66,6 +67,12 @@ const form = ref({
 
 const teamIconInput = ref(null);
 const leadModal = ref(false);
+useDismissibleModal(
+  () => leadModal.value,
+  () => {
+    leadModal.value = false;
+  }
+);
 const searchLead = ref("");
 const selectedLead = ref(null);
 
@@ -743,6 +750,7 @@ watch(
   <div
     class="fixed inset-0 backdrop-blur-sm z-50 flex items-center justify-center"
     v-if="leadModal"
+    @click.self="leadModal = false"
   >
     <div
       class="bg-white rounded-[20px] border border-[#DCDEDD] w-full max-w-4xl mx-4 max-h-[80vh] overflow-hidden"

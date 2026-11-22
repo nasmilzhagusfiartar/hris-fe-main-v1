@@ -1,6 +1,7 @@
 <script setup>
 import { ref, watch, computed } from "vue";
 import { X, ShieldPlus, Edit, Loader2 } from "lucide-vue-next";
+import { useDismissibleModal } from "@/composables/useDismissibleModal";
 
 const props = defineProps({
   show: {
@@ -18,6 +19,13 @@ const props = defineProps({
 });
 
 const emit = defineEmits(["close", "submit"]);
+
+useDismissibleModal(
+  () => Boolean(props.show),
+  () => {
+    if (!props.saving) emit("close");
+  }
+);
 
 const roleName = ref("");
 const errorMessage = ref("");

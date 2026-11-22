@@ -19,6 +19,7 @@ import { useStoreStore } from "@/stores/store";
 import { useToastStore } from "@/stores/toast";
 import { can } from "@/helpers/permissionHelper";
 import { translateApiMessage } from "@/utils/apiMessage";
+import { useDismissibleModal } from "@/composables/useDismissibleModal";
 import Pagination from "@/components/admin/team/Pagination.vue";
 
 const { t } = useI18n();
@@ -97,6 +98,27 @@ const closeModal = () => {
   formErrors.value = {};
 };
 
+const deleteTarget = ref(null);
+const deleting = ref(false);
+
+const openDeleteModal = (item) => {
+  deleteTarget.value = item;
+};
+
+const closeDeleteModal = () => {
+  deleteTarget.value = null;
+};
+
+const closeAllOverlays = () => {
+  closeModal();
+  closeDeleteModal();
+};
+
+useDismissibleModal(
+  () => showModal.value || Boolean(deleteTarget.value),
+  closeAllOverlays
+);
+
 const handleSubmit = async () => {
   saving.value = true;
   formErrors.value = {};
@@ -132,15 +154,21 @@ const handleSubmit = async () => {
 };
 
 const handleDelete = async (item) => {
-  if (!confirm(t("store.confirmDelete", { name: item.name }))) {
-    return;
-  }
+  openDeleteModal(item);
+};
+
+const confirmDelete = async () => {
+  if (!deleteTarget.value) return;
+  deleting.value = true;
   try {
-    await storeStore.deleteStore(item.id);
+    await storeStore.deleteStore(deleteTarget.value.id);
     toast.success(t("store.deletedSuccess"));
+    closeDeleteModal();
     await loadStores();
   } catch (err) {
     toast.error(translateApiMessage(err?.response?.data?.message) || t("store.deleteFailed"));
+  } finally {
+    deleting.value = false;
   }
 };
 
@@ -453,6 +481,48 @@ onMounted(loadStores);
             </button>
           </div>
         </form>
+      </div>
+    </div>
+
+    <!-- Delete Confirmation Modal -->
+    <div
+      v-if="deleteTarget"
+      class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4"
+      @click.self="closeDeleteModal"
+    >
+      <div class="bg-white rounded-2xl border border-[#DCDEDD] shadow-2xl w-full max-w-md overflow-hidden">
+        <div class="px-6 py-4 border-b border-gray-200 flex items-center justify-between">
+          <h3 class="text-base font-bold text-brand-dark">Confirm Delete</h3>
+          <button
+            type="button"
+            @click="closeDeleteModal"
+            class="w-8 h-8 rounded-full hover:bg-gray-100 flex items-center justify-center text-gray-500 cursor-pointer"
+          >
+            <X class="w-4 h-4" />
+          </button>
+        </div>
+        <div class="p-6 space-y-4">
+          <p class="text-sm text-gray-600">
+            {{ t("store.confirmDelete", { name: deleteTarget.name }) }}
+          </p>
+          <div class="flex items-center justify-end gap-2.5 pt-2 border-t border-gray-100">
+            <button
+              type="button"
+              @click="closeDeleteModal"
+              class="px-4 py-2 rounded-xl border border-[#DCDEDD] text-sm font-semibold text-gray-700 hover:bg-gray-50 cursor-pointer"
+            >
+              {{ t("common.cancel") }}
+            </button>
+            <button
+              type="button"
+              :disabled="deleting"
+              @click="confirmDelete"
+              class="px-5 py-2 rounded-xl bg-red-600 text-white text-sm font-semibold hover:bg-red-700 disabled:opacity-50 cursor-pointer"
+            >
+              {{ deleting ? t("common.saving") : t("common.delete") }}
+            </button>
+          </div>
+        </div>
       </div>
     </div>
   </div>

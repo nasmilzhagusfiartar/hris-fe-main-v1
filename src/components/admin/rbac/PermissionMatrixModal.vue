@@ -11,6 +11,7 @@ import {
   Filter,
 } from "lucide-vue-next";
 import { capitalize } from "@/utils/formatUtils";
+import { useDismissibleModal } from "@/composables/useDismissibleModal";
 import SearchInput from "@/components/common/SearchInput.vue";
 
 const props = defineProps({
@@ -33,6 +34,13 @@ const props = defineProps({
 });
 
 const emit = defineEmits(["close", "save"]);
+
+useDismissibleModal(
+  () => Boolean(props.show),
+  () => {
+    if (!props.saving) emit("close");
+  }
+);
 
 const selectedPermissions = ref([]);
 const searchQuery = ref("");

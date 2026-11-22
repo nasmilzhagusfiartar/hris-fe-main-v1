@@ -549,60 +549,27 @@ const setHighestEducation = (index: number) => {
           {{ Array.isArray(errors.educations) ? errors.educations.join(', ') : errors.educations }}
         </p>
 
-        <div class="space-y-4">
+        <div class="space-y-5">
           <div
             v-for="(edu, idx) in form.educations || []"
             :key="idx"
-            class="p-4 border border-[#DCDEDD] rounded-[14px] bg-gray-50/40 space-y-4"
+            class="p-5 border border-[#DCDEDD] rounded-[16px] bg-gray-50/40 space-y-4"
           >
-            <div class="flex items-center justify-between gap-3">
-              <label class="inline-flex items-center gap-2 cursor-pointer">
-                <input
-                  type="radio"
-                  name="highest_education_selector"
-                  :checked="Boolean(edu.is_highest)"
-                  @change="setHighestEducation(idx)"
-                  class="w-4 h-4 text-[#0C51D9] border-gray-300 focus:ring-[#0C51D9]"
-                />
-                <span class="text-sm font-semibold text-brand-dark">
-                  Education #{{ idx + 1 }}
-                  <span
-                    v-if="edu.is_highest"
-                    class="ml-1.5 px-2 py-0.5 text-xs rounded-full bg-blue-100 text-blue-700 font-semibold"
-                  >
-                    Highest Education
-                  </span>
-                  <span v-else class="ml-1.5 text-xs text-brand-light font-normal">
-                    (Mark as highest)
-                  </span>
-                </span>
-              </label>
-
-              <button
-                v-if="(form.educations || []).length > 1"
-                type="button"
-                @click="removeEducationRow(idx)"
-                class="text-xs font-semibold text-red-600 hover:text-red-700 inline-flex items-center gap-1 cursor-pointer"
-              >
-                <Trash2 class="w-3.5 h-3.5" />
-                <span>Remove</span>
-              </button>
-            </div>
-
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
+            <!-- Row 1: Level (1/3) | Institution (2/3) -->
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-4">
+              <div class="md:col-span-4">
                 <Select
                   :id="`edu_level_${idx}`"
                   :name="`educations[${idx}][level]`"
                   v-model="edu.level"
                   label="Level *"
-                  placeholder="Select education level"
+                  placeholder="Select level"
                   :options="educationLevelOptions"
                   :error="errors?.[`educations.${idx}.level`]?.join(', ')"
                   required
                 />
               </div>
-              <div>
+              <div class="md:col-span-8">
                 <Input
                   :id="`edu_institution_${idx}`"
                   :name="`educations[${idx}][institution]`"
@@ -614,7 +581,11 @@ const setHighestEducation = (index: number) => {
                   required
                 />
               </div>
-              <div>
+            </div>
+
+            <!-- Row 2: Major (1/2) | Start Year (1/6) | End Year (1/6) | GPA (1/6) -->
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-4">
+              <div class="md:col-span-6">
                 <Input
                   :id="`edu_major_${idx}`"
                   :name="`educations[${idx}][major]`"
@@ -625,49 +596,112 @@ const setHighestEducation = (index: number) => {
                   :error="errors?.[`educations.${idx}.major`]?.join(', ')"
                 />
               </div>
-              <div class="grid grid-cols-3 gap-3">
-                <div>
-                  <Input
-                    :id="`edu_start_year_${idx}`"
-                    :name="`educations[${idx}][start_year]`"
-                    type="number"
-                    min="1950"
-                    :max="currentYear"
-                    v-model="edu.start_year"
-                    label="Start Year *"
-                    placeholder="2016"
-                    :error="errors?.[`educations.${idx}.start_year`]?.join(', ')"
-                    required
-                  />
-                </div>
-                <div>
-                  <Input
-                    :id="`edu_end_year_${idx}`"
-                    :name="`educations[${idx}][end_year]`"
-                    type="number"
-                    min="1950"
-                    :max="currentYear"
-                    v-model="edu.end_year"
-                    label="End Year"
-                    placeholder="2020"
-                    :error="errors?.[`educations.${idx}.end_year`]?.join(', ')"
-                  />
-                </div>
-                <div>
-                  <Input
-                    :id="`edu_gpa_${idx}`"
-                    :name="`educations[${idx}][gpa]`"
-                    type="number"
-                    step="0.01"
-                    min="0"
-                    max="4"
-                    v-model="edu.gpa"
-                    label="GPA (0-4)"
-                    placeholder="3.50"
-                    :error="errors?.[`educations.${idx}.gpa`]?.join(', ')"
-                  />
-                </div>
+              <div class="md:col-span-2 min-w-[92px]">
+                <label
+                  :for="`edu_start_year_${idx}`"
+                  class="block mb-2 text-gray-700 font-semibold font-jakarta text-[14px]"
+                >
+                  Start Year *
+                </label>
+                <input
+                  :id="`edu_start_year_${idx}`"
+                  :name="`educations[${idx}][start_year]`"
+                  type="number"
+                  min="1950"
+                  :max="currentYear"
+                  v-model="edu.start_year"
+                  placeholder="2016"
+                  required
+                  class="w-full px-3 py-3 border border-[#DCDEDD] rounded-[16px] bg-white text-sm font-semibold text-brand-dark focus:outline-none focus:border-[#0C51D9] focus:ring-1 focus:ring-[#0C51D9] tabular-nums"
+                />
+                <p
+                  v-if="errors?.[`educations.${idx}.start_year`]"
+                  class="text-red-500 text-xs mt-1"
+                >
+                  {{ errors[`educations.${idx}.start_year`].join(', ') }}
+                </p>
               </div>
+              <div class="md:col-span-2 min-w-[92px]">
+                <label
+                  :for="`edu_end_year_${idx}`"
+                  class="block mb-2 text-gray-700 font-semibold font-jakarta text-[14px]"
+                >
+                  End Year
+                </label>
+                <input
+                  :id="`edu_end_year_${idx}`"
+                  :name="`educations[${idx}][end_year]`"
+                  type="number"
+                  min="1950"
+                  :max="currentYear"
+                  v-model="edu.end_year"
+                  placeholder="2020"
+                  class="w-full px-3 py-3 border border-[#DCDEDD] rounded-[16px] bg-white text-sm font-semibold text-brand-dark focus:outline-none focus:border-[#0C51D9] focus:ring-1 focus:ring-[#0C51D9] tabular-nums"
+                />
+                <p
+                  v-if="errors?.[`educations.${idx}.end_year`]"
+                  class="text-red-500 text-xs mt-1"
+                >
+                  {{ errors[`educations.${idx}.end_year`].join(', ') }}
+                </p>
+              </div>
+              <div class="md:col-span-2 min-w-[84px]">
+                <label
+                  :for="`edu_gpa_${idx}`"
+                  class="block mb-2 text-gray-700 font-semibold font-jakarta text-[14px]"
+                >
+                  GPA (0-4)
+                </label>
+                <input
+                  :id="`edu_gpa_${idx}`"
+                  :name="`educations[${idx}][gpa]`"
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  max="4"
+                  v-model="edu.gpa"
+                  placeholder="3.50"
+                  class="w-full px-3 py-3 border border-[#DCDEDD] rounded-[16px] bg-white text-sm font-semibold text-brand-dark focus:outline-none focus:border-[#0C51D9] focus:ring-1 focus:ring-[#0C51D9] tabular-nums"
+                />
+                <p
+                  v-if="errors?.[`educations.${idx}.gpa`]"
+                  class="text-red-500 text-xs mt-1"
+                >
+                  {{ errors[`educations.${idx}.gpa`].join(', ') }}
+                </p>
+              </div>
+            </div>
+
+            <!-- Row 3: Highest Education radio + Remove button on right -->
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pt-3 border-t border-gray-200">
+              <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+                <input
+                  type="radio"
+                  name="highest_education_selector"
+                  :checked="Boolean(edu.is_highest)"
+                  @change="setHighestEducation(idx)"
+                  class="w-4 h-4 text-[#0C51D9] border-gray-300 focus:ring-[#0C51D9]"
+                />
+                <span class="text-sm font-semibold text-brand-dark">
+                  Highest Education
+                </span>
+                <span
+                  v-if="edu.is_highest"
+                  class="px-2 py-0.5 text-xs rounded-full bg-blue-100 text-blue-700 font-semibold"
+                >
+                  Selected
+                </span>
+              </label>
+
+              <button
+                v-if="(form.educations || []).length > 1"
+                type="button"
+                @click="removeEducationRow(idx)"
+                class="self-end sm:self-auto px-3 py-1.5 rounded-lg border border-red-200 bg-red-50/60 text-xs font-semibold text-red-600 hover:bg-red-100 inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+              >
+                <Trash2 class="w-3.5 h-3.5" />
+                <span>Remove</span>
+              </button>
             </div>
           </div>
         </div>

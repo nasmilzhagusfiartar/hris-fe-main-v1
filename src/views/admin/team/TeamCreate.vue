@@ -686,6 +686,7 @@ watch(
   <div
     class="fixed inset-0 backdrop-blur-sm z-50 flex items-center justify-center"
     v-if="leadModal"
+    @click.self="leadModal = false"
   >
     <div
       class="bg-white rounded-[20px] border border-[#DCDEDD] w-full max-w-4xl mx-4 max-h-[80vh] overflow-hidden"

@@ -1,6 +1,7 @@
 <script setup>
 import { ref, computed, watch } from "vue";
 import { X, KeyRound, Loader2, Sparkles, Pencil } from "lucide-vue-next";
+import { useDismissibleModal } from "@/composables/useDismissibleModal";
 
 const props = defineProps({
   show: {
@@ -23,6 +24,13 @@ const props = defineProps({
 });
 
 const emit = defineEmits(["close", "submit"]);
+
+useDismissibleModal(
+  () => Boolean(props.show),
+  () => {
+    if (!props.saving) emit("close");
+  }
+);
 
 // Builder State
 const selectedModule = ref("");

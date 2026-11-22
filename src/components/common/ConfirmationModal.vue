@@ -1,6 +1,7 @@
 <script setup>
 import { onMounted, onUnmounted } from "vue";
 import { X, AlertTriangle } from "lucide-vue-next";
+import { useDismissibleModal } from "@/composables/useDismissibleModal";
 
 const props = defineProps({
   show: {
@@ -34,6 +35,15 @@ const props = defineProps({
 });
 
 const emit = defineEmits(["confirm", "cancel"]);
+
+useDismissibleModal(
+  () => Boolean(props.show),
+  () => {
+    if (!props.loading) {
+      emit("cancel");
+    }
+  }
+);
 
 const handleConfirm = () => {
   emit("confirm");
