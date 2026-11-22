@@ -21,13 +21,17 @@ export default [
         component: TeamCreate,
         meta: {
             requiresAuth: true,
-            roles: ['manager', 'admin', 'hr'],
+            roles: ['super-admin', 'manager', 'admin', 'hr'],
             permission: 'team-create',
         }
     },
     {
         path: '/admin/teams/edit/:id',
         name: 'admin.team.edit',
-        component: TeamEdit
+        component: TeamEdit,
+        meta: {
+            requiresAuth: true,
+            permission: 'team-edit',
+        }
     }
 ];

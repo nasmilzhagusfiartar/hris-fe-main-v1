@@ -55,12 +55,13 @@ const form = ref({
   name: "",
   expected_size: "",
   description: "",
-  icon: "",
+  icon: null,
   icon_url: "",
+  remove_icon: false,
   department: "",
-  status: "",
-  team_lead_id: "",
-  responsibilities: ["", "", ""],
+  status: "active",
+  team_lead_id: null,
+  responsibilities: [""],
 });
 
 const teamIconInput = ref(null);
@@ -70,22 +71,74 @@ const selectedLead = ref(null);
 
 const handleFetchTeam = async () => {
   const response = await fetchTeam(id);
+  if (!response) return;
 
-  form.value = response;
+  const existingResponsibilities = Array.isArray(response.responsibilities)
+    ? response.responsibilities.filter((r) => typeof r === "string" && r.trim() !== "")
+    : [];
 
-  form.value.icon_url = response.icon;
-  form.value.icon = null;
-
-  form.value.team_lead_id = response.team_lead_id;
-
-  selectedLead.value = {
-    user: response.leader,
-    job_information: response.leader?.employee_profile?.job_information,
+  form.value = {
+    id: response.id,
+    name: response.name || "",
+    expected_size: response.expected_size ?? "",
+    description: response.description || "",
+    icon: null,
+    icon_url: response.icon || "",
+    remove_icon: false,
+    department: response.department || "",
+    status: response.status || "active",
+    team_lead_id: response.team_lead_id ?? response.leader?.id ?? null,
+    responsibilities: existingResponsibilities.length > 0 ? existingResponsibilities : [""],
   };
+
+  selectedLead.value = response.leader
+    ? {
+        user: response.leader,
+        job_information: response.leader?.employee_profile?.job_information,
+      }
+    : null;
 };
 
 const handleSubmit = async () => {
-  await updateTeam(id, form.value);
+  if (!form.value.name?.trim()) {
+    toast.error("Team name is required.", "Validation Error");
+    return;
+  }
+
+  const formData = new FormData();
+  formData.append("_method", "PUT");
+  formData.append("name", form.value.name.trim());
+  if (form.value.department) {
+    formData.append("department", form.value.department);
+  }
+  if (form.value.expected_size !== "" && form.value.expected_size !== null) {
+    formData.append("expected_size", String(form.value.expected_size));
+  }
+  formData.append("description", form.value.description || "");
+  if (form.value.status) {
+    formData.append("status", form.value.status);
+  }
+  formData.append(
+    "team_lead_id",
+    form.value.team_lead_id !== null && form.value.team_lead_id !== undefined
+      ? String(form.value.team_lead_id)
+      : ""
+  );
+
+  if (form.value.icon instanceof File) {
+    formData.append("icon", form.value.icon);
+  } else if (form.value.remove_icon) {
+    formData.append("remove_icon", "1");
+  }
+
+  const cleanedResponsibilities = (form.value.responsibilities || [])
+    .map((r) => (typeof r === "string" ? r.trim() : ""))
+    .filter((r) => r !== "");
+  cleanedResponsibilities.forEach((resp) => {
+    formData.append("responsibilities[]", resp);
+  });
+
+  await updateTeam(id, formData);
 
   if (success.value) {
     toast.success(success.value || "Team updated successfully!", "Success");
@@ -120,12 +173,14 @@ const handleTeamIconSelect = (e) => {
     }
     form.value.icon = file;
     form.value.icon_url = URL.createObjectURL(file);
+    form.value.remove_icon = false;
   }
 };
 
 const handleRemoveIcon = () => {
-  form.value.icon = "";
+  form.value.icon = null;
   form.value.icon_url = "";
+  form.value.remove_icon = true;
   if (teamIconInput.value) {
     teamIconInput.value.value = "";
   }
@@ -288,12 +343,12 @@ watch(
               <Input
                 id="name"
                 name="name"
-                type="name"
+                type="text"
                 v-model="form.name"
                 label="Name *"
-                placeholder="Enter team name "
+                placeholder="Enter team name"
                 :error="error?.name?.join(', ')"
-                v-if="form.name"
+                required
               >
                 <template #icon>
                   <Users class="h-5 w-5 text-gray-400" />
@@ -446,66 +501,38 @@ watch(
           <div class="space-y-4" id="responsibilitiesContainer">
             <div
               class="responsibility-item"
-              v-for="index in 3"
-              :key="`responsibility-${index - 1}`"
-            >
-              <Input
-                :id="`responsibility_${index - 1}`"
-                :name="`responsibility_${index - 1}`"
-                type="text"
-                v-model="form.responsibilities[index - 1]"
-                :label="`Responsibility ${index} *`"
-                :error="error?.responsibilities?.[index - 1]?.join(', ')"
-                :required="true"
-                placeholder="e.g., Develop and maintain software applications"
-              >
-                <template #icon>
-                  <CheckCircle class="h-5 w-5 text-gray-400" />
-                </template>
-              </Input>
-            </div>
-          </div>
-
-          <div id="dynamicResponsibilitiesContainer">
-            <template
               v-for="(responsibility, index) in form.responsibilities"
               :key="`responsibility-${index}`"
             >
-              <div
-                v-if="index >= 3"
-                class="responsibility-item mt-4"
-                :id="`responsibility_field_${index + 1}`"
+              <label
+                class="block mb-2 text-gray-700 font-semibold font-jakarta text-[14px]"
               >
-                <label
-                  class="block mb-2 text-gray-700 font-semibold font-jakarta text-[14px]"
+                Responsibility {{ index + 1 }}
+              </label>
+              <div class="flex gap-3 items-start">
+                <Input
+                  :id="`responsibility_${index}`"
+                  :name="`responsibility_${index}`"
+                  type="text"
+                  v-model="form.responsibilities[index]"
+                  :error="error?.[`responsibilities.${index}`]?.join(', ')"
+                  placeholder="e.g., Manage daily store operations"
+                  class="flex-1"
                 >
-                  Responsibility {{ index + 1 }}
-                </label>
-                <div class="flex gap-3 items-start justify-center">
-                  <Input
-                    :id="`responsibility_${index}`"
-                    :name="`responsibility_${index}`"
-                    type="text"
-                    v-model="form.responsibilities[index]"
-                    :error="error?.responsibilities?.[index]?.join(', ')"
-                    :required="true"
-                    placeholder="Enter additional responsibility"
-                    class="flex-1"
-                  >
-                    <template #icon>
-                      <CheckCircle class="h-5 w-5 text-gray-400" />
-                    </template>
-                  </Input>
-                  <button
-                    type="button"
-                    class="w-12 h-12 border border-[#DCDEDD] rounded-[12px] hover:border-red-500 hover:bg-red-50 transition-all duration-300 flex items-center justify-center cursor-pointer"
-                    @click="removeResponsibility(index)"
-                  >
-                    <Trash2 class="w-5 h-5 text-gray-600" />
-                  </button>
-                </div>
+                  <template #icon>
+                    <CheckCircle class="h-5 w-5 text-gray-400" />
+                  </template>
+                </Input>
+                <button
+                  v-if="form.responsibilities.length > 1"
+                  type="button"
+                  class="w-12 h-12 border border-[#DCDEDD] rounded-[12px] hover:border-red-500 hover:bg-red-50 transition-all duration-300 flex items-center justify-center cursor-pointer"
+                  @click="removeResponsibility(index)"
+                >
+                  <Trash2 class="w-5 h-5 text-gray-600" />
+                </button>
               </div>
-            </template>
+            </div>
           </div>
 
           <!-- Add New Responsibility -->
@@ -701,8 +728,8 @@ watch(
           </button>
           <button
             type="button"
-            onclick="window.history.back()"
-            class="border border-[#DCDEDD] rounded-[8px] hover:border-[#0C51D9] hover:border-2 hover:bg-gray-50 transition-all duration-300 px-6 py-3 flex items-center gap-2"
+            @click="router.back()"
+            class="border border-[#DCDEDD] rounded-[8px] hover:border-[#0C51D9] hover:border-2 hover:bg-gray-50 transition-all duration-300 px-6 py-3 flex items-center gap-2 cursor-pointer"
           >
             <span class="text-brand-dark text-base font-semibold">Cancel</span>
           </button>
