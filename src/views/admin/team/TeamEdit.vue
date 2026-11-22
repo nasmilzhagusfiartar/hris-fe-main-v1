@@ -24,10 +24,10 @@ import {
   SearchX,
   ChevronDown,
 } from "lucide-vue-next";
-import { onMounted, ref, watch } from "vue";
+import { onMounted, ref, computed, watch } from "vue";
 import { debounce } from "lodash";
 import { useTeamStore } from "@/stores/team";
-import { useOptionStore } from "@/stores/option";
+import { useStoreStore } from "@/stores/store";
 import { useEmployeeStore } from "@/stores/employee";
 import { useToastStore } from "@/stores/toast";
 import { useDismissibleModal } from "@/composables/useDismissibleModal";
@@ -47,22 +47,27 @@ const employeeStore = useEmployeeStore();
 const { employees } = storeToRefs(employeeStore);
 const { fetchEmployees } = employeeStore;
 
-const optionStore = useOptionStore();
-const { departments } = storeToRefs(optionStore);
-const { fetchDepartments } = optionStore;
+const storeStore = useStoreStore();
+const { stores } = storeToRefs(storeStore);
+
+const locationOptions = computed(() =>
+  (stores.value || []).map((loc) => ({
+    value: String(loc.id),
+    label: loc.type === "head_office" ? `${loc.name} (Head Office)` : `${loc.name} — ${loc.city}`,
+  }))
+);
 
 const form = ref({
   id: "",
+  store_id: "",
   name: "",
   expected_size: "",
   description: "",
   icon: null,
   icon_url: "",
   remove_icon: false,
-  department: "",
   status: "active",
   team_lead_id: null,
-  responsibilities: [""],
 });
 
 const teamIconInput = ref(null);
@@ -80,22 +85,17 @@ const handleFetchTeam = async () => {
   const response = await fetchTeam(id);
   if (!response) return;
 
-  const existingResponsibilities = Array.isArray(response.responsibilities)
-    ? response.responsibilities.filter((r) => typeof r === "string" && r.trim() !== "")
-    : [];
-
   form.value = {
     id: response.id,
+    store_id: response.store_id ? String(response.store_id) : "",
     name: response.name || "",
     expected_size: response.expected_size ?? "",
     description: response.description || "",
     icon: null,
     icon_url: response.icon || "",
     remove_icon: false,
-    department: response.department || "",
     status: response.status || "active",
     team_lead_id: response.team_lead_id ?? response.leader?.id ?? null,
-    responsibilities: existingResponsibilities.length > 0 ? existingResponsibilities : [""],
   };
 
   selectedLead.value = response.leader
@@ -111,13 +111,15 @@ const handleSubmit = async () => {
     toast.error("Team name is required.", "Validation Error");
     return;
   }
+  if (!form.value.store_id) {
+    toast.error("Location is required.", "Validation Error");
+    return;
+  }
 
   const formData = new FormData();
   formData.append("_method", "PUT");
+  formData.append("store_id", String(form.value.store_id));
   formData.append("name", form.value.name.trim());
-  if (form.value.department) {
-    formData.append("department", form.value.department);
-  }
   if (form.value.expected_size !== "" && form.value.expected_size !== null) {
     formData.append("expected_size", String(form.value.expected_size));
   }
@@ -137,13 +139,6 @@ const handleSubmit = async () => {
   } else if (form.value.remove_icon) {
     formData.append("remove_icon", "1");
   }
-
-  const cleanedResponsibilities = (form.value.responsibilities || [])
-    .map((r) => (typeof r === "string" ? r.trim() : ""))
-    .filter((r) => r !== "");
-  cleanedResponsibilities.forEach((resp) => {
-    formData.append("responsibilities[]", resp);
-  });
 
   await updateTeam(id, formData);
 
@@ -221,7 +216,7 @@ const removeResponsibility = (idx) => {
 };
 
 onMounted(async () => {
-  await fetchDepartments();
+  await storeStore.fetchStores();
   await fetchEmployees({
     limit: 6,
   });
@@ -310,7 +305,7 @@ watch(
                   <input
                     type="file"
                     id="teamIconInput"
-                    accept="image/*,.svg"
+                    accept="image/jpeg,image/png,image/webp"
                     class="hidden"
                     ref="teamIconInput"
                     @change="handleTeamIconSelect"
@@ -336,7 +331,7 @@ watch(
                     >
                   </button>
                   <p class="text-brand-light text-xs">
-                    SVG, PNG up to 2MB (recommended: icon format)
+                    JPG, PNG, WEBP up to 2MB
                   </p>
                   <p v-if="error?.icon" class="text-red-500 text-xs mt-1 font-medium">
                     {{ Array.isArray(error.icon) ? error.icon.join(', ') : error.icon }}
@@ -363,16 +358,17 @@ watch(
               </Input>
             </div>
 
-            <!-- Team Type -->
+            <!-- Location (Head Office / Store) -->
             <div class="mb-4">
               <Select
-                id="department"
-                name="department"
-                v-model="form.department"
-                label="Department *"
-                placeholder="Select department"
-                :options="departments"
-                :error="error?.department?.join(', ')"
+                id="store_id"
+                name="store_id"
+                v-model="form.store_id"
+                label="Location *"
+                placeholder="Select Head Office or Store"
+                :options="locationOptions"
+                :error="error?.store_id?.join(', ')"
+                required
               >
                 <template #icon>
                   <Tag class="h-5 w-5 text-gray-400" />
@@ -484,76 +480,6 @@ watch(
                 </div>
               </div>
             </div>
-          </div>
-        </div>
-
-        <!-- Team Responsibilities Section -->
-        <div class="bg-white border border-[#DCDEDD] rounded-[20px] p-6">
-          <div class="flex items-center gap-3 mb-6">
-            <div
-              class="w-12 h-12 bg-orange-50 rounded-[12px] flex items-center justify-center"
-            >
-              <ListCheck class="w-6 h-6 text-orange-600" />
-            </div>
-            <div>
-              <h3 class="text-brand-dark text-xl font-bold">
-                Team Responsibilities
-              </h3>
-              <p class="text-brand-light text-sm font-normal">
-                Define the key responsibilities and duties for this team
-              </p>
-            </div>
-          </div>
-
-          <div class="space-y-4" id="responsibilitiesContainer">
-            <div
-              class="responsibility-item"
-              v-for="(responsibility, index) in form.responsibilities"
-              :key="`responsibility-${index}`"
-            >
-              <label
-                class="block mb-2 text-gray-700 font-semibold font-jakarta text-[14px]"
-              >
-                Responsibility {{ index + 1 }}
-              </label>
-              <div class="flex gap-3 items-start">
-                <Input
-                  :id="`responsibility_${index}`"
-                  :name="`responsibility_${index}`"
-                  type="text"
-                  v-model="form.responsibilities[index]"
-                  :error="error?.[`responsibilities.${index}`]?.join(', ')"
-                  placeholder="e.g., Manage daily store operations"
-                  class="flex-1"
-                >
-                  <template #icon>
-                    <CheckCircle class="h-5 w-5 text-gray-400" />
-                  </template>
-                </Input>
-                <button
-                  v-if="form.responsibilities.length > 1"
-                  type="button"
-                  class="w-12 h-12 border border-[#DCDEDD] rounded-[12px] hover:border-red-500 hover:bg-red-50 transition-all duration-300 flex items-center justify-center cursor-pointer"
-                  @click="removeResponsibility(index)"
-                >
-                  <Trash2 class="w-5 h-5 text-gray-600" />
-                </button>
-              </div>
-            </div>
-          </div>
-
-          <!-- Add New Responsibility -->
-          <div class="mt-4">
-            <button
-              type="button"
-              class="w-full border-2 border-dashed border-[#DCDEDD] rounded-[16px] hover:border-[#0C51D9] hover:bg-gray-50 transition-all duration-300 px-4 py-3 flex items-center gap-3 text-left cursor-pointer"
-              @click="addNewResponsibility()"
-            >
-              <PlusCircle class="w-5 h-5 text-gray-400" />
-              <span class="text-brand-dark text-base font-medium"
-                >Add Another Responsibility</span
-              >
-            </button>
           </div>
         </div>
 

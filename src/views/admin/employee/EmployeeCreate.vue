@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, inject, computed, onMounted, watch } from "vue";
-import { useRouter } from "vue-router";
+import { useRouter, useRoute } from "vue-router";
 import { useEmployeeStore } from "@/stores/employee";
 import { useToastStore } from "@/stores/toast";
 import { storeToRefs } from "pinia";
@@ -14,6 +14,7 @@ import Step4Preview from "@/components/admin/employee/create/steps/Step4Preview.
 import ErrorModal from "@/components/admin/employee/create/ErrorModal.vue";
 
 const router = useRouter();
+const route = useRoute();
 const toast = useToastStore();
 const employeeStore = useEmployeeStore();
 const { loading, error } = storeToRefs(employeeStore);
@@ -66,9 +67,9 @@ const initialStep1 = () => ({
 
 const initialStep2 = () => ({
   job_title: "",
-  team_id: "",
+  team_id: route.query.team_id ? String(route.query.team_id) : "",
   department: "",
-  store_id: "",
+  store_id: route.query.store_id ? String(route.query.store_id) : "",
   years_experience: "",
   status: "",
   employment_type: "",

@@ -112,9 +112,42 @@ const handleRemoveTeam = () => {
   form.value.team_id = "";
 };
 
+const STORE_JOB_TITLES = [
+  "Kepala Toko",
+  "Supervisor",
+  "Kepala Kasir",
+  "Personalia",
+  "Staff Gudang",
+  "Staff E-Commerce",
+  "Satpam",
+  "Kasir",
+  "EDP / IT Support",
+  "Sales Counter (Vendor)",
+];
+
+watch(
+  () => form.value.job_title,
+  (val) => {
+    if (String(val || "").trim().toLowerCase() === "sales counter (vendor)") {
+      form.value.employment_type = "vendor";
+    }
+  }
+);
+
+watch(
+  () => form.value.store_id,
+  async (newStoreId) => {
+    await teamStore.fetchTeams(newStoreId ? { store_id: newStoreId } : undefined);
+    if (selectedTeam.value && newStoreId && String(selectedTeam.value.store_id) !== String(newStoreId)) {
+      selectedTeam.value = null;
+      form.value.team_id = "";
+    }
+  }
+);
+
 onMounted(async () => {
   await Promise.allSettled([
-    teamStore.fetchTeams(),
+    teamStore.fetchTeams(form.value.store_id ? { store_id: form.value.store_id } : undefined),
     storeStore.fetchStores({ is_active: 1 }),
     optionStore.fetchDepartments(),
     optionStore.fetchEmploymentTypes(),
@@ -122,6 +155,10 @@ onMounted(async () => {
     optionStore.fetchWorkLocations(),
     optionStore.fetchSkillLevels(),
   ]);
+  if (form.value.team_id && !selectedTeam.value) {
+    const matched = (teams.value || []).find((t: any) => String(t.id) === String(form.value.team_id));
+    if (matched) selectedTeam.value = matched;
+  }
   if (form.value.monthly_salary) {
     form.value.monthly_salary = formatRupiah(form.value.monthly_salary);
   }
@@ -170,20 +207,39 @@ watch(
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
           <div class="mb-4">
-            <Input
-              id="job_title"
-              name="job_title"
-              type="text"
-              v-model="form.job_title"
-              label="Job Title *"
-              placeholder="e.g. Senior Developer"
-              :error="errors?.job_title?.join(', ')"
-              required
+            <label
+              for="job_title"
+              class="block mb-2 text-gray-700 font-semibold font-jakarta text-[14px]"
             >
-              <template #icon>
+              Job Title *
+            </label>
+            <div class="relative">
+              <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
                 <Briefcase class="h-5 w-5 text-gray-400" />
-              </template>
-            </Input>
+              </div>
+              <input
+                id="job_title"
+                name="job_title"
+                type="text"
+                list="store-job-titles"
+                v-model="form.job_title"
+                placeholder="e.g. Kepala Toko, Kasir, Sales Counter (Vendor)"
+                required
+                class="w-full pl-12 pr-4 py-3 border border-[#DCDEDD] rounded-[16px] bg-white text-sm font-semibold text-brand-dark focus:outline-none focus:border-[#0C51D9] focus:ring-1 focus:ring-[#0C51D9]"
+              />
+              <datalist id="store-job-titles">
+                <option v-for="title in STORE_JOB_TITLES" :key="title" :value="title" />
+              </datalist>
+            </div>
+            <p v-if="errors?.job_title" class="text-red-500 text-xs mt-1 font-medium">
+              {{ Array.isArray(errors.job_title) ? errors.job_title.join(', ') : errors.job_title }}
+            </p>
+            <p
+              v-if="String(form.job_title || '').trim().toLowerCase() === 'sales counter (vendor)'"
+              class="text-xs text-blue-600 mt-1 font-medium"
+            >
+              Employment Type is automatically set to Vendor. Vendor Name is required.
+            </p>
           </div>
 
           <!-- Role -->

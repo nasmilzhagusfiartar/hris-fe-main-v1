@@ -1,10 +1,12 @@
 <script setup>
 import { ref, onMounted, watch } from "vue";
+import { useRouter } from "vue-router";
 import { useI18n } from "vue-i18n";
 import { storeToRefs } from "pinia";
 import { debounce } from "lodash";
 import {
   Store as StoreIcon,
+  Building2,
   Plus,
   Search,
   Edit,
@@ -14,20 +16,32 @@ import {
   X,
   CheckCircle2,
   XCircle,
+  ChevronDown,
+  ChevronUp,
+  UserCheck,
 } from "lucide-vue-next";
 import { useStoreStore } from "@/stores/store";
+import { useEmployeeStore } from "@/stores/employee";
 import { useToastStore } from "@/stores/toast";
 import { can } from "@/helpers/permissionHelper";
 import { translateApiMessage } from "@/utils/apiMessage";
 import { useDismissibleModal } from "@/composables/useDismissibleModal";
 import Pagination from "@/components/admin/team/Pagination.vue";
 
+const router = useRouter();
 const { t } = useI18n();
 const storeStore = useStoreStore();
+const employeeStore = useEmployeeStore();
 const toast = useToastStore();
 const { stores, meta, loading } = storeToRefs(storeStore);
+const { employees: headCandidates } = storeToRefs(employeeStore);
 
 const BRANDS = ["Toys City", "Intex Indonesia"];
+const expandedStoreId = ref(null);
+
+const toggleExpandStore = (storeId) => {
+  expandedStoreId.value = expandedStoreId.value === storeId ? null : storeId;
+};
 
 const serverOptions = ref({
   page: 1,
@@ -47,10 +61,12 @@ const saving = ref(false);
 const formErrors = ref({});
 const form = ref({
   code: "",
+  type: "store",
   name: "",
   brand: "Toys City",
   city: "",
   address: "",
+  head_user_id: "",
   is_active: true,
 });
 
@@ -69,10 +85,12 @@ const openCreateModal = () => {
   formErrors.value = {};
   form.value = {
     code: "",
+    type: "store",
     name: "",
     brand: "Toys City",
     city: "",
     address: "",
+    head_user_id: "",
     is_active: true,
   };
   showModal.value = true;
@@ -83,10 +101,12 @@ const openEditModal = (item) => {
   formErrors.value = {};
   form.value = {
     code: item.code || "",
+    type: item.type || "store",
     name: item.name || "",
-    brand: item.brand || "Toys City",
+    brand: item.brand || (item.type === "head_office" ? "PT Hero Intiputra" : "Toys City"),
     city: item.city || "",
     address: item.address || "",
+    head_user_id: item.head_user_id ? String(item.head_user_id) : "",
     is_active: Boolean(item.is_active),
   };
   showModal.value = true;
@@ -125,10 +145,12 @@ const handleSubmit = async () => {
   try {
     const payload = {
       code: form.value.code || null,
+      type: form.value.type || "store",
       name: form.value.name,
       brand: form.value.brand,
       city: form.value.city,
       address: form.value.address || null,
+      head_user_id: form.value.type === "store" && form.value.head_user_id ? Number(form.value.head_user_id) : null,
       is_active: Boolean(form.value.is_active),
     };
     if (editingStore.value) {
@@ -192,7 +214,12 @@ watch(
   { deep: true }
 );
 
-onMounted(loadStores);
+onMounted(async () => {
+  await Promise.allSettled([
+    loadStores(),
+    employeeStore.fetchEmployees({ limit: 100, status: "active" }),
+  ]);
+});
 </script>
 
 <template>
@@ -274,79 +301,153 @@ onMounted(loadStores);
           <thead>
             <tr class="bg-gray-50 border-b border-[#DCDEDD] text-xs uppercase tracking-wider text-gray-600">
               <th class="p-4 font-bold">{{ t("store.code") }}</th>
-              <th class="p-4 font-bold">{{ t("store.name") }}</th>
-              <th class="p-4 font-bold">{{ t("store.brand") }}</th>
+              <th class="p-4 font-bold">Location</th>
+              <th class="p-4 font-bold">Type / Brand</th>
               <th class="p-4 font-bold">{{ t("store.city") }}</th>
+              <th class="p-4 font-bold">Head / Teams</th>
               <th class="p-4 font-bold">{{ t("store.activeEmployees") }}</th>
               <th class="p-4 font-bold">{{ t("store.status") }}</th>
               <th class="p-4 font-bold text-right">{{ t("store.actions") }}</th>
             </tr>
           </thead>
           <tbody class="divide-y divide-gray-100 text-sm">
-            <tr v-for="item in stores" :key="item.id" class="hover:bg-blue-50/30">
-              <td class="p-4 font-mono text-xs text-gray-600">{{ item.code || "-" }}</td>
-              <td class="p-4">
-                <p class="font-semibold text-brand-dark">{{ item.name }}</p>
-                <p v-if="item.address" class="text-xs text-gray-500 mt-0.5 line-clamp-1">
-                  {{ item.address }}
-                </p>
-              </td>
-              <td class="p-4">
-                <span class="px-2.5 py-1 rounded-md text-xs font-semibold bg-blue-50 text-[#0C51D9] border border-blue-100">
-                  {{ item.brand }}
-                </span>
-              </td>
-              <td class="p-4 text-gray-700">
-                <span class="inline-flex items-center gap-1">
-                  <MapPin class="w-3.5 h-3.5 text-gray-400" />
-                  {{ item.city }}
-                </span>
-              </td>
-              <td class="p-4">
-                <span class="inline-flex items-center gap-1.5 text-xs font-semibold text-gray-700">
-                  <Users class="w-3.5 h-3.5 text-gray-400" />
-                  {{ item.active_employees_count }}
-                </span>
-              </td>
-              <td class="p-4">
-                <span
-                  v-if="item.is_active"
-                  class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200"
-                >
-                  <CheckCircle2 class="w-3.5 h-3.5" />
-                  {{ t("enums.active") }}
-                </span>
-                <span
-                  v-else
-                  class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-semibold bg-gray-100 text-gray-600 border border-gray-200"
-                >
-                  <XCircle class="w-3.5 h-3.5" />
-                  {{ t("enums.inactive") }}
-                </span>
-              </td>
-              <td class="p-4 text-right">
-                <div class="inline-flex items-center gap-2">
-                  <button
-                    v-if="can('store-edit')"
-                    type="button"
-                    @click="openEditModal(item)"
-                    :title="t('common.edit')"
-                    class="p-2 rounded-lg border border-[#DCDEDD] text-gray-600 hover:border-[#0C51D9] hover:text-[#0C51D9] cursor-pointer"
+            <template v-for="item in stores" :key="item.id">
+              <tr class="hover:bg-blue-50/30">
+                <td class="p-4 font-mono text-xs text-gray-600">{{ item.code || "-" }}</td>
+                <td class="p-4">
+                  <div class="flex items-center gap-2">
+                    <Building2 v-if="item.type === 'head_office'" class="w-4 h-4 text-indigo-600 shrink-0" />
+                    <StoreIcon v-else class="w-4 h-4 text-blue-600 shrink-0" />
+                    <div>
+                      <p class="font-semibold text-brand-dark">{{ item.name }}</p>
+                      <p v-if="item.address" class="text-xs text-gray-500 mt-0.5 line-clamp-1">
+                        {{ item.address }}
+                      </p>
+                    </div>
+                  </div>
+                </td>
+                <td class="p-4">
+                  <div class="flex flex-col gap-1 items-start">
+                    <span
+                      :class="item.type === 'head_office' ? 'bg-indigo-50 text-indigo-700 border-indigo-200' : 'bg-blue-50 text-[#0C51D9] border-blue-100'"
+                      class="px-2 py-0.5 rounded-md text-[11px] font-bold border"
+                    >
+                      {{ item.type === 'head_office' ? 'Head Office' : 'Store' }}
+                    </span>
+                    <span class="text-xs text-gray-600 font-medium">{{ item.brand }}</span>
+                  </div>
+                </td>
+                <td class="p-4 text-gray-700">
+                  <span class="inline-flex items-center gap-1">
+                    <MapPin class="w-3.5 h-3.5 text-gray-400" />
+                    {{ item.city }}
+                  </span>
+                </td>
+                <td class="p-4">
+                  <div class="space-y-1">
+                    <p v-if="item.head" class="text-xs font-semibold text-brand-dark inline-flex items-center gap-1">
+                      <UserCheck class="w-3.5 h-3.5 text-emerald-600" />
+                      {{ item.head.name }}
+                    </p>
+                    <p v-else class="text-xs text-gray-400">
+                      {{ item.type === 'head_office' ? 'Central Office' : 'No Head assigned' }}
+                    </p>
+                    <div>
+                      <button
+                        type="button"
+                        @click="toggleExpandStore(item.id)"
+                        class="inline-flex items-center gap-1 text-xs font-semibold text-[#0C51D9] hover:underline cursor-pointer"
+                      >
+                        <span>{{ item.teams_count ?? (item.teams?.length || 0) }} Teams</span>
+                        <ChevronUp v-if="expandedStoreId === item.id" class="w-3.5 h-3.5" />
+                        <ChevronDown v-else class="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                </td>
+                <td class="p-4">
+                  <span class="inline-flex items-center gap-1.5 text-xs font-semibold text-gray-700">
+                    <Users class="w-3.5 h-3.5 text-gray-400" />
+                    {{ item.active_employees_count }}
+                  </span>
+                </td>
+                <td class="p-4">
+                  <span
+                    v-if="item.is_active"
+                    class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200"
                   >
-                    <Edit class="w-4 h-4" />
-                  </button>
-                  <button
-                    v-if="can('store-delete')"
-                    type="button"
-                    @click="handleDelete(item)"
-                    :title="t('common.delete')"
-                    class="p-2 rounded-lg border border-[#DCDEDD] text-gray-600 hover:border-red-500 hover:text-red-600 cursor-pointer"
+                    <CheckCircle2 class="w-3.5 h-3.5" />
+                    {{ t("enums.active") }}
+                  </span>
+                  <span
+                    v-else
+                    class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-semibold bg-gray-100 text-gray-600 border border-gray-200"
                   >
-                    <Trash2 class="w-4 h-4" />
-                  </button>
-                </div>
-              </td>
-            </tr>
+                    <XCircle class="w-3.5 h-3.5" />
+                    {{ t("enums.inactive") }}
+                  </span>
+                </td>
+                <td class="p-4 text-right">
+                  <div class="inline-flex items-center gap-2">
+                    <button
+                      v-if="can('store-edit')"
+                      type="button"
+                      @click="openEditModal(item)"
+                      :title="t('common.edit')"
+                      class="p-2 rounded-lg border border-[#DCDEDD] text-gray-600 hover:border-[#0C51D9] hover:text-[#0C51D9] cursor-pointer"
+                    >
+                      <Edit class="w-4 h-4" />
+                    </button>
+                    <button
+                      v-if="can('store-delete')"
+                      type="button"
+                      @click="handleDelete(item)"
+                      :title="t('common.delete')"
+                      class="p-2 rounded-lg border border-[#DCDEDD] text-gray-600 hover:border-red-500 hover:text-red-600 cursor-pointer"
+                    >
+                      <Trash2 class="w-4 h-4" />
+                    </button>
+                  </div>
+                </td>
+              </tr>
+
+              <!-- Expanded Teams Row for Location -->
+              <tr v-if="expandedStoreId === item.id" class="bg-blue-50/20">
+                <td colspan="8" class="px-6 py-4">
+                  <div class="flex items-center justify-between mb-3">
+                    <p class="text-xs font-bold uppercase tracking-wider text-gray-600">
+                      Teams in {{ item.name }}
+                    </p>
+                    <button
+                      v-if="can('team-create')"
+                      type="button"
+                      @click="router.push({ name: 'admin.team.create', query: { store_id: item.id } })"
+                      class="px-3 py-1.5 rounded-lg bg-[#0C51D9] text-white text-xs font-semibold hover:bg-blue-700 inline-flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <Plus class="w-3.5 h-3.5" />
+                      <span>Add Team</span>
+                    </button>
+                  </div>
+                  <div v-if="item.teams && item.teams.length > 0" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                    <div
+                      v-for="tm in item.teams"
+                      :key="tm.id"
+                      @click="router.push({ name: 'admin.team.detail', params: { id: tm.id } })"
+                      class="p-3 bg-white rounded-xl border border-[#DCDEDD] hover:border-[#0C51D9] transition-colors cursor-pointer flex items-center justify-between gap-2"
+                    >
+                      <div>
+                        <p class="text-sm font-bold text-brand-dark">{{ tm.name }}</p>
+                        <p v-if="tm.description" class="text-xs text-gray-500 line-clamp-1">{{ tm.description }}</p>
+                      </div>
+                      <span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-gray-100 text-gray-700 shrink-0">
+                        {{ tm.members_count ?? 0 }} members
+                      </span>
+                    </div>
+                  </div>
+                  <p v-else class="text-xs text-gray-500 italic">No teams created in this location yet.</p>
+                </td>
+              </tr>
+            </template>
           </tbody>
         </table>
       </div>
@@ -385,6 +486,22 @@ onMounted(loadStores);
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label class="block text-xs font-semibold text-gray-700 mb-1">
+                Location Type *
+              </label>
+              <select
+                v-model="form.type"
+                @change="form.brand = form.type === 'head_office' ? 'PT Hero Intiputra' : 'Toys City'"
+                required
+                class="w-full px-3.5 py-2.5 text-sm border border-[#DCDEDD] rounded-xl bg-white focus:outline-none focus:border-[#0C51D9]"
+              >
+                <option value="store">Store (Retail Branch)</option>
+                <option value="head_office">Head Office</option>
+              </select>
+              <p v-if="formErrors.type" class="text-xs text-red-600 mt-1">{{ formErrors.type[0] }}</p>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-gray-700 mb-1">
                 {{ t("store.code") }}
               </label>
               <input
@@ -395,19 +512,50 @@ onMounted(loadStores);
               />
               <p v-if="formErrors.code" class="text-xs text-red-600 mt-1">{{ formErrors.code[0] }}</p>
             </div>
+          </div>
 
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label class="block text-xs font-semibold text-gray-700 mb-1">
                 {{ t("store.brand") }} *
               </label>
               <select
+                v-if="form.type === 'store'"
                 v-model="form.brand"
                 required
                 class="w-full px-3.5 py-2.5 text-sm border border-[#DCDEDD] rounded-xl bg-white focus:outline-none focus:border-[#0C51D9]"
               >
                 <option v-for="b in BRANDS" :key="b" :value="b">{{ b }}</option>
               </select>
+              <input
+                v-else
+                v-model="form.brand"
+                type="text"
+                required
+                placeholder="e.g. PT Hero Intiputra"
+                class="w-full px-3.5 py-2.5 text-sm border border-[#DCDEDD] rounded-xl focus:outline-none focus:border-[#0C51D9]"
+              />
               <p v-if="formErrors.brand" class="text-xs text-red-600 mt-1">{{ formErrors.brand[0] }}</p>
+            </div>
+
+            <div v-if="form.type === 'store'">
+              <label class="block text-xs font-semibold text-gray-700 mb-1">
+                Head of Store (Kepala Toko)
+              </label>
+              <select
+                v-model="form.head_user_id"
+                class="w-full px-3.5 py-2.5 text-sm border border-[#DCDEDD] rounded-xl bg-white focus:outline-none focus:border-[#0C51D9]"
+              >
+                <option value="">-- Not assigned --</option>
+                <option
+                  v-for="emp in headCandidates"
+                  :key="emp.id"
+                  :value="String(emp.user?.id || '')"
+                >
+                  {{ emp.user?.name }} ({{ emp.job_information?.job_title || "Staff" }})
+                </option>
+              </select>
+              <p v-if="formErrors.head_user_id" class="text-xs text-red-600 mt-1">{{ formErrors.head_user_id[0] }}</p>
             </div>
           </div>
 

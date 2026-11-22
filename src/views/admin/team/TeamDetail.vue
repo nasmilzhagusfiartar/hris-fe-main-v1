@@ -173,6 +173,20 @@ const closeAddMemberModal = () => {
 };
 
 const handleAddMember = async (employee) => {
+  const empStoreId = employee?.job_information?.store_id;
+  const teamStoreId = team.value?.store_id;
+
+  if (empStoreId && teamStoreId && Number(empStoreId) !== Number(teamStoreId)) {
+    const empName = employee?.user?.name || "This employee";
+    const targetLocation = team.value?.store?.name || "this location";
+    const confirmed = confirm(
+      `${empName} is currently assigned to another location. Adding them to this team will end their membership at the previous location and move them to ${targetLocation}. Continue?`
+    );
+    if (!confirmed) {
+      return;
+    }
+  }
+
   try {
     addingMember.value = true;
     await addMember(id, employee.id);
@@ -201,19 +215,12 @@ const handleAssignLead = async (employee) => {
   try {
     assigningLead.value = true;
     const payload = {
+      store_id: team.value.store_id,
       name: team.value.name,
       expected_size: team.value.expected_size || 1,
       description: team.value.description || "",
-      department: team.value.department || "sales",
       status: team.value.status || "active",
       team_lead_id: userId,
-      responsibilities:
-        responsibilitiesList.value.length >= 3
-          ? responsibilitiesList.value
-          : [
-              ...responsibilitiesList.value,
-              ...Array(Math.max(0, 3 - responsibilitiesList.value.length)).fill("General team duty"),
-            ],
     };
     await updateTeam(id, payload);
     if (error.value) {
@@ -467,9 +474,9 @@ watch(
 
       <div class="divide-y divide-gray-100 flex-1">
         <div class="py-3.5 flex justify-between items-center gap-4">
-          <span class="text-brand-light text-sm">{{ t("employee.department") }}</span>
+          <span class="text-brand-light text-sm">Location</span>
           <span class="text-brand-dark text-sm font-semibold text-right">
-            {{ departmentLabel }}
+            {{ team.store?.name || "-" }}
           </span>
         </div>
 
@@ -568,6 +575,14 @@ watch(
             {{ showAllMembers ? t("team.showLess") : t("team.viewMore", { count: membersList.length - 4 }) }}
           </span>
         </button>
+        <RouterLink
+          v-if="can('employee-create') && team.store_id"
+          :to="{ name: 'admin.employees.create', query: { store_id: team.store_id, team_id: team.id } }"
+          class="bg-white border border-[#0C51D9] text-[#0C51D9] hover:bg-blue-50 py-2.5 px-4 rounded-[8px] font-semibold transition-colors flex items-center gap-2 text-sm"
+        >
+          <UserPlus class="w-4 h-4" />
+          <span>Add New Employee</span>
+        </RouterLink>
         <button
           v-if="canEditTeam"
           type="button"
