@@ -148,12 +148,12 @@ export const useEmployeeStore = defineStore("employee", {
             }
         },
 
-        async fetchStatistics() {
+        async fetchStatistics(params = {}) {
             this.loadingStatistics = true;
             this.error = null;
 
             try {
-                const response = await axiosInstance.get('/employees/statistics');
+                const response = await axiosInstance.get('/employees/statistics', { params });
 
                 this.statistics = response.data.data;
             } catch (error) {

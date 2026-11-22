@@ -68,6 +68,13 @@ onMounted(async () => {
 });
 
 watch(
+  () => filters.value.store_id,
+  (newStoreId) => {
+    employeeStore.fetchStatistics(newStoreId ? { store_id: newStoreId } : {});
+  }
+);
+
+watch(
   filters,
   debounce(() => {
     serverOptions.value.page = 1; // Reset to first page when filtering

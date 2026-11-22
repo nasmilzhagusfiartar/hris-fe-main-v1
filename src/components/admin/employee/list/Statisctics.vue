@@ -18,16 +18,21 @@ onMounted(() => {
 });
 
 // Computed properties for statistics
-const total = computed(() => employeeStore.statistics.total);
+const total = computed(() => employeeStore.statistics.total || 0);
+const internalCount = computed(() => employeeStore.statistics.internal_count ?? 0);
+const vendorCount = computed(() => employeeStore.statistics.vendor_count ?? 0);
 const addedThisMonth = computed(
-  () => employeeStore.statistics.added_this_month
+  () => employeeStore.statistics.added_this_month || 0
 );
-const active = computed(() => employeeStore.statistics.active);
-const activeChange = computed(() => employeeStore.statistics.active_change);
-const onLeave = computed(() => employeeStore.statistics.on_leave);
-const onLeaveChange = computed(() => employeeStore.statistics.on_leave_change);
-const averageSalary = computed(() => employeeStore.statistics.average_salary);
-const newEmployees = computed(() => employeeStore.statistics.new_employees);
+const periodLabel = computed(
+  () => employeeStore.statistics.period_label || "This month"
+);
+const active = computed(() => employeeStore.statistics.active || 0);
+const activeChange = computed(() => employeeStore.statistics.active_change || 0);
+const onLeave = computed(() => employeeStore.statistics.on_leave || 0);
+const onLeaveChange = computed(() => employeeStore.statistics.on_leave_change || 0);
+const averageSalary = computed(() => employeeStore.statistics.average_salary || 0);
+const newEmployees = computed(() => employeeStore.statistics.new_employees || 0);
 const loading = computed(() => employeeStore.loadingStatistics);
 </script>
 
@@ -61,8 +66,8 @@ const loading = computed(() => employeeStore.loadingStatistics);
             >
               {{ loading ? "..." : total.toLocaleString() }}
             </p>
-            <p class="text-brand-white-80 text-base font-normal">
-              Company workforce
+            <p class="text-brand-white-80 text-sm font-normal">
+              Internal: <strong>{{ internalCount }}</strong> • Vendor: <strong>{{ vendorCount }}</strong>
             </p>
           </div>
           <div
@@ -126,7 +131,7 @@ const loading = computed(() => employeeStore.loadingStatistics);
           <p class="text-brand-dark text-3xl font-extrabold leading-none my-2">
             {{ loading ? "..." : newEmployees.toLocaleString() }}
           </p>
-          <p class="text-success text-sm font-medium">This month</p>
+          <p class="text-success text-sm font-medium">{{ periodLabel }}</p>
         </div>
         <div
           class="w-14 h-14 bg-blue-50 rounded-[16px] flex items-center justify-center"
@@ -147,7 +152,7 @@ const loading = computed(() => employeeStore.loadingStatistics);
           <p class="text-brand-dark text-3xl font-extrabold leading-none my-2">
             {{ loading ? "..." : `Rp ${averageSalary.toLocaleString()}` }}
           </p>
-          <p class="text-success text-sm font-medium">Company average</p>
+          <p class="text-success text-sm font-medium">Non-vendor average</p>
         </div>
         <div
           class="w-14 h-14 bg-yellow-50 rounded-[16px] flex items-center justify-center"
