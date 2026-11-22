@@ -1,0 +1,401 @@
+<script setup>
+import { ref, computed, onMounted, watch } from "vue";
+import { useRoute, useRouter, RouterLink } from "vue-router";
+import { storeToRefs } from "pinia";
+import {
+  Building2,
+  Store as StoreIcon,
+  MapPin,
+  Users,
+  UserCheck,
+  Briefcase,
+  Plus,
+  ChevronRight,
+  Crown,
+  X,
+  CheckCircle2,
+  XCircle,
+  ShieldAlert,
+} from "lucide-vue-next";
+import { useStoreStore } from "@/stores/store";
+import { useEmployeeStore } from "@/stores/employee";
+import { useAuthStore } from "@/stores/auth";
+import { useToastStore } from "@/stores/toast";
+import { can } from "@/helpers/permissionHelper";
+import { useDismissibleModal } from "@/composables/useDismissibleModal";
+
+const route = useRoute();
+const router = useRouter();
+const storeStore = useStoreStore();
+const employeeStore = useEmployeeStore();
+const authStore = useAuthStore();
+const toast = useToastStore();
+
+const { employees } = storeToRefs(employeeStore);
+
+const location = ref(null);
+const loading = ref(true);
+const forbidden = ref(false);
+const showAssignHeadModal = ref(false);
+const savingHead = ref(false);
+const selectedHeadUserId = ref("");
+
+const isStoreHeadUser = computed(() => Boolean(authStore.user?.is_store_head));
+const canAssignHead = computed(() => can("store-edit"));
+
+useDismissibleModal(
+  () => showAssignHeadModal.value,
+  () => {
+    showAssignHeadModal.value = false;
+  }
+);
+
+const managerCandidates = computed(() => {
+  const locId = location.value?.id;
+  return (employees.value || []).filter((emp) => {
+    const roles = (emp.user?.roles || []).map((r) =>
+      typeof r === "string" ? r.toLowerCase() : (r?.name || "").toLowerCase()
+    );
+    const isManager = roles.includes("manager");
+    const sameStore = !locId || !emp.job_information?.store_id || Number(emp.job_information.store_id) === Number(locId);
+    return isManager && sameStore;
+  });
+});
+
+const loadLocation = async () => {
+  loading.value = true;
+  forbidden.value = false;
+  try {
+    const data = await storeStore.fetchStore(route.params.id);
+    location.value = data;
+    selectedHeadUserId.value = data?.head_user_id ? String(data.head_user_id) : "";
+  } catch (err) {
+    if (err?.response?.status === 403) {
+      forbidden.value = true;
+      toast.error("You do not have permission to access this location.");
+    } else {
+      toast.error("Failed to load location details.");
+    }
+  } finally {
+    loading.value = false;
+  }
+};
+
+const openAssignHeadModal = async () => {
+  selectedHeadUserId.value = location.value?.head_user_id ? String(location.value.head_user_id) : "";
+  showAssignHeadModal.value = true;
+  await employeeStore.fetchEmployees({
+    limit: 100,
+    status: "active",
+    store_id: location.value?.id,
+  });
+};
+
+const handleSaveHead = async () => {
+  if (!location.value) return;
+  savingHead.value = true;
+  try {
+    await storeStore.updateStore(location.value.id, {
+      head_user_id: selectedHeadUserId.value ? Number(selectedHeadUserId.value) : null,
+    });
+    toast.success("Store head updated successfully.");
+    showAssignHeadModal.value = false;
+    await loadLocation();
+  } catch (err) {
+    toast.error(err?.response?.data?.message || "Failed to update store head.");
+  } finally {
+    savingHead.value = false;
+  }
+};
+
+watch(() => route.params.id, () => {
+  if (route.params.id) {
+    loadLocation();
+  }
+});
+
+onMounted(loadLocation);
+</script>
+
+<template>
+  <div class="space-y-6">
+    <!-- Breadcrumb -->
+    <nav class="flex items-center gap-2 text-sm text-gray-500">
+      <RouterLink
+        v-if="!isStoreHeadUser"
+        :to="{ name: 'admin.stores' }"
+        class="hover:text-[#0C51D9] font-medium"
+      >
+        Locations
+      </RouterLink>
+      <span v-else class="font-medium text-gray-600">My Store</span>
+      <ChevronRight class="w-4 h-4 text-gray-400" />
+      <span class="text-brand-dark font-semibold">{{ location?.name || "Location Detail" }}</span>
+    </nav>
+
+    <!-- Loading -->
+    <div v-if="loading" class="bg-white border border-[#DCDEDD] rounded-[20px] p-10 text-center text-sm text-gray-500">
+      Loading location details...
+    </div>
+
+    <!-- Forbidden (403) -->
+    <div
+      v-else-if="forbidden"
+      class="bg-white border border-red-200 rounded-[20px] p-10 text-center space-y-3"
+    >
+      <ShieldAlert class="w-12 h-12 text-red-500 mx-auto" />
+      <h3 class="text-lg font-bold text-gray-900">Access Denied (403)</h3>
+      <p class="text-sm text-gray-600">
+        You do not have permission to view this location.
+      </p>
+      <button
+        type="button"
+        @click="router.push({ name: 'admin.dashboard' })"
+        class="px-4 py-2 rounded-xl bg-[#0C51D9] text-white text-sm font-semibold hover:bg-blue-700 cursor-pointer"
+      >
+        Back to Dashboard
+      </button>
+    </div>
+
+    <template v-else-if="location">
+      <!-- Location Info Card -->
+      <div class="bg-white border border-[#DCDEDD] rounded-[20px] p-6">
+        <div class="flex flex-col md:flex-row md:items-start justify-between gap-4">
+          <div class="flex items-start gap-4">
+            <div
+              :class="location.type === 'head_office' ? 'bg-indigo-50 text-indigo-600' : 'bg-blue-50 text-[#0C51D9]'"
+              class="w-14 h-14 rounded-[16px] flex items-center justify-center shrink-0"
+            >
+              <Building2 v-if="location.type === 'head_office'" class="w-7 h-7" />
+              <StoreIcon v-else class="w-7 h-7" />
+            </div>
+            <div class="space-y-1.5">
+              <div class="flex flex-wrap items-center gap-2">
+                <h2 class="text-2xl font-extrabold text-brand-dark">{{ location.name }}</h2>
+                <span
+                  :class="location.type === 'head_office' ? 'bg-indigo-50 text-indigo-700 border-indigo-200' : 'bg-blue-50 text-[#0C51D9] border-blue-200'"
+                  class="px-2.5 py-0.5 rounded-md text-xs font-bold border"
+                >
+                  {{ location.type === "head_office" ? "Head Office" : "Store" }}
+                </span>
+                <span
+                  v-if="location.is_active"
+                  class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200"
+                >
+                  <CheckCircle2 class="w-3.5 h-3.5" /> Active
+                </span>
+                <span
+                  v-else
+                  class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-xs font-semibold bg-gray-100 text-gray-600 border border-gray-200"
+                >
+                  <XCircle class="w-3.5 h-3.5" /> Inactive
+                </span>
+              </div>
+              <div class="flex flex-wrap items-center gap-4 text-sm text-gray-600">
+                <span v-if="location.code" class="font-mono text-xs bg-gray-100 px-2 py-0.5 rounded">{{ location.code }}</span>
+                <span class="font-semibold">{{ location.brand }}</span>
+                <span class="inline-flex items-center gap-1">
+                  <MapPin class="w-4 h-4 text-gray-400" />
+                  {{ location.city }}
+                </span>
+              </div>
+              <p v-if="location.address" class="text-sm text-gray-500">
+                {{ location.address }}
+              </p>
+            </div>
+          </div>
+
+          <!-- Store Head (Kepala Toko) -->
+          <div
+            v-if="location.type === 'store'"
+            class="bg-gray-50 border border-[#DCDEDD] rounded-2xl p-4 min-w-[240px] space-y-2"
+          >
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-bold uppercase tracking-wider text-gray-500">
+                Store Head (Kepala Toko)
+              </span>
+              <Crown class="w-4 h-4 text-amber-500" />
+            </div>
+            <div v-if="location.head">
+              <p class="text-sm font-bold text-brand-dark">{{ location.head.name }}</p>
+              <p class="text-xs text-gray-500">{{ location.head.email }}</p>
+            </div>
+            <p v-else class="text-xs text-gray-400 italic">Not assigned yet</p>
+            <button
+              v-if="canAssignHead"
+              type="button"
+              @click="openAssignHeadModal"
+              class="w-full mt-1 px-3 py-1.5 rounded-xl border border-[#0C51D9] text-[#0C51D9] hover:bg-blue-50 text-xs font-semibold transition-colors cursor-pointer"
+            >
+              Assign Store Head
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Summary Stats Cards -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="bg-white border border-[#DCDEDD] rounded-[20px] p-5 flex items-center justify-between">
+          <div>
+            <p class="text-xs font-semibold text-gray-500 uppercase">Active Employees</p>
+            <p class="text-3xl font-extrabold text-brand-dark mt-1">
+              {{ location.active_employees_count ?? 0 }}
+            </p>
+            <p class="text-xs text-gray-500 mt-1">
+              Internal: <strong>{{ location.internal_employees_count ?? 0 }}</strong> • Vendor: <strong>{{ location.vendor_employees_count ?? 0 }}</strong>
+            </p>
+          </div>
+          <div class="w-12 h-12 rounded-2xl bg-blue-50 flex items-center justify-center text-[#0C51D9]">
+            <Users class="w-6 h-6" />
+          </div>
+        </div>
+
+        <div class="bg-white border border-[#DCDEDD] rounded-[20px] p-5 flex items-center justify-between">
+          <div>
+            <p class="text-xs font-semibold text-gray-500 uppercase">Teams in Location</p>
+            <p class="text-3xl font-extrabold text-brand-dark mt-1">
+              {{ location.teams_count ?? (location.teams?.length || 0) }}
+            </p>
+            <p class="text-xs text-gray-500 mt-1">Active operational units</p>
+          </div>
+          <div class="w-12 h-12 rounded-2xl bg-emerald-50 flex items-center justify-center text-emerald-600">
+            <UserCheck class="w-6 h-6" />
+          </div>
+        </div>
+
+        <div class="bg-white border border-[#DCDEDD] rounded-[20px] p-5">
+          <div class="flex items-center justify-between mb-2">
+            <p class="text-xs font-semibold text-gray-500 uppercase">By Job Title</p>
+            <Briefcase class="w-4 h-4 text-gray-400" />
+          </div>
+          <div
+            v-if="location.job_title_breakdown && location.job_title_breakdown.length > 0"
+            class="flex flex-wrap gap-1.5"
+          >
+            <span
+              v-for="item in location.job_title_breakdown"
+              :key="item.job_title"
+              class="px-2 py-0.5 rounded-md bg-gray-100 text-xs font-semibold text-gray-700"
+            >
+              {{ item.job_title }}: {{ item.count }}
+            </span>
+          </div>
+          <p v-else class="text-xs text-gray-400 italic">No active employees assigned yet.</p>
+        </div>
+      </div>
+
+      <!-- Teams List in Location -->
+      <div class="bg-white border border-[#DCDEDD] rounded-[20px] p-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+          <div>
+            <h3 class="text-lg font-bold text-brand-dark">Teams in {{ location.name }}</h3>
+            <p class="text-sm text-gray-500">Click a team to manage its team lead and members</p>
+          </div>
+          <button
+            v-if="can('team-create')"
+            type="button"
+            @click="router.push({ name: 'admin.team.create', query: { store_id: location.id } })"
+            class="btn-primary rounded-[12px] border border-[#2151A0] blue-gradient blue-btn-shadow hover:brightness-110 px-4 py-2.5 text-white text-sm font-semibold inline-flex items-center gap-2 cursor-pointer"
+          >
+            <Plus class="w-4 h-4" />
+            <span>Add Team</span>
+          </button>
+        </div>
+
+        <div
+          v-if="location.teams && location.teams.length > 0"
+          class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"
+        >
+          <div
+            v-for="team in location.teams"
+            :key="team.id"
+            @click="router.push({ name: 'admin.team.detail', params: { id: team.id } })"
+            class="p-5 rounded-2xl border border-[#DCDEDD] hover:border-[#0C51D9] hover:shadow-md transition-all cursor-pointer flex flex-col justify-between gap-4"
+          >
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between gap-2">
+                <h4 class="text-base font-bold text-brand-dark">{{ team.name }}</h4>
+                <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-50 text-[#0C51D9]">
+                  {{ team.members_count ?? 0 }} members
+                </span>
+              </div>
+              <p v-if="team.description" class="text-xs text-gray-500 line-clamp-2">
+                {{ team.description }}
+              </p>
+            </div>
+
+            <div class="pt-3 border-t border-gray-100 flex items-center justify-between text-xs">
+              <span class="text-gray-500">
+                Lead: <strong class="text-brand-dark">{{ team.leader?.name || "Unassigned" }}</strong>
+              </span>
+              <span class="text-[#0C51D9] font-semibold inline-flex items-center gap-0.5">
+                View <ChevronRight class="w-3.5 h-3.5" />
+              </span>
+            </div>
+          </div>
+        </div>
+        <p v-else class="text-sm text-gray-500 italic py-6 text-center">
+          No teams created in this location yet.
+        </p>
+      </div>
+    </template>
+
+    <!-- Assign Store Head Modal -->
+    <div
+      v-if="showAssignHeadModal"
+      class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4"
+      @click.self="showAssignHeadModal = false"
+    >
+      <div class="bg-white rounded-2xl border border-[#DCDEDD] shadow-2xl w-full max-w-md overflow-hidden">
+        <div class="px-6 py-4 border-b border-gray-200 flex items-center justify-between">
+          <h3 class="text-base font-bold text-brand-dark">Assign Store Head (Kepala Toko)</h3>
+          <button
+            type="button"
+            @click="showAssignHeadModal = false"
+            class="w-8 h-8 rounded-full hover:bg-gray-100 flex items-center justify-center text-gray-500 cursor-pointer"
+          >
+            <X class="w-4 h-4" />
+          </button>
+        </div>
+        <div class="p-6 space-y-4">
+          <p class="text-xs text-gray-500">
+            Select an active employee with the Manager role assigned to this store.
+          </p>
+          <select
+            v-model="selectedHeadUserId"
+            class="w-full px-3.5 py-2.5 text-sm border border-[#DCDEDD] rounded-xl bg-white focus:outline-none focus:border-[#0C51D9]"
+          >
+            <option value="">-- Unassign Store Head --</option>
+            <option
+              v-for="emp in managerCandidates"
+              :key="emp.id"
+              :value="String(emp.user?.id || '')"
+            >
+              {{ emp.user?.name }} ({{ emp.job_information?.job_title || "Manager" }})
+            </option>
+          </select>
+          <p v-if="managerCandidates.length === 0" class="text-xs text-amber-600">
+            No active Manager found for this location. Assign an employee with the Manager role to this store first.
+          </p>
+          <div class="flex items-center justify-end gap-2.5 pt-2 border-t border-gray-100">
+            <button
+              type="button"
+              @click="showAssignHeadModal = false"
+              class="px-4 py-2 rounded-xl border border-[#DCDEDD] text-sm font-semibold text-gray-700 hover:bg-gray-50 cursor-pointer"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              :disabled="savingHead"
+              @click="handleSaveHead"
+              class="px-5 py-2 rounded-xl bg-[#0C51D9] text-white text-sm font-semibold hover:bg-blue-700 disabled:opacity-50 cursor-pointer"
+            >
+              {{ savingHead ? "Saving..." : "Save" }}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>

@@ -21,6 +21,7 @@ import {
   UserCheck,
 } from "lucide-vue-next";
 import { useStoreStore } from "@/stores/store";
+import { useTeamStore } from "@/stores/team";
 import { useEmployeeStore } from "@/stores/employee";
 import { useToastStore } from "@/stores/toast";
 import { can } from "@/helpers/permissionHelper";
@@ -31,10 +32,43 @@ import Pagination from "@/components/admin/team/Pagination.vue";
 const router = useRouter();
 const { t } = useI18n();
 const storeStore = useStoreStore();
+const teamStore = useTeamStore();
 const employeeStore = useEmployeeStore();
 const toast = useToastStore();
 const { stores, meta, loading } = storeToRefs(storeStore);
+const { teams: allTeams, loading: loadingTeams } = storeToRefs(teamStore);
 const { employees: headCandidates } = storeToRefs(employeeStore);
+
+const activeTab = ref("locations");
+const teamFilters = ref({
+  search: "",
+  store_id: "",
+  status: "",
+});
+
+const loadAllTeams = async () => {
+  await teamStore.fetchTeams({
+    search: teamFilters.value.search || undefined,
+    store_id: teamFilters.value.store_id || undefined,
+    status: teamFilters.value.status || undefined,
+  });
+};
+
+watch(
+  teamFilters,
+  debounce(() => {
+    if (activeTab.value === "teams") {
+      loadAllTeams();
+    }
+  }, 300),
+  { deep: true }
+);
+
+watch(activeTab, (tab) => {
+  if (tab === "teams") {
+    loadAllTeams();
+  }
+});
 
 const BRANDS = ["Toys City", "Intex Indonesia"];
 const expandedStoreId = ref(null);
@@ -224,6 +258,36 @@ onMounted(async () => {
 
 <template>
   <div class="space-y-6">
+    <!-- Tabs: Locations | All Teams -->
+    <div class="flex items-center gap-2 border-b border-[#DCDEDD] pb-3">
+      <button
+        type="button"
+        @click="activeTab = 'locations'"
+        :class="
+          activeTab === 'locations'
+            ? 'bg-[#0C51D9] text-white border-[#0C51D9]'
+            : 'bg-white text-gray-700 border-[#DCDEDD] hover:border-[#0C51D9]'
+        "
+        class="px-4 py-2 rounded-xl border text-sm font-semibold transition-colors cursor-pointer"
+      >
+        Locations
+      </button>
+      <button
+        type="button"
+        @click="activeTab = 'teams'"
+        :class="
+          activeTab === 'teams'
+            ? 'bg-[#0C51D9] text-white border-[#0C51D9]'
+            : 'bg-white text-gray-700 border-[#DCDEDD] hover:border-[#0C51D9]'
+        "
+        class="px-4 py-2 rounded-xl border text-sm font-semibold transition-colors cursor-pointer"
+      >
+        All Teams
+      </button>
+    </div>
+
+    <!-- TAB 1: LOCATIONS -->
+    <template v-if="activeTab === 'locations'">
     <!-- Toolbar / Filters -->
     <div class="bg-white border border-[#DCDEDD] rounded-[20px] p-4 sm:p-5 space-y-4">
       <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
@@ -315,11 +379,16 @@ onMounted(async () => {
               <tr class="hover:bg-blue-50/30">
                 <td class="p-4 font-mono text-xs text-gray-600">{{ item.code || "-" }}</td>
                 <td class="p-4">
-                  <div class="flex items-center gap-2">
+                  <div
+                    @click="router.push({ name: 'admin.locations.detail', params: { id: item.id } })"
+                    class="flex items-center gap-2 cursor-pointer group"
+                  >
                     <Building2 v-if="item.type === 'head_office'" class="w-4 h-4 text-indigo-600 shrink-0" />
                     <StoreIcon v-else class="w-4 h-4 text-blue-600 shrink-0" />
                     <div>
-                      <p class="font-semibold text-brand-dark">{{ item.name }}</p>
+                      <p class="font-semibold text-brand-dark group-hover:text-[#0C51D9] group-hover:underline">
+                        {{ item.name }}
+                      </p>
                       <p v-if="item.address" class="text-xs text-gray-500 mt-0.5 line-clamp-1">
                         {{ item.address }}
                       </p>
@@ -461,6 +530,113 @@ onMounted(async () => {
         />
       </div>
     </div>
+    </template>
+
+    <!-- TAB 2: ALL TEAMS -->
+    <template v-else>
+      <div class="bg-white border border-[#DCDEDD] rounded-[20px] p-4 sm:p-5">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div class="flex-1 relative">
+            <Search class="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              v-model="teamFilters.search"
+              type="text"
+              placeholder="Search team name..."
+              class="w-full pl-10 pr-4 py-2.5 text-sm border border-[#DCDEDD] rounded-[12px] focus:outline-none focus:border-[#0C51D9]"
+            />
+          </div>
+          <div class="flex flex-wrap items-center gap-2.5">
+            <select
+              v-model="teamFilters.store_id"
+              class="px-3.5 py-2.5 text-sm border border-[#DCDEDD] rounded-[12px] bg-white focus:outline-none focus:border-[#0C51D9]"
+            >
+              <option value="">All Locations</option>
+              <option v-for="loc in stores" :key="loc.id" :value="String(loc.id)">
+                {{ loc.name }}
+              </option>
+            </select>
+            <select
+              v-model="teamFilters.status"
+              class="px-3.5 py-2.5 text-sm border border-[#DCDEDD] rounded-[12px] bg-white focus:outline-none focus:border-[#0C51D9]"
+            >
+              <option value="">All Status</option>
+              <option value="active">Active</option>
+              <option value="forming">Forming</option>
+              <option value="planning">Planning</option>
+              <option value="dormant">Dormant</option>
+            </select>
+            <button
+              v-if="can('team-create')"
+              type="button"
+              @click="router.push({ name: 'admin.team.create' })"
+              class="btn-primary rounded-[12px] border border-[#2151A0] blue-gradient blue-btn-shadow hover:brightness-110 px-4 py-2.5 text-white text-sm font-semibold inline-flex items-center gap-2 cursor-pointer"
+            >
+              <Plus class="w-4 h-4" />
+              <span>Add Team</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-white border border-[#DCDEDD] rounded-[20px] overflow-hidden">
+        <div v-if="loadingTeams" class="p-10 text-center text-sm text-gray-500">
+          {{ t("common.loading") }}
+        </div>
+        <div v-else-if="!allTeams || allTeams.length === 0" class="p-12 text-center text-sm text-gray-500">
+          No teams found matching your filters.
+        </div>
+        <div v-else class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-gray-50 border-b border-[#DCDEDD] text-xs uppercase tracking-wider text-gray-600">
+                <th class="p-4 font-bold">Team</th>
+                <th class="p-4 font-bold">Location</th>
+                <th class="p-4 font-bold">Team Lead</th>
+                <th class="p-4 font-bold">Members</th>
+                <th class="p-4 font-bold">Status</th>
+                <th class="p-4 font-bold text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-gray-100 text-sm">
+              <tr
+                v-for="tm in allTeams"
+                :key="tm.id"
+                class="hover:bg-blue-50/30 cursor-pointer"
+                @click="router.push({ name: 'admin.team.detail', params: { id: tm.id } })"
+              >
+                <td class="p-4">
+                  <p class="font-semibold text-brand-dark">{{ tm.name }}</p>
+                  <p v-if="tm.description" class="text-xs text-gray-500 line-clamp-1">{{ tm.description }}</p>
+                </td>
+                <td class="p-4 text-gray-700 font-medium">
+                  {{ tm.store?.name || "-" }}
+                </td>
+                <td class="p-4 text-gray-700">
+                  {{ tm.leader?.name || "Unassigned" }}
+                </td>
+                <td class="p-4 text-gray-700 font-semibold">
+                  {{ tm.members_count ?? 0 }}
+                </td>
+                <td class="p-4">
+                  <span class="px-2.5 py-1 rounded-md text-xs font-semibold bg-gray-100 text-gray-700 capitalize">
+                    {{ tm.status || "active" }}
+                  </span>
+                </td>
+                <td class="p-4 text-right" @click.stop>
+                  <button
+                    type="button"
+                    @click="router.push({ name: 'admin.team.detail', params: { id: tm.id } })"
+                    class="px-3 py-1.5 rounded-lg border border-[#DCDEDD] text-xs font-semibold text-[#0C51D9] hover:border-[#0C51D9] cursor-pointer"
+                  >
+                    View
+                  </button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </template>
 
     <!-- Create / Edit Store Modal -->
     <div

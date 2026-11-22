@@ -260,6 +260,8 @@
       "admin_roles": { "title": "Roles", "subtitle": "Manage system roles and access control" },
       "admin_permissions": { "title": "Permissions", "subtitle": "Manage module permissions" },
       "admin_stores": { "title": "Locations", "subtitle": "Manage Head Office and retail store locations" },
+      "admin_locations": { "title": "Locations", "subtitle": "Manage Head Office, retail stores, and teams" },
+      "admin_locations_detail": { "title": "Location Detail", "subtitle": "View teams, store head, and active staff summary" },
       "admin_cti_brand-protection": { "title": "Brand Protection", "subtitle": "Monitor domains, SSL, DNS, and Email Breach" },
       "admin_cti_audit-user": { "title": "Audit Log", "subtitle": "Monitor user sessions and security activity" },
       "employee_profile": { "title": "My Profile", "subtitle": "Manage your personal information" },

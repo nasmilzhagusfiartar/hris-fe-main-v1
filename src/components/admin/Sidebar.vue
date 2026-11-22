@@ -44,6 +44,8 @@ const isManager = computed(() => userRoles.value.includes("manager"));
 const isHr = computed(() => userRoles.value.includes("hr"));
 const isFinance = computed(() => userRoles.value.includes("finance"));
 const isVendor = computed(() => Boolean(authStore.user?.is_vendor));
+const isStoreHead = computed(() => Boolean(authStore.user?.is_store_head));
+const headedStoreId = computed(() => authStore.user?.headed_store_id || null);
 
 const hasFullCtiAccess = computed(() => {
   return (
@@ -199,29 +201,70 @@ const portalSubtitle = computed(() => {
       <div v-if="hasManagementAccess">
         <h3 class="section-title">{{ t("nav.sections.management") }}</h3>
         <div class="space-y-2">
-          <!-- Our Teams -->
+          <!-- Locations (Super Admin, Admin, HR, Finance) -->
           <RouterLink
-            v-if="can('team-menu') || isManager || isHr"
-            :to="{ name: 'admin.teams' }"
+            v-if="!isStoreHead && (can('store-menu') || isAdmin || isHr || isFinance)"
+            :to="{ name: 'admin.stores' }"
             class="nav-link border border-[#DCDEDD] rounded-[20px] hover:border-[#0C51D9] hover:border-2 focus:bg-white transition-all duration-300"
             :class="{
-              'nav-link-active': $route.name?.startsWith('admin.team'),
+              'nav-link-active':
+                $route.name?.startsWith('admin.stores') ||
+                $route.name?.startsWith('admin.locations') ||
+                $route.name?.startsWith('admin.team'),
             }"
             @click="onNavigate"
           >
-            <UsersIcon
+            <StoreIcon
               class="w-5 h-5 text-gray-600"
               :class="{
-                'text-white': $route.name?.startsWith('admin.team'),
+                'text-white':
+                  $route.name?.startsWith('admin.stores') ||
+                  $route.name?.startsWith('admin.locations') ||
+                  $route.name?.startsWith('admin.team'),
               }"
             />
             <span
               class="text-brand-dark text-base font-medium"
               :class="{
-                'text-brand-white': $route.name?.startsWith('admin.team'),
+                'text-brand-white':
+                  $route.name?.startsWith('admin.stores') ||
+                  $route.name?.startsWith('admin.locations') ||
+                  $route.name?.startsWith('admin.team'),
               }"
             >
-              {{ t("nav.teams") }}
+              {{ t("nav.stores") }}
+            </span>
+          </RouterLink>
+
+          <!-- My Store (Kepala Toko) -->
+          <RouterLink
+            v-if="isStoreHead && headedStoreId"
+            :to="{ name: 'admin.locations.detail', params: { id: headedStoreId } }"
+            class="nav-link border border-[#DCDEDD] rounded-[20px] hover:border-[#0C51D9] hover:border-2 focus:bg-white transition-all duration-300"
+            :class="{
+              'nav-link-active':
+                $route.name === 'admin.locations.detail' ||
+                $route.name?.startsWith('admin.team'),
+            }"
+            @click="onNavigate"
+          >
+            <StoreIcon
+              class="w-5 h-5 text-gray-600"
+              :class="{
+                'text-white':
+                  $route.name === 'admin.locations.detail' ||
+                  $route.name?.startsWith('admin.team'),
+              }"
+            />
+            <span
+              class="text-brand-dark text-base font-medium"
+              :class="{
+                'text-brand-white':
+                  $route.name === 'admin.locations.detail' ||
+                  $route.name?.startsWith('admin.team'),
+              }"
+            >
+              My Store
             </span>
           </RouterLink>
 
@@ -248,32 +291,6 @@ const portalSubtitle = computed(() => {
               }"
             >
               {{ t("nav.employees") }}
-            </span>
-          </RouterLink>
-
-          <!-- Stores (Super Admin, Admin, HR) -->
-          <RouterLink
-            v-if="can('store-menu') || isAdmin || isHr"
-            :to="{ name: 'admin.stores' }"
-            class="nav-link border border-[#DCDEDD] rounded-[20px] hover:border-[#0C51D9] hover:border-2 focus:bg-white transition-all duration-300"
-            :class="{
-              'nav-link-active': $route.name?.startsWith('admin.stores'),
-            }"
-            @click="onNavigate"
-          >
-            <StoreIcon
-              class="w-5 h-5 text-gray-600"
-              :class="{
-                'text-white': $route.name?.startsWith('admin.stores'),
-              }"
-            />
-            <span
-              class="text-brand-dark text-base font-medium"
-              :class="{
-                'text-brand-white': $route.name?.startsWith('admin.stores'),
-              }"
-            >
-              {{ t("nav.stores") }}
             </span>
           </RouterLink>
 

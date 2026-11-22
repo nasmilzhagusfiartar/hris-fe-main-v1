@@ -321,6 +321,27 @@ watch(
 </script>
 
 <template>
+  <!-- Breadcrumb: Locations > [Location Name] > [Team Name] -->
+  <nav class="flex items-center gap-2 text-sm text-gray-500 mb-4 flex-wrap">
+    <RouterLink
+      :to="{ name: 'admin.stores' }"
+      class="hover:text-[#0C51D9] font-medium"
+    >
+      Locations
+    </RouterLink>
+    <span class="text-gray-400">/</span>
+    <RouterLink
+      v-if="team.store_id"
+      :to="{ name: 'admin.locations.detail', params: { id: team.store_id } }"
+      class="hover:text-[#0C51D9] font-medium"
+    >
+      {{ team.store?.name || "Location" }}
+    </RouterLink>
+    <span v-else class="text-gray-500">Unassigned Location</span>
+    <span class="text-gray-400">/</span>
+    <span class="text-brand-dark font-semibold">{{ team.name || "Team Detail" }}</span>
+  </nav>
+
   <Alert type="success" :title="success" :show="success" />
 
   <Header :team="team" />
