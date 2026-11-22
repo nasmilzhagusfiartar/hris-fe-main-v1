@@ -56,7 +56,7 @@ const timezoneOptions = [
 
 const defaultWorkDaysByLocation = () => ({
   office: [1, 2, 3, 4, 5],
-  hybrid: [1, 2, 3, 4, 5],
+  event: [1, 2, 3, 4, 5, 6, 7],
   remote: [1, 2, 3, 4, 5],
   store: [1, 2, 3, 4, 5, 6],
 });
@@ -71,7 +71,7 @@ const dayOptions = [
   { value: 7, key: "sun" },
 ];
 
-const locationKeys = ["office", "hybrid", "remote", "store"];
+const locationKeys = ["office", "event", "remote", "store"];
 
 const companyForm = reactive({
   ...company.value,

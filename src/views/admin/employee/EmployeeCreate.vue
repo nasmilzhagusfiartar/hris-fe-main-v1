@@ -50,6 +50,18 @@ const initialStep1 = () => ({
   postal_code: "",
   profile_photo: null as File | null,
   profile_photo_url: "",
+  educations: [
+    {
+      id: null as number | null,
+      level: "",
+      institution: "",
+      major: "",
+      start_year: "",
+      end_year: "",
+      gpa: "",
+      is_highest: true,
+    },
+  ],
 });
 
 const initialStep2 = () => ({
@@ -190,6 +202,50 @@ const validateStep = (step: number): boolean => {
     if (!s1.postal_code?.trim()) {
       newErrors.postal_code = ["Postal code is required."];
     }
+
+    // Clear previous education errors
+    Object.keys(newErrors).forEach((k) => {
+      if (k === "educations" || k.startsWith("educations.")) {
+        delete newErrors[k];
+      }
+    });
+
+    const edus = Array.isArray(s1.educations) ? s1.educations : [];
+    const currentYear = new Date().getFullYear();
+    if (edus.length === 0) {
+      newErrors.educations = ["At least one education entry is required."];
+    } else {
+      const highestCount = edus.filter((e: any) => Boolean(e.is_highest)).length;
+      if (highestCount !== 1) {
+        newErrors.educations = ["Exactly one education entry must be marked as the highest education."];
+      }
+      edus.forEach((edu: any, idx: number) => {
+        if (!edu.level) {
+          newErrors[`educations.${idx}.level`] = ["Education level is required."];
+        }
+        if (!edu.institution?.trim()) {
+          newErrors[`educations.${idx}.institution`] = ["Institution is required."];
+        }
+        const sy = Number(edu.start_year);
+        if (!edu.start_year || Number.isNaN(sy) || sy < 1950 || sy > currentYear) {
+          newErrors[`educations.${idx}.start_year`] = [`Start year must be between 1950 and ${currentYear}.`];
+        }
+        if (edu.end_year !== "" && edu.end_year !== null && edu.end_year !== undefined) {
+          const ey = Number(edu.end_year);
+          if (Number.isNaN(ey) || ey < 1950 || ey > currentYear) {
+            newErrors[`educations.${idx}.end_year`] = [`End year must be between 1950 and ${currentYear}.`];
+          } else if (!Number.isNaN(sy) && ey < sy) {
+            newErrors[`educations.${idx}.end_year`] = ["End year must be greater than or equal to start year."];
+          }
+        }
+        if (edu.gpa !== "" && edu.gpa !== null && edu.gpa !== undefined) {
+          const g = Number(edu.gpa);
+          if (Number.isNaN(g) || g < 0 || g > 4) {
+            newErrors[`educations.${idx}.gpa`] = ["GPA must be between 0 and 4."];
+          }
+        }
+      });
+    }
   } else if (step === 2) {
     const step2Keys = [
       "job_title",
@@ -205,7 +261,6 @@ const validateStep = (step: number): boolean => {
       "bank_name",
       "account_number",
       "account_holder_name",
-      "account_type",
     ];
     step2Keys.forEach((k) => delete newErrors[k]);
 
@@ -245,8 +300,6 @@ const validateStep = (step: number): boolean => {
       newErrors.account_number = ["Account number is required."];
     if (!s2.account_holder_name?.trim())
       newErrors.account_holder_name = ["Account holder name is required."];
-    if (!s2.account_type)
-      newErrors.account_type = ["Account type is required."];
   } else if (step === 3) {
     const step3Keys = [
       "emergency_contact_name",
@@ -287,20 +340,23 @@ const validateStep = (step: number): boolean => {
 
   let hasError = false;
   if (step === 1) {
-    hasError = [
-      "name",
-      "email",
-      "password",
-      "password_confirmation",
-      "identity_number",
-      "phone",
-      "date_of_birth",
-      "place_of_birth",
-      "gender",
-      "address",
-      "city",
-      "postal_code",
-    ].some((k) => !!newErrors[k]);
+    hasError =
+      [
+        "name",
+        "email",
+        "password",
+        "password_confirmation",
+        "identity_number",
+        "phone",
+        "date_of_birth",
+        "place_of_birth",
+        "gender",
+        "address",
+        "city",
+        "postal_code",
+        "educations",
+      ].some((k) => !!newErrors[k]) ||
+      Object.keys(newErrors).some((k) => k.startsWith("educations."));
   } else if (step === 2) {
     hasError = [
       "job_title",
@@ -316,7 +372,6 @@ const validateStep = (step: number): boolean => {
       "bank_name",
       "account_number",
       "account_holder_name",
-      "account_type",
     ].some((k) => !!newErrors[k]);
   } else if (step === 3) {
     hasError = [
@@ -496,8 +551,24 @@ const handleSubmit = async () => {
       step2Data.value.account_holder_name
     );
     formData.append("bank_branch", step2Data.value.bank_branch);
-    formData.append("account_type", step2Data.value.account_type);
     formData.append("roles[]", step2Data.value.role);
+
+    // Step 1 Education History
+    (step1Data.value.educations || []).forEach((edu: any, idx: number) => {
+      formData.append(`educations[${idx}][level]`, edu.level || "");
+      formData.append(`educations[${idx}][institution]`, edu.institution || "");
+      if (edu.major) {
+        formData.append(`educations[${idx}][major]`, edu.major);
+      }
+      formData.append(`educations[${idx}][start_year]`, String(edu.start_year || ""));
+      if (edu.end_year !== "" && edu.end_year !== null && edu.end_year !== undefined) {
+        formData.append(`educations[${idx}][end_year]`, String(edu.end_year));
+      }
+      if (edu.gpa !== "" && edu.gpa !== null && edu.gpa !== undefined) {
+        formData.append(`educations[${idx}][gpa]`, String(edu.gpa));
+      }
+      formData.append(`educations[${idx}][is_highest]`, edu.is_highest ? "1" : "0");
+    });
 
     // Step 3 data (Emergency Contacts & Additional Info)
     formData.append(

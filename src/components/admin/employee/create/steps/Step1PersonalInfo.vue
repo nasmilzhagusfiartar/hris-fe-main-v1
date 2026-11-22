@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Input, PasswordInput, TextArea } from "@/components/common/form";
+import { Input, PasswordInput, TextArea, Select } from "@/components/common/form";
 import {
   User,
   Mail,
@@ -13,8 +13,12 @@ import {
   Camera,
   FolderOpen,
   X,
+  GraduationCap,
+  Plus,
+  Trash2,
 } from "lucide-vue-next";
 import { ref, computed } from "vue";
+import { can } from "@/helpers/permissionHelper";
 
 interface Props {
   modelValue: any;
@@ -61,6 +65,58 @@ const deletePhoto = () => {
   if (profilePhotoInput.value) {
     profilePhotoInput.value.value = "";
   }
+};
+
+const canManageEducation = computed(
+  () => can("employee-create") || can("employee-edit")
+);
+
+const currentYear = new Date().getFullYear();
+
+const educationLevelOptions = [
+  { value: "sd", label: "SD (Elementary)" },
+  { value: "smp", label: "SMP (Junior High)" },
+  { value: "sma_smk", label: "SMA / SMK (High School)" },
+  { value: "d3", label: "D3 (Diploma 3)" },
+  { value: "d4", label: "D4 (Diploma 4)" },
+  { value: "s1", label: "S1 (Bachelor)" },
+  { value: "s2", label: "S2 (Master)" },
+  { value: "s3", label: "S3 (Doctorate)" },
+  { value: "other", label: "Other" },
+];
+
+const addEducationRow = () => {
+  if (!Array.isArray(form.value.educations)) {
+    form.value.educations = [];
+  }
+  form.value.educations.push({
+    id: null,
+    level: "",
+    institution: "",
+    major: "",
+    start_year: "",
+    end_year: "",
+    gpa: "",
+    is_highest: form.value.educations.length === 0,
+  });
+};
+
+const removeEducationRow = (index: number) => {
+  if (!Array.isArray(form.value.educations) || form.value.educations.length <= 1) {
+    return;
+  }
+  const wasHighest = Boolean(form.value.educations[index]?.is_highest);
+  form.value.educations.splice(index, 1);
+  if (wasHighest && form.value.educations.length > 0) {
+    form.value.educations[0].is_highest = true;
+  }
+};
+
+const setHighestEducation = (index: number) => {
+  if (!Array.isArray(form.value.educations)) return;
+  form.value.educations.forEach((edu: any, idx: number) => {
+    edu.is_highest = idx === index;
+  });
 };
 </script>
 
@@ -450,6 +506,168 @@ const deletePhoto = () => {
                   <Hash class="h-5 w-5 text-gray-400" />
                 </template>
               </Input>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Education History Section (only editable for users with employee-create / employee-edit) -->
+      <div
+        v-if="canManageEducation"
+        class="bg-white border border-[#DCDEDD] rounded-[20px] p-6 mt-6"
+      >
+        <div class="flex items-center justify-between gap-3 mb-6">
+          <div class="flex items-center gap-3">
+            <div
+              class="w-12 h-12 bg-indigo-50 rounded-[12px] flex items-center justify-center"
+            >
+              <GraduationCap class="w-6 h-6 text-indigo-600" />
+            </div>
+            <div>
+              <h3 class="text-brand-dark text-xl font-bold">
+                Education History *
+              </h3>
+              <p class="text-brand-light text-sm font-normal">
+                Add at least one education record and mark exactly one as highest
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            @click="addEducationRow"
+            class="px-4 py-2 rounded-[10px] border border-[#0C51D9] text-[#0C51D9] hover:bg-blue-50 text-sm font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+          >
+            <Plus class="w-4 h-4" />
+            <span>Add Education</span>
+          </button>
+        </div>
+
+        <p
+          v-if="errors?.educations"
+          class="text-red-500 text-xs font-medium mb-4"
+        >
+          {{ Array.isArray(errors.educations) ? errors.educations.join(', ') : errors.educations }}
+        </p>
+
+        <div class="space-y-4">
+          <div
+            v-for="(edu, idx) in form.educations || []"
+            :key="idx"
+            class="p-4 border border-[#DCDEDD] rounded-[14px] bg-gray-50/40 space-y-4"
+          >
+            <div class="flex items-center justify-between gap-3">
+              <label class="inline-flex items-center gap-2 cursor-pointer">
+                <input
+                  type="radio"
+                  name="highest_education_selector"
+                  :checked="Boolean(edu.is_highest)"
+                  @change="setHighestEducation(idx)"
+                  class="w-4 h-4 text-[#0C51D9] border-gray-300 focus:ring-[#0C51D9]"
+                />
+                <span class="text-sm font-semibold text-brand-dark">
+                  Education #{{ idx + 1 }}
+                  <span
+                    v-if="edu.is_highest"
+                    class="ml-1.5 px-2 py-0.5 text-xs rounded-full bg-blue-100 text-blue-700 font-semibold"
+                  >
+                    Highest Education
+                  </span>
+                  <span v-else class="ml-1.5 text-xs text-brand-light font-normal">
+                    (Mark as highest)
+                  </span>
+                </span>
+              </label>
+
+              <button
+                v-if="(form.educations || []).length > 1"
+                type="button"
+                @click="removeEducationRow(idx)"
+                class="text-xs font-semibold text-red-600 hover:text-red-700 inline-flex items-center gap-1 cursor-pointer"
+              >
+                <Trash2 class="w-3.5 h-3.5" />
+                <span>Remove</span>
+              </button>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <Select
+                  :id="`edu_level_${idx}`"
+                  :name="`educations[${idx}][level]`"
+                  v-model="edu.level"
+                  label="Level *"
+                  placeholder="Select education level"
+                  :options="educationLevelOptions"
+                  :error="errors?.[`educations.${idx}.level`]?.join(', ')"
+                  required
+                />
+              </div>
+              <div>
+                <Input
+                  :id="`edu_institution_${idx}`"
+                  :name="`educations[${idx}][institution]`"
+                  type="text"
+                  v-model="edu.institution"
+                  label="Institution *"
+                  placeholder="e.g. Universitas Indonesia"
+                  :error="errors?.[`educations.${idx}.institution`]?.join(', ')"
+                  required
+                />
+              </div>
+              <div>
+                <Input
+                  :id="`edu_major_${idx}`"
+                  :name="`educations[${idx}][major]`"
+                  type="text"
+                  v-model="edu.major"
+                  label="Major (Optional)"
+                  placeholder="e.g. Management / IPA"
+                  :error="errors?.[`educations.${idx}.major`]?.join(', ')"
+                />
+              </div>
+              <div class="grid grid-cols-3 gap-3">
+                <div>
+                  <Input
+                    :id="`edu_start_year_${idx}`"
+                    :name="`educations[${idx}][start_year]`"
+                    type="number"
+                    min="1950"
+                    :max="currentYear"
+                    v-model="edu.start_year"
+                    label="Start Year *"
+                    placeholder="2016"
+                    :error="errors?.[`educations.${idx}.start_year`]?.join(', ')"
+                    required
+                  />
+                </div>
+                <div>
+                  <Input
+                    :id="`edu_end_year_${idx}`"
+                    :name="`educations[${idx}][end_year]`"
+                    type="number"
+                    min="1950"
+                    :max="currentYear"
+                    v-model="edu.end_year"
+                    label="End Year"
+                    placeholder="2020"
+                    :error="errors?.[`educations.${idx}.end_year`]?.join(', ')"
+                  />
+                </div>
+                <div>
+                  <Input
+                    :id="`edu_gpa_${idx}`"
+                    :name="`educations[${idx}][gpa]`"
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    max="4"
+                    v-model="edu.gpa"
+                    label="GPA (0-4)"
+                    placeholder="3.50"
+                    :error="errors?.[`educations.${idx}.gpa`]?.join(', ')"
+                  />
+                </div>
+              </div>
             </div>
           </div>
         </div>

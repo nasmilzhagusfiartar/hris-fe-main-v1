@@ -454,6 +454,7 @@ const handleMarkAsPaid = async () => {
                 <div class="text-sm">
                   <p class="text-brand-dark font-semibold">{{ emp.bank_name }}</p>
                   <p class="text-brand-light text-xs">{{ emp.account_number }}</p>
+                  <p class="text-brand-light text-xs">{{ emp.account_holder_name }}</p>
                 </div>
               </td>
               <td class="py-4 px-4 text-center">

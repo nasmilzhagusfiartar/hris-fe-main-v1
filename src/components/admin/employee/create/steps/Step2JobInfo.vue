@@ -678,11 +678,11 @@ watch(
               </template>
             </Input>
             <p class="text-brand-light text-xs font-normal mt-1">
-              Name should match the bank account holder exactly
+              Must match the name on the bank account
             </p>
           </div>
 
-          <div class="mb-4">
+          <div class="mb-4 md:col-span-2">
             <Input
               id="bank_branch"
               name="bank_branch"
@@ -696,27 +696,6 @@ watch(
                 <MapPin class="h-5 w-5 text-gray-400" />
               </template>
             </Input>
-          </div>
-
-          <div class="mb-4">
-            <Select
-              id="account_type"
-              name="account_type"
-              v-model="form.account_type"
-              label="Account Type *"
-              placeholder="Select account type"
-              :options="[
-                { value: 'savings', label: 'Savings Account' },
-                { value: 'checking', label: 'Checking Account' },
-                { value: 'current', label: 'Current Account' },
-              ]"
-              :error="errors?.account_type?.join(', ')"
-              required
-            >
-              <template #icon>
-                <Wallet class="h-5 w-5 text-gray-400" />
-              </template>
-            </Select>
           </div>
         </div>
       </div>

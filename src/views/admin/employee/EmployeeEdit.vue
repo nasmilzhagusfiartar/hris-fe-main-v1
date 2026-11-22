@@ -42,6 +42,18 @@ const step1Data = ref({
   postal_code: "",
   profile_photo: null as File | null,
   profile_photo_url: "",
+  educations: [
+    {
+      id: null as number | null,
+      level: "",
+      institution: "",
+      major: "",
+      start_year: "",
+      end_year: "",
+      gpa: "",
+      is_highest: true,
+    },
+  ],
 });
 
 // Form data for Step 2
@@ -102,6 +114,31 @@ const loadEmployeeData = async () => {
       step1Data.value.city = employee.city || "";
       step1Data.value.postal_code = employee.postal_code || "";
       step1Data.value.profile_photo_url = employee.user?.profile_photo || "";
+      if (Array.isArray(employee.educations) && employee.educations.length > 0) {
+        step1Data.value.educations = employee.educations.map((edu: any) => ({
+          id: edu.id || null,
+          level: edu.level || "",
+          institution: edu.institution || "",
+          major: edu.major || "",
+          start_year: edu.start_year ?? "",
+          end_year: edu.end_year ?? "",
+          gpa: edu.gpa ?? "",
+          is_highest: Boolean(edu.is_highest),
+        }));
+      } else {
+        step1Data.value.educations = [
+          {
+            id: null,
+            level: "",
+            institution: "",
+            major: "",
+            start_year: "",
+            end_year: "",
+            gpa: "",
+            is_highest: true,
+          },
+        ];
+      }
 
       // Step 2 - Job Information & Bank Information
       step2Data.value.job_title = employee.job_information?.job_title || "";
@@ -234,8 +271,30 @@ const handleSubmit = async () => {
     formData.append("account_number", step2Data.value.account_number);
     formData.append("account_holder_name", step2Data.value.account_holder_name);
     formData.append("bank_branch", step2Data.value.bank_branch);
-    formData.append("account_type", step2Data.value.account_type);
     formData.append("roles[]", step2Data.value.role);
+
+    // Step 1 Education History
+    const validEducations = (step1Data.value.educations || []).filter(
+      (edu: any) => edu.level || edu.institution || edu.start_year
+    );
+    validEducations.forEach((edu: any, idx: number) => {
+      if (edu.id) {
+        formData.append(`educations[${idx}][id]`, String(edu.id));
+      }
+      formData.append(`educations[${idx}][level]`, edu.level || "");
+      formData.append(`educations[${idx}][institution]`, edu.institution || "");
+      if (edu.major) {
+        formData.append(`educations[${idx}][major]`, edu.major);
+      }
+      formData.append(`educations[${idx}][start_year]`, String(edu.start_year || ""));
+      if (edu.end_year !== "" && edu.end_year !== null && edu.end_year !== undefined) {
+        formData.append(`educations[${idx}][end_year]`, String(edu.end_year));
+      }
+      if (edu.gpa !== "" && edu.gpa !== null && edu.gpa !== undefined) {
+        formData.append(`educations[${idx}][gpa]`, String(edu.gpa));
+      }
+      formData.append(`educations[${idx}][is_highest]`, edu.is_highest ? "1" : "0");
+    });
 
     // Step 3 data (Emergency Contacts & Additional Info)
     formData.append(

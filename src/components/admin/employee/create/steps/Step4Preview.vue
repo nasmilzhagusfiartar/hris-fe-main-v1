@@ -312,15 +312,60 @@ const formatText = (text: string) => {
             {{ step2Data.bank_branch || "-" }}
           </p>
         </div>
+      </div>
+    </div>
+
+    <!-- Education History -->
+    <div class="bg-white border border-[#DCDEDD] rounded-[20px] p-6">
+      <div class="flex items-center gap-3 mb-6">
+        <div
+          class="w-12 h-12 bg-indigo-50 rounded-[12px] flex items-center justify-center"
+        >
+          <Briefcase class="w-6 h-6 text-indigo-600" />
+        </div>
         <div>
-          <p class="text-brand-light text-xs font-semibold mb-1">
-            Account Type
-          </p>
-          <p class="text-brand-dark text-base font-semibold">
-            {{ formatText(step2Data.account_type) }}
+          <h3 class="text-brand-dark text-xl font-bold">Education History</h3>
+          <p class="text-brand-light text-sm font-normal">
+            Academic qualifications
           </p>
         </div>
       </div>
+
+      <div
+        v-if="step1Data.educations && step1Data.educations.length > 0"
+        class="grid grid-cols-1 md:grid-cols-2 gap-4"
+      >
+        <div
+          v-for="(edu, idx) in step1Data.educations"
+          :key="idx"
+          class="p-4 border border-[#DCDEDD] rounded-[12px] bg-gray-50/50 space-y-1"
+        >
+          <div class="flex items-center justify-between gap-2">
+            <p class="text-brand-dark text-sm font-bold">
+              {{ formatText(edu.level) }}
+            </p>
+            <span
+              v-if="edu.is_highest"
+              class="px-2 py-0.5 text-xs font-semibold rounded-full bg-blue-100 text-blue-700"
+            >
+              Highest
+            </span>
+          </div>
+          <p class="text-brand-dark text-sm font-semibold">
+            {{ edu.institution || "-" }}
+          </p>
+          <p v-if="edu.major" class="text-brand-light text-xs">
+            Major: {{ edu.major }}
+          </p>
+          <p class="text-brand-light text-xs">
+            {{ edu.start_year || "-" }} – {{ edu.end_year || "Present" }}
+            <span v-if="edu.gpa !== '' && edu.gpa !== null && edu.gpa !== undefined">
+              • GPA: {{ edu.gpa }}
+            </span>
+          </p>
+        </div>
+      </div>
+      <p v-else class="text-brand-light text-sm italic">-</p>
     </div>
 
     <!-- Emergency Contact -->

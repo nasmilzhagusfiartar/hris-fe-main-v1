@@ -677,19 +677,63 @@ onMounted(() => {
             </span>
           </div>
           <div class="flex justify-between items-center">
-            <span class="text-brand-light text-base">Account Holder</span>
+            <span class="text-brand-light text-base">Account Holder Name</span>
             <span class="text-brand-dark text-base font-medium">
-              {{ employee.bank_information?.account_holder_name }}
-            </span>
-          </div>
-          <div class="flex justify-between items-center">
-            <span class="text-brand-light text-base">Account Type</span>
-            <span class="text-brand-dark text-base font-medium">
-              {{ capitalize(employee.bank_information?.account_type) }}
+              {{ employee.bank_information?.account_holder_name || "-" }}
             </span>
           </div>
         </div>
       </div>
+    </div>
+
+    <!-- Education History -->
+    <div class="bg-white border border-[#DCDEDD] rounded-[16px] p-6 mb-6">
+      <div class="flex items-center gap-3 mb-4">
+        <div
+          class="w-12 h-12 bg-indigo-50 rounded-[12px] flex items-center justify-center"
+        >
+          <Briefcase class="w-6 h-6 text-indigo-600" />
+        </div>
+        <div>
+          <h3 class="text-brand-dark text-lg font-bold">Education History</h3>
+          <p class="text-brand-light text-sm">Academic background and qualifications</p>
+        </div>
+      </div>
+      <div
+        v-if="employee.educations && employee.educations.length > 0"
+        class="grid grid-cols-1 md:grid-cols-2 gap-4"
+      >
+        <div
+          v-for="edu in employee.educations"
+          :key="edu.id"
+          class="p-4 border border-[#DCDEDD] rounded-[12px] bg-gray-50/50 space-y-1.5"
+        >
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-brand-dark font-bold text-base">
+              {{ capitalize(edu.level) }}
+            </span>
+            <span
+              v-if="edu.is_highest"
+              class="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-blue-100 text-blue-700"
+            >
+              Highest Education
+            </span>
+          </div>
+          <p class="text-brand-dark text-sm font-semibold">
+            {{ edu.institution }}
+          </p>
+          <p v-if="edu.major" class="text-brand-light text-sm">
+            Major: {{ edu.major }}
+          </p>
+          <div class="flex items-center gap-4 text-xs text-brand-light pt-1">
+            <span>{{ edu.start_year }} – {{ edu.end_year || "Present" }}</span>
+            <span v-if="edu.gpa !== null && edu.gpa !== undefined">GPA: {{ Number(edu.gpa).toFixed(2) }}</span>
+          </div>
+        </div>
+      </div>
+      <p v-else class="text-brand-light text-sm italic">
+        No education history recorded.
+      </p>
     </div>
 
     <!-- Danger Zone (hidden for Super Admin accounts) -->
