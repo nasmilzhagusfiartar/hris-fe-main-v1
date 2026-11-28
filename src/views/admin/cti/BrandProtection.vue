@@ -450,26 +450,56 @@
 
         <!-- Progress Indicator when pending / running -->
         <div v-if="isScanningBrand || (brandScanStatus && (brandScanStatus.status === 'pending' || brandScanStatus.status === 'running'))" 
-          class="bg-blue-50 border border-blue-200 rounded-xl p-5 flex items-center gap-4">
-          <RefreshCwIcon class="w-6 h-6 text-blue-600 animate-spin flex-shrink-0" />
-          <div>
-            <p class="text-sm font-bold text-blue-900">Typosquatting scan in progress...</p>
-            <p class="text-xs text-blue-700 mt-0.5">
-              Domain: <span class="font-mono font-semibold">{{ brandScanStatus?.domain || selectedBrandDomain }}</span> | Status: <span class="uppercase font-semibold">{{ brandScanStatus?.status || 'running' }}</span>. System is automatically polling every 5 seconds.
-            </p>
+          class="bg-blue-50 border border-blue-200 rounded-xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div class="flex items-start sm:items-center gap-4">
+            <RefreshCwIcon class="w-6 h-6 text-blue-600 animate-spin flex-shrink-0 mt-0.5 sm:mt-0" />
+            <div>
+              <div class="flex flex-wrap items-center gap-2">
+                <p class="text-sm font-bold text-blue-900">Typosquatting scan in progress...</p>
+                <span :class="['text-xs font-bold px-2.5 py-0.5 rounded-full border', brandScanStatusBadge.classes]">
+                  {{ brandScanStatusBadge.label }}
+                </span>
+              </div>
+              <p class="text-xs text-blue-700 mt-1">
+                Domain: <span class="font-mono font-semibold">{{ brandScanStatus?.domain || selectedBrandDomain }}</span>
+                <span v-if="brandScanStatus?.created_at"> · Started: <span class="font-semibold">{{ formatDateTime(brandScanStatus.created_at) }}</span></span>
+                <span> · Elapsed: <span class="font-mono font-semibold">{{ brandScanElapsedText }}</span></span>
+              </p>
+              <p class="text-[11px] text-blue-600 mt-0.5">
+                Automatically polling every 5 seconds (max 15 minutes).
+              </p>
+            </div>
           </div>
         </div>
 
         <!-- Error Banner when scan failed -->
         <div v-if="brandScanStatus && brandScanStatus.status === 'failed'" 
-          class="bg-red-50 border border-red-200 rounded-xl p-5 flex items-center gap-4">
-          <ShieldAlertIcon class="w-6 h-6 text-red-600 flex-shrink-0" />
-          <div>
-            <p class="text-sm font-bold text-red-900">Typosquatting Scan Failed</p>
-            <p class="text-xs text-red-700 mt-0.5 font-medium">
-              {{ brandScanStatus.error || 'A backend error occurred while running the scan.' }}
-            </p>
+          class="bg-red-50 border border-red-200 rounded-xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div class="flex items-start sm:items-center gap-4">
+            <ShieldAlertIcon class="w-6 h-6 text-red-600 flex-shrink-0 mt-0.5 sm:mt-0" />
+            <div>
+              <div class="flex flex-wrap items-center gap-2">
+                <p class="text-sm font-bold text-red-900">Typosquatting Scan Failed</p>
+                <span :class="['text-xs font-bold px-2.5 py-0.5 rounded-full border', brandScanStatusBadge.classes]">
+                  {{ brandScanStatusBadge.label }}
+                </span>
+              </div>
+              <p class="text-xs text-red-700 mt-1 font-medium">
+                {{ brandScanStatus.error || 'A backend error occurred while running the scan.' }}
+              </p>
+              <p v-if="brandScanStatus.created_at" class="text-[11px] text-red-600/90 mt-1">
+                Started: {{ formatDateTime(brandScanStatus.created_at) }} · Duration: {{ brandScanElapsedText }}
+              </p>
+            </div>
           </div>
+          <button
+            @click="startBrandScan"
+            :disabled="isScanningBrand || !selectedBrandDomain"
+            class="self-start sm:self-center shrink-0 inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold rounded-lg bg-red-600 text-white hover:bg-red-700 disabled:opacity-50 transition-colors shadow-2xs"
+          >
+            <RefreshCwIcon class="w-3.5 h-3.5" :class="{'animate-spin': isScanningBrand}" />
+            <span>Retry</span>
+          </button>
         </div>
       </div>
 
@@ -503,13 +533,18 @@
         <div v-else class="bg-white border border-gray-300 rounded-2xl shadow-sm overflow-hidden">
           <div class="p-5 border-b border-gray-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-gray-50/50">
             <div>
-              <h4 class="text-lg font-bold text-gray-900 flex items-center gap-2">
+              <h4 class="text-lg font-bold text-gray-900 flex flex-wrap items-center gap-2">
                 Domain Scan Results: {{ brandScanStatus.domain }}
+                <span :class="['text-xs font-bold px-2.5 py-0.5 rounded-full border', brandScanStatusBadge.classes]">
+                  {{ brandScanStatusBadge.label }}
+                </span>
                 <span class="bg-blue-100 text-blue-800 text-xs px-2.5 py-0.5 rounded-full font-bold">
                   {{ brandScanStatus.total_found ?? brandScanStatus.results.length }} Found
                 </span>
               </h4>
-              <p class="text-xs text-gray-500 mt-1">Scan time: {{ formatDateTime(brandScanStatus.created_at) }}</p>
+              <p class="text-xs text-gray-500 mt-1">
+                Started: {{ formatDateTime(brandScanStatus.created_at) }} · Duration: {{ brandScanElapsedText }}
+              </p>
             </div>
           </div>
 
@@ -989,12 +1024,77 @@ const handleCheckAllEmployees = async () => {
 };
 
 // === TAB 5: TYPOSQUATTING STATE & HANDLERS ===
+const BRAND_SCAN_POLL_INTERVAL_MS = 5000;
+const BRAND_SCAN_POLL_TIMEOUT_MS = 15 * 60 * 1000; // 15 minutes
 const domainsList = ['herointiputra.com', 'hip.co.id', 'toyscity.id'];
 const selectedBrandDomain = ref(domainsList[0]);
 const brandScanStatus = ref(null);
 const isScanningBrand = ref(false);
 const loadingLatestBrandScan = ref(false);
+const brandScanNow = ref(Date.now());
 let brandScanPollInterval = null;
+let brandScanElapsedInterval = null;
+let brandScanPollStartedAt = null;
+
+const stopBrandScanTimers = () => {
+  if (brandScanPollInterval) {
+    clearInterval(brandScanPollInterval);
+    brandScanPollInterval = null;
+  }
+  if (brandScanElapsedInterval) {
+    clearInterval(brandScanElapsedInterval);
+    brandScanElapsedInterval = null;
+  }
+  brandScanPollStartedAt = null;
+};
+
+const startBrandScanElapsedTimer = () => {
+  if (brandScanElapsedInterval) {
+    clearInterval(brandScanElapsedInterval);
+  }
+  brandScanNow.value = Date.now();
+  brandScanElapsedInterval = setInterval(() => {
+    brandScanNow.value = Date.now();
+  }, 1000);
+};
+
+const brandScanStatusBadge = computed(() => {
+  const status = brandScanStatus.value?.status;
+  if (status === 'pending') {
+    return { label: 'Queued', classes: 'bg-amber-100 text-amber-800 border-amber-200' };
+  }
+  if (status === 'running') {
+    return { label: 'Running', classes: 'bg-blue-100 text-blue-800 border-blue-200' };
+  }
+  if (status === 'done') {
+    return { label: 'Done', classes: 'bg-green-100 text-green-800 border-green-200' };
+  }
+  if (status === 'failed') {
+    return { label: 'Failed', classes: 'bg-red-100 text-red-800 border-red-200' };
+  }
+  return { label: 'Running', classes: 'bg-blue-100 text-blue-800 border-blue-200' };
+});
+
+const formatDurationSeconds = (totalSeconds) => {
+  const safeSeconds = Math.max(0, Math.floor(totalSeconds));
+  const mins = Math.floor(safeSeconds / 60);
+  const secs = safeSeconds % 60;
+  if (mins === 0) return `${secs}s`;
+  return `${mins}m ${String(secs).padStart(2, '0')}s`;
+};
+
+const brandScanElapsedText = computed(() => {
+  const scan = brandScanStatus.value;
+  if (!scan?.created_at) return '0s';
+  const startMs = Date.parse(scan.created_at);
+  if (Number.isNaN(startMs)) return '-';
+
+  const isActive = scan.status === 'pending' || scan.status === 'running';
+  const endMs = !isActive && scan.updated_at ? Date.parse(scan.updated_at) : brandScanNow.value;
+  if (Number.isNaN(endMs)) return '-';
+
+  return formatDurationSeconds((endMs - startMs) / 1000);
+});
 
 const urlscanIntervals = {};
 const urlscanAttempts = ref({});
@@ -1052,10 +1152,7 @@ const startUrlscanPolling = (result) => {
 const loadLatestBrandScan = async (domain) => {
   if (!domain) return;
 
-  if (brandScanPollInterval) {
-    clearInterval(brandScanPollInterval);
-    brandScanPollInterval = null;
-  }
+  stopBrandScanTimers();
 
   loadingLatestBrandScan.value = true;
   try {
@@ -1064,7 +1161,7 @@ const loadLatestBrandScan = async (domain) => {
 
     if (latest && (latest.status === 'pending' || latest.status === 'running')) {
       isScanningBrand.value = true;
-      pollBrandScan(latest.id);
+      pollBrandScan(latest.id, latest.created_at);
     } else {
       isScanningBrand.value = false;
       // Jika ada item hasil scan yang urlscan-nya masih pending, lanjutkan polling-nya
@@ -1092,11 +1189,7 @@ watch(selectedBrandDomain, (newDomain) => {
 const startBrandScan = async () => {
   if (!selectedBrandDomain.value || isScanningBrand.value) return;
 
-  if (brandScanPollInterval) {
-    clearInterval(brandScanPollInterval);
-    brandScanPollInterval = null;
-  }
-
+  stopBrandScanTimers();
   isScanningBrand.value = true;
 
   try {
@@ -1105,24 +1198,62 @@ const startBrandScan = async () => {
     toast.success(`Scan for domain ${selectedBrandDomain.value} successfully queued.`);
 
     if (scan.status === 'pending' || scan.status === 'running') {
-      pollBrandScan(scan.id);
+      pollBrandScan(scan.id, scan.created_at);
     } else {
       isScanningBrand.value = false;
     }
   } catch (err) {
+    if (err?.response?.status === 409 && err?.response?.data?.data) {
+      const existingScan = err.response.data.data;
+      brandScanStatus.value = existingScan;
+      toast.info(err.response.data.message || 'A scan for this domain is already in progress.');
+      if (existingScan.status === 'pending' || existingScan.status === 'running') {
+        isScanningBrand.value = true;
+        pollBrandScan(existingScan.id, existingScan.created_at);
+        return;
+      }
+    }
     isScanningBrand.value = false;
     toast.error(typeof err === 'string' ? err : (err?.response?.data?.message || 'Failed to start brand scan.'));
   }
 };
 
-const pollBrandScan = (scanId) => {
+const pollBrandScan = (scanId, startedAtIso = null) => {
+  stopBrandScanTimers();
+
+  const parsedStart = startedAtIso ? Date.parse(startedAtIso) : NaN;
+  brandScanPollStartedAt = Number.isNaN(parsedStart) ? Date.now() : parsedStart;
+  startBrandScanElapsedTimer();
+
+  const handlePollTimeout = () => {
+    stopBrandScanTimers();
+    isScanningBrand.value = false;
+    const timeoutMessage = 'Scan timed out after 15 minutes. Please try again.';
+    brandScanStatus.value = {
+      ...(brandScanStatus.value || { id: scanId, domain: selectedBrandDomain.value }),
+      status: 'failed',
+      error: timeoutMessage,
+      updated_at: new Date().toISOString(),
+    };
+    toast.error(timeoutMessage);
+  };
+
+  if (Date.now() - brandScanPollStartedAt >= BRAND_SCAN_POLL_TIMEOUT_MS) {
+    handlePollTimeout();
+    return;
+  }
+
   brandScanPollInterval = setInterval(async () => {
+    if (brandScanPollStartedAt && Date.now() - brandScanPollStartedAt >= BRAND_SCAN_POLL_TIMEOUT_MS) {
+      handlePollTimeout();
+      return;
+    }
+
     try {
       const updated = await ctiStore.getBrandScan(scanId);
       brandScanStatus.value = updated;
       if (updated.status === 'done' || updated.status === 'failed') {
-        clearInterval(brandScanPollInterval);
-        brandScanPollInterval = null;
+        stopBrandScanTimers();
         isScanningBrand.value = false;
 
         if (updated.status === 'done') {
@@ -1137,12 +1268,11 @@ const pollBrandScan = (scanId) => {
         }
       }
     } catch (err) {
-      clearInterval(brandScanPollInterval);
-      brandScanPollInterval = null;
+      stopBrandScanTimers();
       isScanningBrand.value = false;
       toast.error('Failed to retrieve scan status.');
     }
-  }, 5000);
+  }, BRAND_SCAN_POLL_INTERVAL_MS);
 };
 
 const isDomainResolvable = (res) => {
@@ -1413,7 +1543,7 @@ watch(
 
 onUnmounted(() => {
   if (crawlInterval) clearInterval(crawlInterval);
-  if (brandScanPollInterval) clearInterval(brandScanPollInterval);
+  stopBrandScanTimers();
   Object.values(urlscanIntervals).forEach(interval => clearInterval(interval));
 });
 </script>
