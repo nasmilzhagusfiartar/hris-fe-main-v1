@@ -567,7 +567,7 @@
                   </td>
                   <td class="p-4">
                     <span class="bg-gray-100 text-gray-700 text-xs font-semibold px-2 py-1 rounded">
-                      {{ res.fuzzer || '-' }}
+                      {{ formatFuzzerLabel(res.fuzzer) }}
                     </span>
                   </td>
                   <td class="p-4 font-mono text-xs text-gray-700">
@@ -1275,6 +1275,32 @@ const pollBrandScan = (scanId, startedAtIso = null) => {
   }, BRAND_SCAN_POLL_INTERVAL_MS);
 };
 
+const FUZZER_LABELS = {
+  'tld-swap': 'TLD Swap',
+  'vowel-swap': 'Vowel Swap',
+  addition: 'Addition',
+  bitsquatting: 'Bitsquatting',
+  homoglyph: 'Homoglyph',
+  hyphenation: 'Hyphenation',
+  insertion: 'Insertion',
+  omission: 'Omission',
+  repetition: 'Repetition',
+  replacement: 'Replacement',
+  subdomain: 'Subdomain',
+  transposition: 'Transposition',
+};
+
+const formatFuzzerLabel = (fuzzer) => {
+  if (!fuzzer) return '-';
+  const key = String(fuzzer).trim().toLowerCase();
+  if (FUZZER_LABELS[key]) return FUZZER_LABELS[key];
+  return key
+    .split(/[-_]+/)
+    .filter(Boolean)
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join(' ');
+};
+
 const isDomainResolvable = (res) => {
   if (!res) return false;
   if (typeof res.is_resolvable === 'boolean') return res.is_resolvable;
@@ -1348,7 +1374,7 @@ const impersonationDomains = computed(() => {
   return results.map((res) => ({
     name: res.domain,
     category: res.urlscan_malicious ? 'Phishing' : 'Impersonation',
-    source: res.fuzzer ? `Brand Scan (${res.fuzzer})` : 'Brand Scan',
+    source: res.fuzzer ? `Brand Scan (${formatFuzzerLabel(res.fuzzer)})` : 'Brand Scan',
     status: res.urlscan_status ? String(res.urlscan_status).toUpperCase() : 'DETECTED',
   }));
 });
