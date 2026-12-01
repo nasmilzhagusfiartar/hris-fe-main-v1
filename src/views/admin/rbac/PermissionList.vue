@@ -35,6 +35,8 @@ import {
 import { useRbacStore } from "@/stores/rbac";
 import { useToastStore } from "@/stores/toast";
 import CreatePermissionModal from "@/components/admin/rbac/CreatePermissionModal.vue";
+import SearchInput from "@/components/common/SearchInput.vue";
+import FilterSelect from "@/components/common/FilterSelect.vue";
 
 const rbacStore = useRbacStore();
 const toast = useToastStore();
@@ -444,59 +446,32 @@ const handleSavePermission = async (payload) => {
 
     <!-- Search & Filter Bar -->
     <div class="bg-white border border-[#DCDEDD] rounded-[20px] mb-6 p-4">
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <!-- Search Input -->
-        <div class="flex-1 relative">
-          <div
-            class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none"
-          >
-            <Search class="h-5 w-5 text-gray-400" />
-          </div>
-          <input
-            type="text"
-            class="w-full pl-12 pr-4 py-3 border border-[#DCDEDD] rounded-[16px] hover:border-[#0C51D9] focus:border-[#0C51D9] focus:bg-white transition-all duration-300 font-semibold text-sm"
-            placeholder="Search permissions by name, action, or module..."
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
+        <div class="md:col-span-7">
+          <SearchInput
             v-model="filters.search"
+            placeholder="Search permissions by name, action, or module..."
+            aria-label="Search permissions"
           />
         </div>
 
-        <!-- Filter Dropdown, View Mode & Refresh -->
-        <div class="flex items-center gap-3 w-full sm:w-auto">
-          <!-- Module Filter -->
-          <div class="relative w-full sm:w-auto">
-            <div
-              class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none"
-            >
-              <SlidersHorizontal class="h-4 w-4 text-gray-400" />
-            </div>
-            <select
-              class="w-full sm:w-auto pl-10 pr-8 py-3 border border-[#DCDEDD] rounded-[16px] hover:border-[#0C51D9] focus:border-[#0C51D9] transition-all duration-300 bg-white appearance-none font-semibold text-sm capitalize"
-              v-model="filters.module"
-            >
-              <option value="all">All Modules</option>
-              <option
-                v-for="mod in availableModules"
-                :key="mod"
-                :value="mod"
-              >
-                {{ mod }}
-              </option>
-            </select>
-            <div
-              class="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none"
-            >
-              <ChevronDown class="h-4 w-4 text-gray-400" />
-            </div>
-          </div>
+        <div class="md:col-span-4">
+          <FilterSelect
+            v-model="filters.module"
+            :options="[
+              { value: 'all', label: 'All Modules' },
+              ...availableModules.map((mod) => ({ value: mod, label: mod })),
+            ]"
+            aria-label="Filter by module"
+          />
+        </div>
 
-
-
-          <!-- Refresh Button -->
+        <div class="md:col-span-1 flex justify-end">
           <button
             type="button"
             @click="handleRefresh"
             title="Refresh Permissions"
-            class="border border-[#DCDEDD] rounded-[16px] hover:border-[#0C51D9] hover:bg-gray-50 transition-all duration-300 p-3 text-gray-600 cursor-pointer shrink-0"
+            class="border border-[#DCDEDD] rounded-[14px] hover:border-[#0C51D9] hover:bg-gray-50 transition-all duration-300 p-2.5 text-gray-600 cursor-pointer shrink-0"
           >
             <RefreshCw class="w-4 h-4" :class="{ 'animate-spin': loading }" />
           </button>

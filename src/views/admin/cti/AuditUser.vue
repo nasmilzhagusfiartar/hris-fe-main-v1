@@ -6,6 +6,8 @@ import { useAuthStore } from "@/stores/auth";
 import { axiosInstance } from "@/plugins/axios";
 import { getImageUrl, handleImageError } from "@/helpers/imageHelper";
 import { getTimezoneLabel } from "@/utils/dateUtils";
+import SearchInput from "@/components/common/SearchInput.vue";
+import FilterSelect from "@/components/common/FilterSelect.vue";
 import {
   ShieldCheck,
   Monitor,
@@ -64,7 +66,9 @@ const rawUserAgent = ref(navigator.userAgent);
 // Filter & Pagination Controls
 const searchQuery = ref("");
 const activityFilter = ref(
-  typeof route.query.activity_type === "string" ? route.query.activity_type : "all"
+  typeof route.query.activity_type === "string" && route.query.activity_type !== "all"
+    ? route.query.activity_type
+    : ""
 );
 const startDate = ref("");
 const endDate = ref("");
@@ -76,9 +80,9 @@ const selectedLog = ref(null);
 const copiedKey = ref(null);
 
 let debounceTimer = null;
+let auditAbortController = null;
 
 const activityOptions = [
-  { value: "all", label: "All Activities" },
   { value: "login", label: "Login" },
   { value: "logout", label: "Logout" },
   { value: "failed_login", label: "Failed Login" },
@@ -89,6 +93,11 @@ const activityOptions = [
   { value: "mfa_recovery_used", label: "MFA Recovery Used" },
   { value: "mfa_locked", label: "MFA Locked" },
   { value: "mfa_reset", label: "MFA Reset" },
+  { value: "account_deactivated", label: "Account Deactivated" },
+  { value: "account_reactivated", label: "Account Reactivated" },
+  { value: "employee_exported", label: "Employee PDF Exported" },
+  { value: "sensitive_data_viewed", label: "Sensitive Data Viewed" },
+  { value: "project_member_removed", label: "Project Member Removed" },
   { value: "create", label: "Create" },
   { value: "update", label: "Update" },
   { value: "delete", label: "Delete" },
@@ -139,7 +148,7 @@ const currentRawUa = computed(
 const hasActiveFilters = computed(() => {
   return (
     searchQuery.value.trim() !== "" ||
-    activityFilter.value !== "all" ||
+    activityFilter.value !== "" ||
     startDate.value !== "" ||
     endDate.value !== ""
   );
@@ -147,6 +156,12 @@ const hasActiveFilters = computed(() => {
 
 // Fetch paginated audit logs from backend
 const fetchAuditLogs = async (page = 1) => {
+  if (auditAbortController) {
+    auditAbortController.abort();
+  }
+  auditAbortController = new AbortController();
+  const currentController = auditAbortController;
+
   loading.value = true;
   error.value = null;
 
@@ -154,9 +169,11 @@ const fetchAuditLogs = async (page = 1) => {
     const params = {
       page,
       row_per_page: perPage.value,
-      activity_type: activityFilter.value,
     };
 
+    if (activityFilter.value) {
+      params.activity_type = activityFilter.value;
+    }
     if (searchQuery.value.trim() !== "") {
       params.search = searchQuery.value.trim();
     }
@@ -167,7 +184,10 @@ const fetchAuditLogs = async (page = 1) => {
       params.end_date = endDate.value;
     }
 
-    const response = await axiosInstance.get("/cti/audit-logs", { params });
+    const response = await axiosInstance.get("/cti/audit-logs", {
+      params,
+      signal: currentController.signal,
+    });
     const payload = response.data?.data || {};
 
     logs.value = payload.data || [];
@@ -185,11 +205,16 @@ const fetchAuditLogs = async (page = 1) => {
       currentSession.value = payload.current_session;
     }
   } catch (err) {
+    if (err?.code === "ERR_CANCELED" || err?.name === "CanceledError") {
+      return;
+    }
     error.value =
       err?.response?.data?.message ||
       "Failed to load user audit activity logs. Please try again.";
   } finally {
-    loading.value = false;
+    if (auditAbortController === currentController) {
+      loading.value = false;
+    }
   }
 };
 
@@ -209,7 +234,7 @@ watch([activityFilter, startDate, endDate, perPage], () => {
 
 const resetFilters = () => {
   searchQuery.value = "";
-  activityFilter.value = "all";
+  activityFilter.value = "";
   startDate.value = "";
   endDate.value = "";
   currentPage.value = 1;
@@ -547,26 +572,11 @@ onBeforeUnmount(() => {
             <label class="block text-xs font-semibold text-gray-600 mb-1">
               Search User / Email / IP Address
             </label>
-            <div class="relative">
-              <Search
-                class="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
-              />
-              <input
-                v-model="searchQuery"
-                type="text"
-                placeholder="Type user name, email, or IP..."
-                class="w-full pl-10 pr-9 py-2 text-sm border border-[#DCDEDD] rounded-[12px] focus:outline-none focus:border-[#0C51D9] focus:ring-2 focus:ring-blue-100 transition-all"
-              />
-              <button
-                v-if="searchQuery"
-                type="button"
-                @click="searchQuery = ''"
-                class="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 p-0.5"
-                aria-label="Clear search"
-              >
-                <X class="w-4 h-4" />
-              </button>
-            </div>
+            <SearchInput
+              v-model="searchQuery"
+              placeholder="Type user name, email, or IP..."
+              aria-label="Search audit logs"
+            />
           </div>
 
           <!-- Filter Activity Type -->
@@ -574,23 +584,12 @@ onBeforeUnmount(() => {
             <label class="block text-xs font-semibold text-gray-600 mb-1">
               Activity Type
             </label>
-            <div class="relative">
-              <Filter
-                class="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
-              />
-              <select
-                v-model="activityFilter"
-                class="w-full pl-9 pr-8 py-2 text-sm border border-[#DCDEDD] rounded-[12px] bg-white focus:outline-none focus:border-[#0C51D9] focus:ring-2 focus:ring-blue-100 transition-all"
-              >
-                <option
-                  v-for="opt in activityOptions"
-                  :key="opt.value"
-                  :value="opt.value"
-                >
-                  {{ opt.label }}
-                </option>
-              </select>
-            </div>
+            <FilterSelect
+              v-model="activityFilter"
+              :options="activityOptions"
+              placeholder="All Activities"
+              aria-label="Filter by activity type"
+            />
           </div>
 
           <!-- Date Range: Start Date -->

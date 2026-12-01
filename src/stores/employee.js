@@ -2,6 +2,15 @@ import { defineStore } from "pinia";
 import { axiosInstance } from '@/plugins/axios';
 import { handleError } from "@/helpers/errorHelper";
 
+let paginatedAbortController = null;
+
+const cleanParams = (params = {}) =>
+    Object.fromEntries(
+        Object.entries(params).filter(
+            ([, v]) => v !== "" && v !== null && v !== undefined
+        )
+    );
+
 export const useEmployeeStore = defineStore("employee", {
     state: () => ({
         employees: [],
@@ -52,17 +61,32 @@ export const useEmployeeStore = defineStore("employee", {
         },
 
         async fetchEmployeesPaginated(params) {
+            if (paginatedAbortController) {
+                paginatedAbortController.abort();
+            }
+            paginatedAbortController = new AbortController();
+            const currentController = paginatedAbortController;
+
             this.loading = true;
+            this.error = null;
 
             try {
-                const response = await axiosInstance.get('/employees/all/paginated', { params });
+                const response = await axiosInstance.get('/employees/all/paginated', {
+                    params: cleanParams(params),
+                    signal: currentController.signal,
+                });
 
                 this.employees = response.data.data.data;
                 this.meta = response.data.data.meta;
             } catch (error) {
+                if (error?.code === 'ERR_CANCELED' || error?.name === 'CanceledError') {
+                    return;
+                }
                 this.error = handleError(error);
             } finally {
-                this.loading = false;
+                if (paginatedAbortController === currentController) {
+                    this.loading = false;
+                }
             }
         },
 

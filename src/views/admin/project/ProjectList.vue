@@ -1,11 +1,13 @@
 <script setup>
 import CardList from "@/components/admin/project/list/CardList.vue";
 import Statistics from "@/components/admin/project/list/Statistics.vue";
+import SearchInput from "@/components/common/SearchInput.vue";
+import FilterSelect from "@/components/common/FilterSelect.vue";
 import { useProjectStore } from "@/stores/project";
 import { useStoreStore } from "@/stores/store";
 import { storeToRefs } from "pinia";
-import { Plus, Briefcase, Search, SearchX, RotateCcw } from "lucide-vue-next";
-import { ref, onMounted, watch } from "vue";
+import { Plus, Briefcase, SearchX, RotateCcw } from "lucide-vue-next";
+import { ref, computed, onMounted, watch } from "vue";
 import Pagination from "@/components/admin/team/Pagination.vue";
 import { debounce } from "lodash";
 import { can } from "@/helpers/permissionHelper";
@@ -35,6 +37,24 @@ const filters = ref({
   status: "",
   start_date: "",
   end_date: "",
+});
+
+const storeOptions = computed(() =>
+  (stores.value || []).map((s) => ({
+    value: String(s.id),
+    label: s.name,
+  }))
+);
+
+const activeFilterCount = computed(() => {
+  let count = 0;
+  if (filters.value.search?.trim()) count++;
+  if (filters.value.store_id) count++;
+  if (filters.value.type) count++;
+  if (filters.value.status) count++;
+  if (filters.value.start_date) count++;
+  if (filters.value.end_date) count++;
+  return count;
 });
 
 const fetchData = async () => {
@@ -118,62 +138,45 @@ const handlePerPageChange = (perPage) => {
 
     <!-- Search and Filter Section -->
     <div class="mb-6 space-y-3">
-      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
-        <div class="relative lg:col-span-2">
-          <div
-            class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none"
-          >
-            <Search class="h-5 w-5 text-gray-400" />
-          </div>
-          <input
-            type="text"
-            class="w-full pl-12 pr-4 py-3 border border-[#DCDEDD] rounded-[16px] hover:border-[#0C51D9] focus:border-[#0C51D9] focus:bg-white transition-all duration-300 font-semibold text-sm"
-            placeholder="Search projects, venue, or description..."
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-3 items-center">
+        <div class="lg:col-span-5">
+          <SearchInput
             v-model="filters.search"
+            placeholder="Search projects, venue, or description..."
+            aria-label="Search projects"
           />
         </div>
 
-        <select
-          v-model="filters.store_id"
-          class="px-4 py-3 border border-[#DCDEDD] rounded-[16px] hover:border-[#0C51D9] focus:border-[#0C51D9] bg-white transition-all duration-300 font-semibold text-sm"
-        >
-          <option value="">All Locations</option>
-          <option v-for="store in stores" :key="store.id" :value="store.id">
-            {{ store.name }}
-          </option>
-        </select>
+        <div class="lg:col-span-3">
+          <FilterSelect
+            v-model="filters.store_id"
+            :options="storeOptions"
+            placeholder="All Locations"
+            aria-label="Filter by location"
+          />
+        </div>
 
-        <select
-          v-model="filters.type"
-          class="px-4 py-3 border border-[#DCDEDD] rounded-[16px] hover:border-[#0C51D9] focus:border-[#0C51D9] bg-white transition-all duration-300 font-semibold text-sm"
-        >
-          <option value="">All Event Types</option>
-          <option
-            v-for="opt in PROJECT_TYPE_OPTIONS"
-            :key="opt.value"
-            :value="opt.value"
-          >
-            {{ opt.label }}
-          </option>
-        </select>
+        <div class="lg:col-span-2">
+          <FilterSelect
+            v-model="filters.type"
+            :options="PROJECT_TYPE_OPTIONS"
+            placeholder="All Event Types"
+            aria-label="Filter by event type"
+          />
+        </div>
+
+        <div class="lg:col-span-2">
+          <FilterSelect
+            v-model="filters.status"
+            :options="PROJECT_STATUS_OPTIONS"
+            placeholder="All Status"
+            aria-label="Filter by status"
+          />
+        </div>
       </div>
 
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-center">
-        <select
-          v-model="filters.status"
-          class="px-4 py-2.5 border border-[#DCDEDD] rounded-[14px] hover:border-[#0C51D9] focus:border-[#0C51D9] bg-white transition-all duration-300 font-semibold text-sm"
-        >
-          <option value="">All Status</option>
-          <option
-            v-for="opt in PROJECT_STATUS_OPTIONS"
-            :key="opt.value"
-            :value="opt.value"
-          >
-            {{ opt.label }}
-          </option>
-        </select>
-
-        <div class="flex items-center gap-2">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-center">
+        <div class="lg:col-span-4 flex items-center gap-2">
           <span class="text-xs text-gray-500 font-medium whitespace-nowrap">From:</span>
           <input
             type="date"
@@ -182,7 +185,7 @@ const handlePerPageChange = (perPage) => {
           />
         </div>
 
-        <div class="flex items-center gap-2">
+        <div class="lg:col-span-4 flex items-center gap-2">
           <span class="text-xs text-gray-500 font-medium whitespace-nowrap">To:</span>
           <input
             type="date"
@@ -192,14 +195,16 @@ const handlePerPageChange = (perPage) => {
           />
         </div>
 
-        <button
-          type="button"
-          @click="resetFilters"
-          class="px-4 py-2.5 border border-[#DCDEDD] rounded-[14px] hover:bg-gray-50 text-sm font-semibold text-gray-700 flex items-center justify-center gap-2 transition-colors"
-        >
-          <RotateCcw class="w-4 h-4" />
-          Reset Filters
-        </button>
+        <div class="lg:col-span-4 flex justify-end" v-if="activeFilterCount > 1">
+          <button
+            type="button"
+            @click="resetFilters"
+            class="px-4 py-2.5 border border-[#DCDEDD] rounded-[14px] hover:bg-gray-50 text-sm font-semibold text-gray-700 inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
+          >
+            <RotateCcw class="w-4 h-4" />
+            Reset Filters
+          </button>
+        </div>
       </div>
     </div>
 

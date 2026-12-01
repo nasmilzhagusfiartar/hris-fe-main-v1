@@ -11,6 +11,7 @@ import { can } from "@/helpers/permissionHelper";
 import TaskCard from "./TaskCard.vue";
 import TaskDetailModal from "./TaskDetailModal.vue";
 import TaskCreateModal from "./TaskCreateModal.vue";
+import SearchInput from "@/components/common/SearchInput.vue";
 
 const props = defineProps({
   project: {
@@ -206,19 +207,11 @@ onMounted(async () => {
 
     <!-- Tasks Filter -->
     <div class="mb-6">
-      <div class="relative">
-        <div
-          class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none"
-        >
-          <Search class="h-5 w-5 text-gray-400" />
-        </div>
-        <input
-          type="text"
-          class="w-full pl-12 pr-4 py-3 border border-[#DCDEDD] rounded-[16px] hover:border-[#0C51D9] focus:border-[#0C51D9] focus:bg-white transition-all duration-300 font-semibold text-sm"
-          placeholder="Search tasks by title, description, or assignee..."
-          v-model="searchQuery"
-        />
-      </div>
+      <SearchInput
+        v-model="searchQuery"
+        placeholder="Search tasks by title, description, or assignee..."
+        aria-label="Search project tasks"
+      />
     </div>
 
     <!-- Task Management Columns -->

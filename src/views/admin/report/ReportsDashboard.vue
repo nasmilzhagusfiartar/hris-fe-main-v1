@@ -18,6 +18,7 @@ import { storeToRefs } from "pinia";
 import { formatRupiah, formatRupiahCompact } from "@/utils/formatUtils";
 import { getTimeAgo } from "@/utils/dateUtils";
 import Alert from "@/components/common/Alert.vue";
+import FilterSelect from "@/components/common/FilterSelect.vue";
 
 const reportStore = useReportStore();
 const {
@@ -212,15 +213,18 @@ const exportPdf = async () => {
         </p>
       </div>
 
-      <div class="flex items-center gap-3">
-        <select
-          v-model="period"
-          class="border border-[#DCDEDD] rounded-[12px] px-4 py-2.5 text-sm font-medium text-brand-dark hover:border-[#0C51D9] focus:border-[#0C51D9] transition-all duration-300 cursor-pointer"
-        >
-          <option value="last_6_months">Last 6 Months</option>
-          <option value="last_3_months">Last 3 Months</option>
-          <option value="this_year">This Year</option>
-        </select>
+      <div class="flex flex-wrap items-center gap-3">
+        <div class="w-44">
+          <FilterSelect
+            v-model="period"
+            :options="[
+              { value: 'last_6_months', label: 'Last 6 Months' },
+              { value: 'last_3_months', label: 'Last 3 Months' },
+              { value: 'this_year', label: 'This Year' },
+            ]"
+            aria-label="Report period"
+          />
+        </div>
 
         <button
           @click="exportCsv"

@@ -28,6 +28,8 @@ import { can } from "@/helpers/permissionHelper";
 import { translateApiMessage } from "@/utils/apiMessage";
 import { useDismissibleModal } from "@/composables/useDismissibleModal";
 import Pagination from "@/components/admin/team/Pagination.vue";
+import SearchInput from "@/components/common/SearchInput.vue";
+import FilterSelect from "@/components/common/FilterSelect.vue";
 
 const router = useRouter();
 const { t } = useI18n();
@@ -290,47 +292,50 @@ onMounted(async () => {
     <template v-if="activeTab === 'locations'">
     <!-- Toolbar / Filters -->
     <div class="bg-white border border-[#DCDEDD] rounded-[20px] p-4 sm:p-5 space-y-4">
-      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-        <div class="flex-1 relative">
-          <Search class="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-          <input
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-3 items-center">
+        <div class="lg:col-span-4">
+          <SearchInput
             v-model="filters.search"
-            type="text"
             :placeholder="t('store.searchPlaceholder')"
-            class="w-full pl-10 pr-4 py-2.5 text-sm border border-[#DCDEDD] rounded-[12px] focus:outline-none focus:border-[#0C51D9]"
+            aria-label="Search locations"
           />
         </div>
 
-        <div class="flex flex-wrap items-center gap-2.5">
-          <select
+        <div class="lg:col-span-2">
+          <FilterSelect
             v-model="filters.brand"
-            class="px-3.5 py-2.5 text-sm border border-[#DCDEDD] rounded-[12px] bg-white focus:outline-none focus:border-[#0C51D9]"
-          >
-            <option value="">{{ t("store.allBrands") }}</option>
-            <option v-for="b in BRANDS" :key="b" :value="b">{{ b }}</option>
-          </select>
-
-          <input
-            v-model="filters.city"
-            type="text"
-            :placeholder="t('store.filterCity')"
-            class="px-3.5 py-2.5 text-sm border border-[#DCDEDD] rounded-[12px] bg-white focus:outline-none focus:border-[#0C51D9] w-40"
+            :options="BRANDS"
+            :placeholder="t('store.allBrands')"
+            aria-label="Filter by brand"
           />
+        </div>
 
-          <select
+        <div class="lg:col-span-2">
+          <SearchInput
+            v-model="filters.city"
+            :placeholder="t('store.filterCity')"
+            aria-label="Filter by city"
+          />
+        </div>
+
+        <div class="lg:col-span-2">
+          <FilterSelect
             v-model="filters.is_active"
-            class="px-3.5 py-2.5 text-sm border border-[#DCDEDD] rounded-[12px] bg-white focus:outline-none focus:border-[#0C51D9]"
-          >
-            <option value="">{{ t("store.allStatus") }}</option>
-            <option value="1">{{ t("enums.active") }}</option>
-            <option value="0">{{ t("enums.inactive") }}</option>
-          </select>
+            :options="[
+              { value: '1', label: t('enums.active') },
+              { value: '0', label: t('enums.inactive') },
+            ]"
+            :placeholder="t('store.allStatus')"
+            aria-label="Filter by status"
+          />
+        </div>
 
+        <div class="lg:col-span-2 flex justify-end">
           <button
             v-if="can('store-create')"
             type="button"
             @click="openCreateModal"
-            class="btn-primary rounded-[12px] border border-[#2151A0] blue-gradient blue-btn-shadow hover:brightness-110 px-4 py-2.5 text-white text-sm font-semibold inline-flex items-center gap-2 cursor-pointer"
+            class="w-full lg:w-auto btn-primary rounded-[12px] border border-[#2151A0] blue-gradient blue-btn-shadow hover:brightness-110 px-4 py-2.5 text-white text-sm font-semibold inline-flex items-center justify-center gap-2 cursor-pointer"
           >
             <Plus class="w-4 h-4" />
             <span>{{ t("store.addStore") }}</span>
@@ -535,41 +540,41 @@ onMounted(async () => {
     <!-- TAB 2: ALL TEAMS -->
     <template v-else>
       <div class="bg-white border border-[#DCDEDD] rounded-[20px] p-4 sm:p-5">
-        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-          <div class="flex-1 relative">
-            <Search class="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-            <input
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-3 items-center">
+          <div class="lg:col-span-5">
+            <SearchInput
               v-model="teamFilters.search"
-              type="text"
               placeholder="Search team name..."
-              class="w-full pl-10 pr-4 py-2.5 text-sm border border-[#DCDEDD] rounded-[12px] focus:outline-none focus:border-[#0C51D9]"
+              aria-label="Search teams"
             />
           </div>
-          <div class="flex flex-wrap items-center gap-2.5">
-            <select
+          <div class="lg:col-span-3">
+            <FilterSelect
               v-model="teamFilters.store_id"
-              class="px-3.5 py-2.5 text-sm border border-[#DCDEDD] rounded-[12px] bg-white focus:outline-none focus:border-[#0C51D9]"
-            >
-              <option value="">All Locations</option>
-              <option v-for="loc in stores" :key="loc.id" :value="String(loc.id)">
-                {{ loc.name }}
-              </option>
-            </select>
-            <select
+              :options="stores.map((loc) => ({ value: String(loc.id), label: loc.name }))"
+              placeholder="All Locations"
+              aria-label="Filter teams by location"
+            />
+          </div>
+          <div class="lg:col-span-2">
+            <FilterSelect
               v-model="teamFilters.status"
-              class="px-3.5 py-2.5 text-sm border border-[#DCDEDD] rounded-[12px] bg-white focus:outline-none focus:border-[#0C51D9]"
-            >
-              <option value="">All Status</option>
-              <option value="active">Active</option>
-              <option value="forming">Forming</option>
-              <option value="planning">Planning</option>
-              <option value="dormant">Dormant</option>
-            </select>
+              :options="[
+                { value: 'active', label: 'Active' },
+                { value: 'forming', label: 'Forming' },
+                { value: 'planning', label: 'Planning' },
+                { value: 'dormant', label: 'Dormant' },
+              ]"
+              placeholder="All Status"
+              aria-label="Filter teams by status"
+            />
+          </div>
+          <div class="lg:col-span-2 flex justify-end">
             <button
               v-if="can('team-create')"
               type="button"
               @click="router.push({ name: 'admin.team.create' })"
-              class="btn-primary rounded-[12px] border border-[#2151A0] blue-gradient blue-btn-shadow hover:brightness-110 px-4 py-2.5 text-white text-sm font-semibold inline-flex items-center gap-2 cursor-pointer"
+              class="w-full lg:w-auto btn-primary rounded-[12px] border border-[#2151A0] blue-gradient blue-btn-shadow hover:brightness-110 px-4 py-2.5 text-white text-sm font-semibold inline-flex items-center justify-center gap-2 cursor-pointer"
             >
               <Plus class="w-4 h-4" />
               <span>Add Team</span>

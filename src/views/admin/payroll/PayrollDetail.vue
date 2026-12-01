@@ -20,6 +20,7 @@ import {
 import { debounce } from "lodash";
 import Pagination from "@/components/admin/payroll/Pagination.vue";
 import SearchInput from "@/components/common/SearchInput.vue";
+import FilterSelect from "@/components/common/FilterSelect.vue";
 import { formatRupiah, formatRupiahCompact } from "@/utils/formatUtils";
 import { getImageUrl, handleImageError } from "@/helpers/imageHelper";
 
@@ -367,23 +368,29 @@ const handleMarkAsPaid = async () => {
         </div>
 
         <!-- Search and Filter -->
-        <div class="flex items-center gap-3">
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
           <SearchInput
             v-model="searchQuery"
             placeholder="Search employees..."
-            size="sm"
-            class="w-64"
+            class="w-full sm:w-64"
           />
 
-          <select v-model="departmentFilter"
-            class="px-3 py-2 border border-[#DCDEDD] rounded-[12px] hover:border-[#0C51D9] focus:border-[#0C51D9] focus:ring-2 focus:ring-blue-100 transition-all duration-300 text-sm">
-            <option value="">All Positions</option>
-            <option value="Software Engineer">Software Engineer</option>
-            <option value="Product Manager">Product Manager</option>
-            <option value="UI/UX Designer">UI/UX Designer</option>
-            <option value="HR Manager">HR Manager</option>
-            <option value="Finance">Finance</option>
-          </select>
+          <div class="w-full sm:w-52">
+            <FilterSelect
+              v-model="departmentFilter"
+              :options="
+                Array.from(
+                  new Set(
+                    employees
+                      .map((e) => e.position)
+                      .filter((p) => p && p !== 'N/A')
+                  )
+                )
+              "
+              placeholder="All Positions"
+              aria-label="Filter by position"
+            />
+          </div>
         </div>
       </div>
 

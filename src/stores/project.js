@@ -3,6 +3,8 @@ import { axiosInstance } from "@/plugins/axios";
 import { handleError } from "@/helpers/errorHelper";
 import { toFormData } from "@/utils/formDataHelper";
 
+let projectPaginatedAbort = null;
+
 export const useProjectStore = defineStore("project", {
   state: () => ({
     projects: [],
@@ -49,6 +51,12 @@ export const useProjectStore = defineStore("project", {
     },
 
     async fetchProjectsPaginated(params = {}) {
+      if (projectPaginatedAbort) {
+        projectPaginatedAbort.abort();
+      }
+      projectPaginatedAbort = new AbortController();
+      const currentController = projectPaginatedAbort;
+
       this.loading = true;
       this.error = null;
       try {
@@ -59,14 +67,20 @@ export const useProjectStore = defineStore("project", {
         );
         const response = await axiosInstance.get("/projects/all/paginated", {
           params: cleanParams,
+          signal: currentController.signal,
         });
 
         this.projects = response.data.data.data || [];
         this.meta = response.data.data.meta || this.meta;
       } catch (error) {
+        if (error?.code === "ERR_CANCELED" || error?.name === "CanceledError") {
+          return;
+        }
         this.error = handleError(error);
       } finally {
-        this.loading = false;
+        if (projectPaginatedAbort === currentController) {
+          this.loading = false;
+        }
       }
     },
 
