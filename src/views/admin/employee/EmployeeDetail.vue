@@ -23,6 +23,9 @@ import {
   X,
   ShieldAlert,
   Loader2,
+  Eye,
+  EyeOff,
+  Award,
   CheckCircle,
   CalendarCheck,
   Folder,
@@ -52,6 +55,29 @@ const employee = ref<any>(null);
 const showDeleteModal = ref(false);
 const showExportModal = ref(false);
 const exportingPdf = ref(false);
+const revealingSensitive = ref(false);
+const sensitiveRevealed = ref(false);
+const revealedSensitiveData = ref<any>(null);
+
+const toggleRevealSensitiveData = async () => {
+  if (sensitiveRevealed.value) {
+    sensitiveRevealed.value = false;
+    revealedSensitiveData.value = null;
+    return;
+  }
+  if (revealingSensitive.value) return;
+  revealingSensitive.value = true;
+  try {
+    const res = await axiosInstance.get(`/employees/${route.params.id}/sensitive-data`);
+    revealedSensitiveData.value = res.data?.data || null;
+    sensitiveRevealed.value = true;
+    toast.info("Full sensitive data revealed. This access has been recorded in the Audit Log.");
+  } catch (err: any) {
+    toast.error(err?.response?.data?.message || "Failed to retrieve sensitive data.");
+  } finally {
+    revealingSensitive.value = false;
+  }
+};
 const exportOptions = ref({
   includeSalary: false,
   showFullSensitive: false,
@@ -871,6 +897,165 @@ onMounted(() => {
       <p v-else class="text-brand-light text-sm italic">
         No prior work experience recorded.
       </p>
+    </div>
+
+    <!-- Identity, Tax & BPJS (Sensitive Data Protected) -->
+    <div class="bg-white border border-[#DCDEDD] rounded-[16px] p-6 mb-6">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
+        <div class="flex items-center gap-3">
+          <div class="w-12 h-12 bg-amber-50 rounded-[12px] flex items-center justify-center">
+            <ShieldAlert class="w-6 h-6 text-amber-600" />
+          </div>
+          <div>
+            <h3 class="text-brand-dark text-lg font-bold">Identity, Tax &amp; BPJS</h3>
+            <p class="text-brand-light text-sm">Sensitive numbers are masked by default</p>
+          </div>
+        </div>
+        <button
+          v-if="employee.can_reveal_sensitive"
+          type="button"
+          @click="toggleRevealSensitiveData"
+          :disabled="revealingSensitive"
+          class="self-start sm:self-center inline-flex items-center gap-2 px-4 py-2 rounded-[10px] border border-[#DCDEDD] bg-white hover:bg-gray-50 text-sm font-semibold text-brand-dark disabled:opacity-50"
+        >
+          <Loader2 v-if="revealingSensitive" class="w-4 h-4 animate-spin" />
+          <EyeOff v-else-if="sensitiveRevealed" class="w-4 h-4" />
+          <Eye v-else class="w-4 h-4" />
+          <span>{{ sensitiveRevealed ? "Hide" : "Show" }}</span>
+        </button>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+        <div class="flex justify-between py-2 border-b border-gray-100">
+          <span class="text-brand-light">Identity Number (NIK)</span>
+          <span class="font-mono font-semibold text-brand-dark">
+            {{ (sensitiveRevealed ? revealedSensitiveData?.identity_number : employee.identity_number) || "-" }}
+          </span>
+        </div>
+        <div class="flex justify-between py-2 border-b border-gray-100">
+          <span class="text-brand-light">NPWP</span>
+          <span class="font-mono font-semibold text-brand-dark">
+            {{ (sensitiveRevealed ? revealedSensitiveData?.npwp : employee.npwp) || "-" }}
+          </span>
+        </div>
+        <div class="flex justify-between py-2 border-b border-gray-100">
+          <span class="text-brand-light">BPJS Health</span>
+          <span class="font-mono font-semibold text-brand-dark">
+            {{ (sensitiveRevealed ? revealedSensitiveData?.bpjs_health_number : employee.bpjs_health_number) || "-" }}
+          </span>
+        </div>
+        <div class="flex justify-between py-2 border-b border-gray-100">
+          <span class="text-brand-light">BPJS Employment</span>
+          <span class="font-mono font-semibold text-brand-dark">
+            {{ (sensitiveRevealed ? revealedSensitiveData?.bpjs_employment_number : employee.bpjs_employment_number) || "-" }}
+          </span>
+        </div>
+        <div class="flex justify-between py-2 border-b border-gray-100">
+          <span class="text-brand-light">Marital Status &amp; Dependents</span>
+          <span class="font-semibold text-brand-dark">
+            {{ employee.marital_status ? capitalize(employee.marital_status) : "-" }} ({{ employee.number_of_dependents ?? 0 }} dep.)
+          </span>
+        </div>
+        <div class="flex justify-between py-2 border-b border-gray-100">
+          <span class="text-brand-light">Tax Status (PTKP)</span>
+          <span class="font-bold text-blue-700">{{ employee.tax_status || "-" }}</span>
+        </div>
+        <div class="flex justify-between py-2 border-b border-gray-100">
+          <span class="text-brand-light">Nationality</span>
+          <span class="font-semibold text-brand-dark">{{ employee.nationality || "Indonesia" }}</span>
+        </div>
+        <div v-if="employee.domicile_address" class="flex justify-between py-2 border-b border-gray-100">
+          <span class="text-brand-light">Domicile Address</span>
+          <span class="font-semibold text-brand-dark text-right max-w-[60%]">{{ employee.domicile_address }}</span>
+        </div>
+        <div v-if="'religion' in employee" class="flex justify-between py-2 border-b border-gray-100">
+          <span class="text-brand-light">Religion</span>
+          <span class="font-semibold text-brand-dark">{{ employee.religion || "-" }}</span>
+        </div>
+        <div v-if="'blood_type' in employee" class="flex justify-between py-2 border-b border-gray-100">
+          <span class="text-brand-light">Blood Type</span>
+          <span class="font-semibold text-brand-dark">{{ employee.blood_type || "-" }}</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Family Members & Certifications -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+      <div class="bg-white border border-[#DCDEDD] rounded-[16px] p-6">
+        <div class="flex items-center gap-3 mb-4">
+          <div class="w-12 h-12 bg-green-50 rounded-[12px] flex items-center justify-center">
+            <Users class="w-6 h-6 text-green-600" />
+          </div>
+          <div>
+            <h3 class="text-brand-dark text-lg font-bold">Family Members</h3>
+            <p class="text-brand-light text-sm">Registered family &amp; dependents</p>
+          </div>
+        </div>
+        <div v-if="employee.family_members && employee.family_members.length > 0" class="space-y-3">
+          <div
+            v-for="fam in employee.family_members"
+            :key="fam.id"
+            class="border border-[#DCDEDD] rounded-[12px] p-3.5 bg-gray-50/50 flex items-start justify-between gap-2"
+          >
+            <div>
+              <p class="font-bold text-brand-dark text-sm">{{ fam.name }}</p>
+              <p class="text-xs text-brand-light">
+                {{ capitalize(fam.relationship) }}
+                <span v-if="fam.occupation"> &middot; {{ fam.occupation }}</span>
+                <span v-if="fam.date_of_birth"> &middot; DOB: {{ formatDate(fam.date_of_birth) }}</span>
+              </p>
+            </div>
+            <span
+              v-if="fam.is_dependent"
+              class="px-2 py-0.5 text-xs font-semibold rounded-full bg-blue-100 text-blue-700 shrink-0"
+            >
+              Dependent
+            </span>
+          </div>
+        </div>
+        <p v-else class="text-brand-light text-sm italic">No family members recorded.</p>
+      </div>
+
+      <div class="bg-white border border-[#DCDEDD] rounded-[16px] p-6">
+        <div class="flex items-center gap-3 mb-4">
+          <div class="w-12 h-12 bg-purple-50 rounded-[12px] flex items-center justify-center">
+            <Award class="w-6 h-6 text-purple-600" />
+          </div>
+          <div>
+            <h3 class="text-brand-dark text-lg font-bold">Certifications</h3>
+            <p class="text-brand-light text-sm">Professional certificates &amp; validity</p>
+          </div>
+        </div>
+        <div v-if="employee.certifications && employee.certifications.length > 0" class="space-y-3">
+          <div
+            v-for="cert in employee.certifications"
+            :key="cert.id"
+            class="border border-[#DCDEDD] rounded-[12px] p-3.5 bg-gray-50/50 space-y-1"
+          >
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <p class="font-bold text-brand-dark text-sm">{{ cert.name }}</p>
+              <span
+                v-if="cert.is_expired"
+                class="px-2 py-0.5 text-xs font-bold rounded-full bg-red-100 text-red-700 border border-red-200"
+              >
+                Expired
+              </span>
+              <span
+                v-else-if="cert.is_expiring_soon"
+                class="px-2 py-0.5 text-xs font-bold rounded-full bg-amber-100 text-amber-800 border border-amber-200"
+              >
+                Expiring within 30 days
+              </span>
+            </div>
+            <p class="text-xs text-brand-dark font-medium">{{ cert.issuer }}</p>
+            <p class="text-xs text-brand-light">
+              Issued: {{ formatDate(cert.issued_date) }}
+              <span v-if="cert.expiry_date"> &middot; Expires: {{ formatDate(cert.expiry_date) }}</span>
+              <span v-if="cert.certificate_number"> &middot; #{{ cert.certificate_number }}</span>
+            </p>
+          </div>
+        </div>
+        <p v-else class="text-brand-light text-sm italic">No certifications recorded.</p>
+      </div>
     </div>
 
     <!-- Danger Zone (hidden for Super Admin accounts) -->

@@ -16,8 +16,13 @@ import {
   GraduationCap,
   Plus,
   Trash2,
+  Shield,
+  Users,
+  Award,
+  ChevronDown,
+  ChevronUp,
 } from "lucide-vue-next";
-import { ref, computed } from "vue";
+import { ref, computed, watch } from "vue";
 import { can } from "@/helpers/permissionHelper";
 import { useToastStore } from "@/stores/toast";
 
@@ -102,6 +107,100 @@ const addEducationRow = () => {
     gpa: "",
     is_highest: form.value.educations.length === 0,
   });
+};
+
+// Accordion toggles for extended biodata sections
+const openSections = ref({
+  identityTax: true,
+  family: false,
+  certifications: false,
+});
+
+const sameAsIdAddress = ref(false);
+watch(sameAsIdAddress, (checked) => {
+  if (checked) {
+    form.value.domicile_address = form.value.address || "";
+  }
+});
+watch(
+  () => form.value.address,
+  (val) => {
+    if (sameAsIdAddress.value) {
+      form.value.domicile_address = val || "";
+    }
+  }
+);
+
+const computedTaxStatus = computed(() => {
+  const status = String(form.value?.marital_status || "").toLowerCase();
+  if (!status) return "-";
+  const dep = Math.max(0, Math.min(3, Number(form.value?.number_of_dependents || 0)));
+  if (status === "married") return `K/${dep}`;
+  if (["single", "divorced", "widowed"].includes(status)) return `TK/${dep}`;
+  return "-";
+});
+
+const maritalStatusOptions = [
+  { value: "", label: "Select marital status" },
+  { value: "single", label: "Single" },
+  { value: "married", label: "Married" },
+  { value: "divorced", label: "Divorced" },
+  { value: "widowed", label: "Widowed" },
+];
+
+const bloodTypeOptions = [
+  { value: "", label: "Optional" },
+  { value: "A", label: "A" },
+  { value: "B", label: "B" },
+  { value: "AB", label: "AB" },
+  { value: "O", label: "O" },
+];
+
+const familyRelationshipOptions = [
+  { value: "spouse", label: "Spouse" },
+  { value: "child", label: "Child" },
+  { value: "parent", label: "Parent" },
+  { value: "sibling", label: "Sibling" },
+];
+
+const addFamilyMemberRow = () => {
+  if (!Array.isArray(form.value.family_members)) {
+    form.value.family_members = [];
+  }
+  form.value.family_members.push({
+    id: null,
+    name: "",
+    relationship: "spouse",
+    date_of_birth: "",
+    occupation: "",
+    is_dependent: false,
+  });
+  openSections.value.family = true;
+};
+
+const removeFamilyMemberRow = (idx: number) => {
+  if (!Array.isArray(form.value.family_members)) return;
+  form.value.family_members.splice(idx, 1);
+};
+
+const addCertificationRow = () => {
+  if (!Array.isArray(form.value.certifications)) {
+    form.value.certifications = [];
+  }
+  form.value.certifications.push({
+    id: null,
+    name: "",
+    issuer: "",
+    issued_date: "",
+    expiry_date: "",
+    certificate_number: "",
+  });
+  openSections.value.certifications = true;
+};
+
+const removeCertificationRow = (idx: number) => {
+  if (!Array.isArray(form.value.certifications)) return;
+  form.value.certifications.splice(idx, 1);
 };
 
 const removeEducationRow = (index: number) => {
@@ -704,6 +803,284 @@ const setHighestEducation = (index: number) => {
               >
                 <Trash2 class="w-3.5 h-3.5" />
                 <span>Remove</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Identity, Tax & Domicile Address Section (Accordion) -->
+      <div class="bg-white border border-[#DCDEDD] rounded-[20px] p-6 mt-6">
+        <button
+          type="button"
+          @click="openSections.identityTax = !openSections.identityTax"
+          class="w-full flex items-center justify-between text-left"
+        >
+          <div class="flex items-center gap-3">
+            <div class="w-12 h-12 bg-amber-50 rounded-[12px] flex items-center justify-center shrink-0">
+              <Shield class="w-6 h-6 text-amber-600" />
+            </div>
+            <div>
+              <h3 class="text-brand-dark text-xl font-bold">Identity, Tax &amp; Domicile</h3>
+              <p class="text-brand-light text-sm">NPWP, BPJS, marital status, PTKP, nationality &amp; domicile address</p>
+            </div>
+          </div>
+          <ChevronUp v-if="openSections.identityTax" class="w-5 h-5 text-gray-500" />
+          <ChevronDown v-else class="w-5 h-5 text-gray-500" />
+        </button>
+
+        <div v-show="openSections.identityTax" class="mt-6 space-y-5">
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div>
+              <label class="block text-brand-dark text-xs font-semibold mb-1.5">NPWP (15 or 16 digits)</label>
+              <input
+                v-model="form.npwp"
+                type="text"
+                placeholder="e.g. 12.345.678.9-012.345"
+                class="w-full px-3.5 py-2.5 border border-[#DCDEDD] rounded-[12px] bg-white text-sm focus:border-[#0C51D9] focus:outline-none"
+              />
+              <p v-if="errors?.npwp" class="text-red-500 text-xs mt-1">{{ errors.npwp.join(', ') }}</p>
+            </div>
+            <div>
+              <label class="block text-brand-dark text-xs font-semibold mb-1.5">BPJS Health Number</label>
+              <input
+                v-model="form.bpjs_health_number"
+                type="text"
+                placeholder="Optional"
+                class="w-full px-3.5 py-2.5 border border-[#DCDEDD] rounded-[12px] bg-white text-sm focus:border-[#0C51D9] focus:outline-none"
+              />
+            </div>
+            <div>
+              <label class="block text-brand-dark text-xs font-semibold mb-1.5">BPJS Employment Number</label>
+              <input
+                v-model="form.bpjs_employment_number"
+                type="text"
+                placeholder="Optional"
+                class="w-full px-3.5 py-2.5 border border-[#DCDEDD] rounded-[12px] bg-white text-sm focus:border-[#0C51D9] focus:outline-none"
+              />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div>
+              <label class="block text-brand-dark text-xs font-semibold mb-1.5">Marital Status</label>
+              <select
+                v-model="form.marital_status"
+                class="w-full px-3.5 py-2.5 border border-[#DCDEDD] rounded-[12px] bg-white text-sm focus:border-[#0C51D9] focus:outline-none"
+              >
+                <option v-for="opt in maritalStatusOptions" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-brand-dark text-xs font-semibold mb-1.5">Dependents (0&ndash;3)</label>
+              <input
+                v-model.number="form.number_of_dependents"
+                type="number"
+                min="0"
+                max="3"
+                class="w-full px-3.5 py-2.5 border border-[#DCDEDD] rounded-[12px] bg-white text-sm focus:border-[#0C51D9] focus:outline-none"
+              />
+            </div>
+            <div>
+              <label class="block text-brand-dark text-xs font-semibold mb-1.5">Tax Status (PTKP - Auto)</label>
+              <input
+                :value="computedTaxStatus"
+                type="text"
+                readonly
+                class="w-full px-3.5 py-2.5 border border-[#DCDEDD] rounded-[12px] bg-gray-100 text-sm font-bold text-brand-dark cursor-not-allowed"
+              />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div>
+              <label class="block text-brand-dark text-xs font-semibold mb-1.5">Nationality</label>
+              <input
+                v-model="form.nationality"
+                type="text"
+                placeholder="Indonesia"
+                class="w-full px-3.5 py-2.5 border border-[#DCDEDD] rounded-[12px] bg-white text-sm focus:border-[#0C51D9] focus:outline-none"
+              />
+            </div>
+            <div>
+              <label class="block text-brand-dark text-xs font-semibold mb-1.5">Religion (Optional)</label>
+              <input
+                v-model="form.religion"
+                type="text"
+                placeholder="Optional"
+                class="w-full px-3.5 py-2.5 border border-[#DCDEDD] rounded-[12px] bg-white text-sm focus:border-[#0C51D9] focus:outline-none"
+              />
+            </div>
+            <div>
+              <label class="block text-brand-dark text-xs font-semibold mb-1.5">Blood Type (Optional)</label>
+              <select
+                v-model="form.blood_type"
+                class="w-full px-3.5 py-2.5 border border-[#DCDEDD] rounded-[12px] bg-white text-sm focus:border-[#0C51D9] focus:outline-none"
+              >
+                <option v-for="opt in bloodTypeOptions" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-1.5">
+              <label class="block text-brand-dark text-xs font-semibold">Domicile Address (Optional)</label>
+              <label class="inline-flex items-center gap-2 text-xs font-medium text-gray-600 cursor-pointer">
+                <input v-model="sameAsIdAddress" type="checkbox" class="w-4 h-4 rounded border-gray-300 text-[#0C51D9]" />
+                <span>Same as ID card address</span>
+              </label>
+            </div>
+            <textarea
+              v-model="form.domicile_address"
+              :readonly="sameAsIdAddress"
+              rows="2"
+              placeholder="Current residential address if different from ID card"
+              class="w-full px-3.5 py-2.5 border border-[#DCDEDD] rounded-[12px] bg-white text-sm focus:border-[#0C51D9] focus:outline-none read-only:bg-gray-100"
+            ></textarea>
+          </div>
+        </div>
+      </div>
+
+      <!-- Family Members Section (Accordion) -->
+      <div class="bg-white border border-[#DCDEDD] rounded-[20px] p-6 mt-6">
+        <div class="flex items-center justify-between gap-3">
+          <button
+            type="button"
+            @click="openSections.family = !openSections.family"
+            class="flex items-center gap-3 text-left flex-1"
+          >
+            <div class="w-12 h-12 bg-green-50 rounded-[12px] flex items-center justify-center shrink-0">
+              <Users class="w-6 h-6 text-green-600" />
+            </div>
+            <div>
+              <h3 class="text-brand-dark text-xl font-bold">Family Members</h3>
+              <p class="text-brand-light text-sm">Spouse, children, parents, or siblings (optional)</p>
+            </div>
+          </button>
+          <div class="flex items-center gap-2">
+            <button
+              type="button"
+              @click="addFamilyMemberRow"
+              class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-[10px] border border-[#0C51D9] text-[#0C51D9] bg-blue-50/50 hover:bg-blue-50 text-xs font-semibold cursor-pointer"
+            >
+              <Plus class="w-4 h-4" /> Add Family
+            </button>
+            <button type="button" @click="openSections.family = !openSections.family" class="p-1.5 text-gray-500">
+              <ChevronUp v-if="openSections.family" class="w-5 h-5" />
+              <ChevronDown v-else class="w-5 h-5" />
+            </button>
+          </div>
+        </div>
+
+        <div v-show="openSections.family" class="mt-5 space-y-4">
+          <p v-if="!form.family_members || form.family_members.length === 0" class="text-sm text-gray-500 italic">
+            No family members added.
+          </p>
+          <div
+            v-for="(fam, idx) in form.family_members"
+            :key="idx"
+            class="border border-[#DCDEDD] rounded-[14px] p-4 bg-gray-50/40 space-y-3"
+          >
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-brand-dark mb-1">Full Name *</label>
+                <input v-model="fam.name" type="text" placeholder="Name" class="w-full px-3 py-2 border border-[#DCDEDD] rounded-[10px] bg-white text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-brand-dark mb-1">Relationship *</label>
+                <select v-model="fam.relationship" class="w-full px-3 py-2 border border-[#DCDEDD] rounded-[10px] bg-white text-sm">
+                  <option v-for="opt in familyRelationshipOptions" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-brand-dark mb-1">Date of Birth</label>
+                <input v-model="fam.date_of_birth" type="date" class="w-full px-3 py-2 border border-[#DCDEDD] rounded-[10px] bg-white text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-brand-dark mb-1">Occupation</label>
+                <input v-model="fam.occupation" type="text" placeholder="Optional" class="w-full px-3 py-2 border border-[#DCDEDD] rounded-[10px] bg-white text-sm" />
+              </div>
+            </div>
+            <div class="flex items-center justify-between pt-1">
+              <label class="inline-flex items-center gap-2 text-xs font-semibold text-brand-dark cursor-pointer">
+                <input v-model="fam.is_dependent" type="checkbox" class="w-4 h-4 rounded border-gray-300 text-[#0C51D9]" />
+                <span>Tax / BPJS Dependent</span>
+              </label>
+              <button type="button" @click="removeFamilyMemberRow(idx)" class="px-2.5 py-1 rounded-lg border border-red-200 bg-red-50/60 text-xs font-semibold text-red-600 hover:bg-red-100 inline-flex items-center gap-1">
+                <Trash2 class="w-3.5 h-3.5" /> Remove
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Certifications Section (Accordion) -->
+      <div class="bg-white border border-[#DCDEDD] rounded-[20px] p-6 mt-6">
+        <div class="flex items-center justify-between gap-3">
+          <button
+            type="button"
+            @click="openSections.certifications = !openSections.certifications"
+            class="flex items-center gap-3 text-left flex-1"
+          >
+            <div class="w-12 h-12 bg-purple-50 rounded-[12px] flex items-center justify-center shrink-0">
+              <Award class="w-6 h-6 text-purple-600" />
+            </div>
+            <div>
+              <h3 class="text-brand-dark text-xl font-bold">Certifications</h3>
+              <p class="text-brand-light text-sm">Professional certificates &amp; expiry dates (optional)</p>
+            </div>
+          </button>
+          <div class="flex items-center gap-2">
+            <button
+              type="button"
+              @click="addCertificationRow"
+              class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-[10px] border border-[#0C51D9] text-[#0C51D9] bg-blue-50/50 hover:bg-blue-50 text-xs font-semibold cursor-pointer"
+            >
+              <Plus class="w-4 h-4" /> Add Certification
+            </button>
+            <button type="button" @click="openSections.certifications = !openSections.certifications" class="p-1.5 text-gray-500">
+              <ChevronUp v-if="openSections.certifications" class="w-5 h-5" />
+              <ChevronDown v-else class="w-5 h-5" />
+            </button>
+          </div>
+        </div>
+
+        <div v-show="openSections.certifications" class="mt-5 space-y-4">
+          <p v-if="!form.certifications || form.certifications.length === 0" class="text-sm text-gray-500 italic">
+            No certifications added.
+          </p>
+          <div
+            v-for="(cert, idx) in form.certifications"
+            :key="idx"
+            class="border border-[#DCDEDD] rounded-[14px] p-4 bg-gray-50/40 space-y-3"
+          >
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-brand-dark mb-1">Certification Name *</label>
+                <input v-model="cert.name" type="text" placeholder="e.g. K3 Retail Safety" class="w-full px-3 py-2 border border-[#DCDEDD] rounded-[10px] bg-white text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-brand-dark mb-1">Issuer *</label>
+                <input v-model="cert.issuer" type="text" placeholder="e.g. BNSP" class="w-full px-3 py-2 border border-[#DCDEDD] rounded-[10px] bg-white text-sm" />
+              </div>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-brand-dark mb-1">Issued Date *</label>
+                <input v-model="cert.issued_date" type="date" class="w-full px-3 py-2 border border-[#DCDEDD] rounded-[10px] bg-white text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-brand-dark mb-1">Expiry Date (Optional)</label>
+                <input v-model="cert.expiry_date" type="date" class="w-full px-3 py-2 border border-[#DCDEDD] rounded-[10px] bg-white text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-brand-dark mb-1">Certificate Number</label>
+                <input v-model="cert.certificate_number" type="text" placeholder="Optional" class="w-full px-3 py-2 border border-[#DCDEDD] rounded-[10px] bg-white text-sm" />
+              </div>
+            </div>
+            <div class="flex justify-end">
+              <button type="button" @click="removeCertificationRow(idx)" class="px-2.5 py-1 rounded-lg border border-red-200 bg-red-50/60 text-xs font-semibold text-red-600 hover:bg-red-100 inline-flex items-center gap-1">
+                <Trash2 class="w-3.5 h-3.5" /> Remove
               </button>
             </div>
           </div>

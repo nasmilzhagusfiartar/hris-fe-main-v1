@@ -42,16 +42,27 @@ const initialStep1 = () => ({
   password: "",
   password_confirmation: "",
   identity_number: "",
+  npwp: "",
+  bpjs_health_number: "",
+  bpjs_employment_number: "",
   phone: "",
   date_of_birth: "",
   hobby: "",
   place_of_birth: "",
   gender: "",
+  marital_status: "",
+  number_of_dependents: 0,
   address: "",
+  domicile_address: "",
   city: "",
   postal_code: "",
+  nationality: "Indonesia",
+  religion: "",
+  blood_type: "",
   profile_photo: null as File | null,
   profile_photo_url: "",
+  family_members: [] as any[],
+  certifications: [] as any[],
   educations: [
     {
       id: null as number | null,
@@ -541,6 +552,37 @@ const handleSubmit = async () => {
     );
     formData.append("bank_branch", step2Data.value.bank_branch);
     formData.append("roles[]", step2Data.value.role);
+
+    // Step 1 Biodata fields (optional)
+    if (step1Data.value.npwp) formData.append("npwp", step1Data.value.npwp);
+    if (step1Data.value.bpjs_health_number) formData.append("bpjs_health_number", step1Data.value.bpjs_health_number);
+    if (step1Data.value.bpjs_employment_number) formData.append("bpjs_employment_number", step1Data.value.bpjs_employment_number);
+    if (step1Data.value.marital_status) formData.append("marital_status", step1Data.value.marital_status);
+    formData.append("number_of_dependents", String(step1Data.value.number_of_dependents ?? 0));
+    if (step1Data.value.domicile_address) formData.append("domicile_address", step1Data.value.domicile_address);
+    formData.append("nationality", step1Data.value.nationality || "Indonesia");
+    if (step1Data.value.religion) formData.append("religion", step1Data.value.religion);
+    if (step1Data.value.blood_type) formData.append("blood_type", step1Data.value.blood_type);
+
+    (step1Data.value.family_members || [])
+      .filter((f: any) => f.name?.trim())
+      .forEach((fam: any, idx: number) => {
+        formData.append(`family_members[${idx}][name]`, fam.name || "");
+        formData.append(`family_members[${idx}][relationship]`, fam.relationship || "spouse");
+        if (fam.date_of_birth) formData.append(`family_members[${idx}][date_of_birth]`, fam.date_of_birth);
+        if (fam.occupation) formData.append(`family_members[${idx}][occupation]`, fam.occupation);
+        formData.append(`family_members[${idx}][is_dependent]`, fam.is_dependent ? "1" : "0");
+      });
+
+    (step1Data.value.certifications || [])
+      .filter((c: any) => c.name?.trim() && c.issuer?.trim() && c.issued_date)
+      .forEach((cert: any, idx: number) => {
+        formData.append(`certifications[${idx}][name]`, cert.name || "");
+        formData.append(`certifications[${idx}][issuer]`, cert.issuer || "");
+        formData.append(`certifications[${idx}][issued_date]`, cert.issued_date || "");
+        if (cert.expiry_date) formData.append(`certifications[${idx}][expiry_date]`, cert.expiry_date);
+        if (cert.certificate_number) formData.append(`certifications[${idx}][certificate_number]`, cert.certificate_number);
+      });
 
     // Step 1 Education History
     (step1Data.value.educations || []).forEach((edu: any, idx: number) => {

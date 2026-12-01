@@ -36,16 +36,27 @@ const step1Data = ref({
   password: "",
   password_confirmation: "",
   identity_number: "",
+  npwp: "",
+  bpjs_health_number: "",
+  bpjs_employment_number: "",
   phone: "",
   date_of_birth: "",
   hobby: "",
   place_of_birth: "",
   gender: "",
+  marital_status: "",
+  number_of_dependents: 0,
   address: "",
+  domicile_address: "",
   city: "",
   postal_code: "",
+  nationality: "Indonesia",
+  religion: "",
+  blood_type: "",
   profile_photo: null as File | null,
   profile_photo_url: "",
+  family_members: [] as any[],
+  certifications: [] as any[],
   educations: [
     {
       id: null as number | null,
@@ -110,6 +121,21 @@ const loadEmployeeData = async () => {
       step1Data.value.name = employee.user?.name || "";
       step1Data.value.email = employee.user?.email || "";
       step1Data.value.identity_number = employee.identity_number || "";
+      step1Data.value.npwp = employee.npwp || "";
+      step1Data.value.bpjs_health_number = employee.bpjs_health_number || "";
+      step1Data.value.bpjs_employment_number = employee.bpjs_employment_number || "";
+      step1Data.value.marital_status = employee.marital_status || "";
+      step1Data.value.number_of_dependents = employee.number_of_dependents ?? 0;
+      step1Data.value.domicile_address = employee.domicile_address || "";
+      step1Data.value.nationality = employee.nationality || "Indonesia";
+      step1Data.value.religion = employee.religion || "";
+      step1Data.value.blood_type = employee.blood_type || "";
+      step1Data.value.family_members = Array.isArray(employee.family_members)
+        ? employee.family_members.map((f: any) => ({ ...f }))
+        : [];
+      step1Data.value.certifications = Array.isArray(employee.certifications)
+        ? employee.certifications.map((c: any) => ({ ...c }))
+        : [];
       step1Data.value.phone = employee.phone || "";
       step1Data.value.date_of_birth = employee.date_of_birth || "";
       step1Data.value.hobby = employee.hobby || "";
@@ -238,6 +264,37 @@ const handleSubmit = async (skipInactiveConfirm = false) => {
     }
 
     formData.append("identity_number", step1Data.value.identity_number);
+    if (step1Data.value.npwp) formData.append("npwp", step1Data.value.npwp);
+    if (step1Data.value.bpjs_health_number) formData.append("bpjs_health_number", step1Data.value.bpjs_health_number);
+    if (step1Data.value.bpjs_employment_number) formData.append("bpjs_employment_number", step1Data.value.bpjs_employment_number);
+    if (step1Data.value.marital_status) formData.append("marital_status", step1Data.value.marital_status);
+    formData.append("number_of_dependents", String(step1Data.value.number_of_dependents ?? 0));
+    if (step1Data.value.domicile_address) formData.append("domicile_address", step1Data.value.domicile_address);
+    formData.append("nationality", step1Data.value.nationality || "Indonesia");
+    if (step1Data.value.religion) formData.append("religion", step1Data.value.religion);
+    if (step1Data.value.blood_type) formData.append("blood_type", step1Data.value.blood_type);
+
+    (step1Data.value.family_members || [])
+      .filter((f: any) => f.name?.trim())
+      .forEach((fam: any, idx: number) => {
+        if (fam.id) formData.append(`family_members[${idx}][id]`, String(fam.id));
+        formData.append(`family_members[${idx}][name]`, fam.name || "");
+        formData.append(`family_members[${idx}][relationship]`, fam.relationship || "spouse");
+        if (fam.date_of_birth) formData.append(`family_members[${idx}][date_of_birth]`, fam.date_of_birth);
+        if (fam.occupation) formData.append(`family_members[${idx}][occupation]`, fam.occupation);
+        formData.append(`family_members[${idx}][is_dependent]`, fam.is_dependent ? "1" : "0");
+      });
+
+    (step1Data.value.certifications || [])
+      .filter((c: any) => c.name?.trim() && c.issuer?.trim() && c.issued_date)
+      .forEach((cert: any, idx: number) => {
+        if (cert.id) formData.append(`certifications[${idx}][id]`, String(cert.id));
+        formData.append(`certifications[${idx}][name]`, cert.name || "");
+        formData.append(`certifications[${idx}][issuer]`, cert.issuer || "");
+        formData.append(`certifications[${idx}][issued_date]`, cert.issued_date || "");
+        if (cert.expiry_date) formData.append(`certifications[${idx}][expiry_date]`, cert.expiry_date);
+        if (cert.certificate_number) formData.append(`certifications[${idx}][certificate_number]`, cert.certificate_number);
+      });
     formData.append("phone", step1Data.value.phone);
     formData.append("date_of_birth", step1Data.value.date_of_birth);
     formData.append("hobby", step1Data.value.hobby);
