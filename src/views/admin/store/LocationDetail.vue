@@ -16,17 +16,27 @@ import {
   CheckCircle2,
   XCircle,
   ShieldAlert,
+  Calendar,
 } from "lucide-vue-next";
 import { useStoreStore } from "@/stores/store";
+import { useProjectStore } from "@/stores/project";
 import { useEmployeeStore } from "@/stores/employee";
 import { useAuthStore } from "@/stores/auth";
 import { useToastStore } from "@/stores/toast";
 import { can } from "@/helpers/permissionHelper";
 import { useDismissibleModal } from "@/composables/useDismissibleModal";
+import {
+  getProjectStatusColor,
+  getProjectStatusLabel,
+  getProjectTypeColor,
+  getProjectTypeLabel,
+} from "@/utils/badgeUtils";
+import { formatDate } from "@/utils/dateUtils";
 
 const route = useRoute();
 const router = useRouter();
 const storeStore = useStoreStore();
+const projectStore = useProjectStore();
 const employeeStore = useEmployeeStore();
 const authStore = useAuthStore();
 const toast = useToastStore();
@@ -34,6 +44,9 @@ const toast = useToastStore();
 const { employees } = storeToRefs(employeeStore);
 
 const location = ref(null);
+const locationProjects = ref([]);
+const loadingProjects = ref(false);
+const activeTab = ref("teams");
 const loading = ref(true);
 const forbidden = ref(false);
 const showAssignHeadModal = ref(false);
@@ -62,6 +75,19 @@ const managerCandidates = computed(() => {
   });
 });
 
+const loadLocationProjects = async (storeId) => {
+  if (!storeId || !can("project-list")) return;
+  loadingProjects.value = true;
+  try {
+    const list = await projectStore.fetchProjects({ store_id: storeId });
+    locationProjects.value = Array.isArray(list) ? list : [];
+  } catch (err) {
+    locationProjects.value = [];
+  } finally {
+    loadingProjects.value = false;
+  }
+};
+
 const loadLocation = async () => {
   loading.value = true;
   forbidden.value = false;
@@ -69,6 +95,9 @@ const loadLocation = async () => {
     const data = await storeStore.fetchStore(route.params.id);
     location.value = data;
     selectedHeadUserId.value = data?.head_user_id ? String(data.head_user_id) : "";
+    if (data?.id) {
+      await loadLocationProjects(data.id);
+    }
   } catch (err) {
     if (err?.response?.status === 403) {
       forbidden.value = true;
@@ -284,59 +313,172 @@ onMounted(loadLocation);
         </div>
       </div>
 
-      <!-- Teams List in Location -->
+      <!-- Tabs: Teams & Projects in Location -->
       <div class="bg-white border border-[#DCDEDD] rounded-[20px] p-6">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
-          <div>
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-gray-200 pb-4 mb-5">
+          <div class="flex items-center gap-2">
+            <button
+              type="button"
+              @click="activeTab = 'teams'"
+              :class="
+                activeTab === 'teams'
+                  ? 'bg-[#0C51D9] text-white'
+                  : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+              "
+              class="px-4 py-2 rounded-xl text-sm font-semibold transition-colors cursor-pointer"
+            >
+              Teams ({{ location.teams?.length || 0 }})
+            </button>
+            <button
+              v-if="can('project-list')"
+              type="button"
+              @click="activeTab = 'projects'"
+              :class="
+                activeTab === 'projects'
+                  ? 'bg-[#0C51D9] text-white'
+                  : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+              "
+              class="px-4 py-2 rounded-xl text-sm font-semibold transition-colors cursor-pointer"
+            >
+              Projects &amp; Events ({{ locationProjects.length }})
+            </button>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <button
+              v-if="activeTab === 'teams' && can('team-create')"
+              type="button"
+              @click="router.push({ name: 'admin.team.create', query: { store_id: location.id } })"
+              class="btn-primary rounded-[12px] border border-[#2151A0] blue-gradient blue-btn-shadow hover:brightness-110 px-4 py-2.5 text-white text-sm font-semibold inline-flex items-center gap-2 cursor-pointer"
+            >
+              <Plus class="w-4 h-4" />
+              <span>Add Team</span>
+            </button>
+            <button
+              v-if="activeTab === 'projects' && can('project-create')"
+              type="button"
+              @click="router.push({ name: 'admin.projects.create', query: { store_id: location.id } })"
+              class="btn-primary rounded-[12px] border border-[#2151A0] blue-gradient blue-btn-shadow hover:brightness-110 px-4 py-2.5 text-white text-sm font-semibold inline-flex items-center gap-2 cursor-pointer"
+            >
+              <Plus class="w-4 h-4" />
+              <span>Add Project</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Teams Tab Content -->
+        <template v-if="activeTab === 'teams'">
+          <div class="mb-4">
             <h3 class="text-lg font-bold text-brand-dark">Teams in {{ location.name }}</h3>
             <p class="text-sm text-gray-500">Click a team to manage its team lead and members</p>
           </div>
-          <button
-            v-if="can('team-create')"
-            type="button"
-            @click="router.push({ name: 'admin.team.create', query: { store_id: location.id } })"
-            class="btn-primary rounded-[12px] border border-[#2151A0] blue-gradient blue-btn-shadow hover:brightness-110 px-4 py-2.5 text-white text-sm font-semibold inline-flex items-center gap-2 cursor-pointer"
-          >
-            <Plus class="w-4 h-4" />
-            <span>Add Team</span>
-          </button>
-        </div>
 
-        <div
-          v-if="location.teams && location.teams.length > 0"
-          class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"
-        >
           <div
-            v-for="team in location.teams"
-            :key="team.id"
-            @click="router.push({ name: 'admin.team.detail', params: { id: team.id } })"
-            class="p-5 rounded-2xl border border-[#DCDEDD] hover:border-[#0C51D9] hover:shadow-md transition-all cursor-pointer flex flex-col justify-between gap-4"
+            v-if="location.teams && location.teams.length > 0"
+            class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"
           >
-            <div class="space-y-1.5">
-              <div class="flex items-center justify-between gap-2">
-                <h4 class="text-base font-bold text-brand-dark">{{ team.name }}</h4>
-                <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-50 text-[#0C51D9]">
-                  {{ team.members_count ?? 0 }} members
+            <div
+              v-for="team in location.teams"
+              :key="team.id"
+              @click="router.push({ name: 'admin.team.detail', params: { id: team.id } })"
+              class="p-5 rounded-2xl border border-[#DCDEDD] hover:border-[#0C51D9] hover:shadow-md transition-all cursor-pointer flex flex-col justify-between gap-4"
+            >
+              <div class="space-y-1.5">
+                <div class="flex items-center justify-between gap-2">
+                  <h4 class="text-base font-bold text-brand-dark">{{ team.name }}</h4>
+                  <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-50 text-[#0C51D9]">
+                    {{ team.members_count ?? 0 }} members
+                  </span>
+                </div>
+                <p v-if="team.description" class="text-xs text-gray-500 line-clamp-2">
+                  {{ team.description }}
+                </p>
+              </div>
+
+              <div class="pt-3 border-t border-gray-100 flex items-center justify-between text-xs">
+                <span class="text-gray-500">
+                  Lead: <strong class="text-brand-dark">{{ team.leader?.name || "Unassigned" }}</strong>
+                </span>
+                <span class="text-[#0C51D9] font-semibold inline-flex items-center gap-0.5">
+                  View <ChevronRight class="w-3.5 h-3.5" />
                 </span>
               </div>
-              <p v-if="team.description" class="text-xs text-gray-500 line-clamp-2">
-                {{ team.description }}
-              </p>
-            </div>
-
-            <div class="pt-3 border-t border-gray-100 flex items-center justify-between text-xs">
-              <span class="text-gray-500">
-                Lead: <strong class="text-brand-dark">{{ team.leader?.name || "Unassigned" }}</strong>
-              </span>
-              <span class="text-[#0C51D9] font-semibold inline-flex items-center gap-0.5">
-                View <ChevronRight class="w-3.5 h-3.5" />
-              </span>
             </div>
           </div>
-        </div>
-        <p v-else class="text-sm text-gray-500 italic py-6 text-center">
-          No teams created in this location yet.
-        </p>
+          <p v-else class="text-sm text-gray-500 italic py-6 text-center">
+            No teams created in this location yet.
+          </p>
+        </template>
+
+        <!-- Projects Tab Content -->
+        <template v-else>
+          <div class="mb-4">
+            <h3 class="text-lg font-bold text-brand-dark">
+              Projects &amp; Events in {{ location.name }}
+            </h3>
+            <p class="text-sm text-gray-500">
+              Store events, exhibitions, stock opname, and operational projects for this location
+            </p>
+          </div>
+
+          <div v-if="loadingProjects" class="py-8 text-center text-sm text-gray-500">
+            Loading location projects...
+          </div>
+
+          <div
+            v-else-if="locationProjects.length > 0"
+            class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"
+          >
+            <div
+              v-for="proj in locationProjects"
+              :key="proj.id"
+              @click="router.push({ name: 'admin.projects.detail', params: { id: proj.id } })"
+              class="p-5 rounded-2xl border border-[#DCDEDD] hover:border-[#0C51D9] hover:shadow-md transition-all cursor-pointer flex flex-col justify-between gap-3"
+            >
+              <div class="space-y-2">
+                <div class="flex items-center justify-between gap-2 flex-wrap">
+                  <span
+                    class="px-2 py-0.5 rounded-md text-xs font-semibold"
+                    :class="getProjectTypeColor(proj.type)"
+                  >
+                    {{ getProjectTypeLabel(proj.type) }}
+                  </span>
+                  <span
+                    class="px-2 py-0.5 rounded-md text-xs font-semibold"
+                    :class="getProjectStatusColor(proj.status)"
+                  >
+                    {{ getProjectStatusLabel(proj.status) }}
+                  </span>
+                </div>
+                <h4 class="text-base font-bold text-brand-dark line-clamp-1">
+                  {{ proj.name }}
+                </h4>
+                <p v-if="proj.venue" class="text-xs text-gray-600 inline-flex items-center gap-1">
+                  <MapPin class="w-3.5 h-3.5 text-purple-500 shrink-0" />
+                  {{ proj.venue }}
+                </p>
+                <p class="text-xs text-gray-500 inline-flex items-center gap-1">
+                  <Calendar class="w-3.5 h-3.5 text-gray-400 shrink-0" />
+                  {{ formatDate(proj.start_date) }}
+                  <template v-if="proj.end_date"> - {{ formatDate(proj.end_date) }}</template>
+                </p>
+              </div>
+
+              <div class="pt-3 border-t border-gray-100 flex items-center justify-between text-xs">
+                <span class="text-gray-500">
+                  {{ proj.members_count ?? proj.members?.length ?? 0 }} members • {{ proj.progress || 0 }}%
+                </span>
+                <span class="text-[#0C51D9] font-semibold inline-flex items-center gap-0.5">
+                  View <ChevronRight class="w-3.5 h-3.5" />
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <p v-else class="text-sm text-gray-500 italic py-6 text-center">
+            No projects or events scheduled for this location yet.
+          </p>
+        </template>
       </div>
     </template>
 

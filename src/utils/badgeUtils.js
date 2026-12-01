@@ -25,10 +25,54 @@ export const getPriorityColor = (priority) => {
   return priorityConfig[priority] || priorityConfig["medium"];
 };
 
+export const PROJECT_TYPE_OPTIONS = [
+  { value: "event_exhibition", label: "Event & Exhibition" },
+  { value: "bazaar", label: "Bazaar / Pop-up" },
+  { value: "promo_campaign", label: "Promo Campaign" },
+  { value: "stock_opname", label: "Stock Opname" },
+  { value: "store_opening", label: "Store Opening" },
+  { value: "renovation", label: "Renovation" },
+  { value: "other", label: "Other" },
+];
+
+export const PROJECT_STATUS_OPTIONS = [
+  { value: "planned", label: "Planned" },
+  { value: "ongoing", label: "Ongoing" },
+  { value: "completed", label: "Completed" },
+  { value: "cancelled", label: "Cancelled" },
+];
+
+export const getProjectTypeLabel = (type) => {
+  const match = PROJECT_TYPE_OPTIONS.find((opt) => opt.value === type);
+  return match ? match.label : type || "Other";
+};
+
+export const getProjectTypeColor = (type) => {
+  const typeConfig = {
+    event_exhibition: "bg-purple-100 text-purple-700",
+    bazaar: "bg-pink-100 text-pink-700",
+    promo_campaign: "bg-orange-100 text-orange-700",
+    stock_opname: "bg-cyan-100 text-cyan-700",
+    store_opening: "bg-emerald-100 text-emerald-700",
+    renovation: "bg-amber-100 text-amber-800",
+    other: "bg-gray-100 text-gray-700",
+  };
+  return typeConfig[type] || typeConfig.other;
+};
+
+export const getProjectStatusLabel = (status) => {
+  const match = PROJECT_STATUS_OPTIONS.find((opt) => opt.value === status);
+  return match ? match.label : status || "-";
+};
+
 export const getProjectStatusColor = (status) => {
   const statusConfig = {
-    active: "bg-[#EBF8FF] text-[#1E40AF]",
+    planned: "bg-blue-100 text-blue-700",
+    ongoing: "bg-indigo-100 text-indigo-700",
     completed: "bg-[#F0FDF4] text-[#166534]",
+    cancelled: "bg-[#FEE2E2] text-[#991B1B]",
+    // legacy fallbacks
+    active: "bg-[#EBF8FF] text-[#1E40AF]",
     "on-hold": "bg-[#FEF3C7] text-[#92400E]",
     overdue: "bg-[#FEE2E2] text-[#991B1B]",
   };

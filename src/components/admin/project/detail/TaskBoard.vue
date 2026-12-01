@@ -1,25 +1,71 @@
 <script setup>
 import { ref, computed, onMounted } from "vue";
-import { ListChecks, Plus, Search } from "lucide-vue-next";
+import { ListChecks, Plus, Search, Lock } from "lucide-vue-next";
 import { VueDraggableNext } from "vue-draggable-next";
 import { useTaskStore } from "@/stores/task";
+import { useAuthStore } from "@/stores/auth";
+import { useToastStore } from "@/stores/toast";
 import { storeToRefs } from "pinia";
 import { useRoute } from "vue-router";
+import { can } from "@/helpers/permissionHelper";
 import TaskCard from "./TaskCard.vue";
 import TaskDetailModal from "./TaskDetailModal.vue";
 import TaskCreateModal from "./TaskCreateModal.vue";
 
+const props = defineProps({
+  project: {
+    type: Object,
+    default: () => ({}),
+  },
+});
+
 const route = useRoute();
+const toast = useToastStore();
+const authStore = useAuthStore();
+const { user } = storeToRefs(authStore);
+
 const taskStore = useTaskStore();
-const { tasks, loading } = storeToRefs(taskStore);
-const { fetchProjectTasks, updateTaskStatus, createTask, deleteTask } = taskStore;
+const { tasks } = storeToRefs(taskStore);
+const { fetchProjectTasks, updateTaskStatus, createTask, deleteTask } =
+  taskStore;
 
 const searchQuery = ref("");
 const isModalOpen = ref(false);
 const selectedTaskId = ref(null);
 const isCreateModalOpen = ref(false);
 
-// Computed property to get always fresh task data from store
+const isFullAdmin = computed(() => {
+  const roles = (user.value?.roles || []).map((r) =>
+    typeof r === "string" ? r : r.name
+  );
+  return roles.includes("super-admin") || roles.includes("admin");
+});
+
+const isProjectLocked = computed(
+  () => Boolean(props.project?.is_read_only) && !isFullAdmin.value
+);
+
+const canCreateTask = computed(
+  () => can("task-create") && !isProjectLocked.value
+);
+
+const canManageTasks = computed(
+  () => can("task-edit") && !isProjectLocked.value
+);
+
+const projectMembers = computed(() => props.project?.members || []);
+
+const filteredTasks = computed(() => {
+  const q = searchQuery.value.trim().toLowerCase();
+  if (!q) return tasks.value;
+  return tasks.value.filter(
+    (t) =>
+      (t.name || "").toLowerCase().includes(q) ||
+      (t.description || "").toLowerCase().includes(q) ||
+      (t.assignee?.user?.name || "").toLowerCase().includes(q)
+  );
+});
+
 const selectedTask = computed(() => {
   if (!selectedTaskId.value) return null;
   return tasks.value.find((task) => task.id === selectedTaskId.value) || null;
@@ -36,6 +82,7 @@ const closeTaskDetail = () => {
 };
 
 const openCreateModal = () => {
+  if (!canCreateTask.value) return;
   isCreateModalOpen.value = true;
 };
 
@@ -45,10 +92,19 @@ const closeCreateModal = () => {
 
 const handleCreateTask = async (taskData) => {
   try {
-    await createTask(taskData);
-    await fetchProjectTasks(route.params.id);
+    const created = await createTask(taskData);
+    if (created) {
+      toast.success("Task created successfully");
+      await fetchProjectTasks(route.params.id);
+    } else if (taskStore.error) {
+      const msg =
+        typeof taskStore.error === "string"
+          ? taskStore.error
+          : Object.values(taskStore.error).flat()[0] || "Failed to create task";
+      toast.error(msg);
+    }
   } catch (error) {
-    console.error("Failed to create task:", error);
+    toast.error("Failed to create task");
   }
 };
 
@@ -57,62 +113,56 @@ const handleDeleteTask = async (taskId) => {
     await deleteTask(taskId);
     await fetchProjectTasks(route.params.id);
   } catch (error) {
-    console.error("Failed to delete task:", error);
+    toast.error("Failed to delete task");
   }
 };
 
-// Writable computed properties untuk drag and drop
+const moveTaskToStatus = async (task, newStatus) => {
+  if (!task || task.status === newStatus) return;
+  try {
+    await updateTaskStatus(task.id, newStatus);
+  } catch (error) {
+    const msg =
+      error?.response?.data?.message ||
+      "You do not have permission to change this task's status.";
+    toast.error(msg);
+    await fetchProjectTasks(route.params.id);
+  }
+};
+
 const todoTask = computed({
-  get: () => tasks.value.filter((task) => task.status === "todo"),
+  get: () => filteredTasks.value.filter((task) => task.status === "todo"),
   set: (value) => {
-    // Detect moved task
-    const movedTask = value.find(
-      (task) => !tasks.value.filter((t) => t.status === "todo").includes(task)
-    );
-    if (movedTask && movedTask.status !== "todo") {
-      updateTaskStatus(movedTask.id, "todo");
-    }
+    const movedTask = value.find((task) => task.status !== "todo");
+    if (movedTask) moveTaskToStatus(movedTask, "todo");
   },
 });
 
 const inProgressTasks = computed({
-  get: () => tasks.value.filter((task) => task.status === "in_progress"),
+  get: () =>
+    filteredTasks.value.filter((task) => task.status === "in_progress"),
   set: (value) => {
-    const movedTask = value.find(
-      (task) =>
-        !tasks.value.filter((t) => t.status === "in_progress").includes(task)
-    );
-    if (movedTask && movedTask.status !== "in_progress") {
-      updateTaskStatus(movedTask.id, "in_progress");
-    }
+    const movedTask = value.find((task) => task.status !== "in_progress");
+    if (movedTask) moveTaskToStatus(movedTask, "in_progress");
   },
 });
 
 const reviewTasks = computed({
-  get: () => tasks.value.filter((task) => task.status === "review"),
+  get: () => filteredTasks.value.filter((task) => task.status === "review"),
   set: (value) => {
-    const movedTask = value.find(
-      (task) => !tasks.value.filter((t) => t.status === "review").includes(task)
-    );
-    if (movedTask && movedTask.status !== "review") {
-      updateTaskStatus(movedTask.id, "review");
-    }
+    const movedTask = value.find((task) => task.status !== "review");
+    if (movedTask) moveTaskToStatus(movedTask, "review");
   },
 });
 
 const doneTasks = computed({
-  get: () => tasks.value.filter((task) => task.status === "done"),
+  get: () => filteredTasks.value.filter((task) => task.status === "done"),
   set: (value) => {
-    const movedTask = value.find(
-      (task) => !tasks.value.filter((t) => t.status === "done").includes(task)
-    );
-    if (movedTask && movedTask.status !== "done") {
-      updateTaskStatus(movedTask.id, "done");
-    }
+    const movedTask = value.find((task) => task.status !== "done");
+    if (movedTask) moveTaskToStatus(movedTask, "done");
   },
 });
 
-// Fetch tasks on mount
 onMounted(async () => {
   const projectId = route.params.id;
   if (projectId) {
@@ -123,7 +173,7 @@ onMounted(async () => {
 
 <template>
   <div class="bg-white border border-[#DCDEDD] rounded-[20px] p-6">
-    <div class="flex items-center justify-between mb-6">
+    <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
       <div class="flex items-center gap-3">
         <div
           class="w-12 h-12 bg-purple-50 rounded-[12px] flex items-center justify-center"
@@ -133,11 +183,17 @@ onMounted(async () => {
         <div>
           <h3 class="text-brand-dark text-xl font-bold">Project Tasks</h3>
           <p class="text-brand-light text-sm font-normal">
-            Manage and track all project tasks
+            Manage and track all event/project tasks
           </p>
         </div>
       </div>
+
+      <div v-if="isProjectLocked" class="flex items-center gap-1.5 text-xs font-semibold text-amber-700 bg-amber-50 px-3 py-2 rounded-lg border border-amber-200">
+        <Lock class="w-3.5 h-3.5" />
+        Tasks Read-Only
+      </div>
       <button
+        v-else-if="canCreateTask"
         @click="openCreateModal"
         class="btn-primary rounded-[8px] border border-[#2151A0] hover:brightness-110 focus:ring-2 focus:ring-[#0C51D9] transition-all duration-300 blue-gradient blue-btn-shadow px-4 py-3 flex items-center gap-2"
       >
@@ -158,8 +214,8 @@ onMounted(async () => {
         </div>
         <input
           type="text"
-          class="w-full pl-12 pr-4 py-3 border border-[#DCDEDD] rounded-[16px] hover:border-[#0C51D9] hover:border-2 focus:border-[#0C51D9] focus:border-2 focus:bg-white transition-all duration-300 font-semibold"
-          placeholder="Search tasks..."
+          class="w-full pl-12 pr-4 py-3 border border-[#DCDEDD] rounded-[16px] hover:border-[#0C51D9] focus:border-[#0C51D9] focus:bg-white transition-all duration-300 font-semibold text-sm"
+          placeholder="Search tasks by title, description, or assignee..."
           v-model="searchQuery"
         />
       </div>
@@ -185,7 +241,8 @@ onMounted(async () => {
         <VueDraggableNext
           v-model="todoTask"
           group="tasks"
-          class="space-y-3 min-h-[500px] max-h-[600px] overflow-y-auto scrollbar-thin scrollbar-thumb-gray-300 scrollbar-track-transparent pr-2"
+          :disabled="isProjectLocked"
+          class="space-y-3 min-h-[400px] max-h-[600px] overflow-y-auto scrollbar-thin scrollbar-thumb-gray-300 scrollbar-track-transparent pr-2"
           :animation="200"
         >
           <TaskCard
@@ -213,7 +270,8 @@ onMounted(async () => {
         <VueDraggableNext
           v-model="inProgressTasks"
           group="tasks"
-          class="space-y-3 min-h-[500px] max-h-[600px] overflow-y-auto scrollbar-thin scrollbar-thumb-gray-300 scrollbar-track-transparent pr-2"
+          :disabled="isProjectLocked"
+          class="space-y-3 min-h-[400px] max-h-[600px] overflow-y-auto scrollbar-thin scrollbar-thumb-gray-300 scrollbar-track-transparent pr-2"
           :animation="200"
         >
           <TaskCard
@@ -241,7 +299,8 @@ onMounted(async () => {
         <VueDraggableNext
           v-model="reviewTasks"
           group="tasks"
-          class="space-y-3 min-h-[500px] max-h-[600px] overflow-y-auto scrollbar-thin scrollbar-thumb-gray-300 scrollbar-track-transparent pr-2"
+          :disabled="isProjectLocked"
+          class="space-y-3 min-h-[400px] max-h-[600px] overflow-y-auto scrollbar-thin scrollbar-thumb-gray-300 scrollbar-track-transparent pr-2"
           :animation="200"
         >
           <TaskCard
@@ -269,7 +328,8 @@ onMounted(async () => {
         <VueDraggableNext
           v-model="doneTasks"
           group="tasks"
-          class="space-y-3 min-h-[500px] max-h-[600px] overflow-y-auto scrollbar-thin scrollbar-thumb-gray-300 scrollbar-track-transparent pr-2"
+          :disabled="isProjectLocked"
+          class="space-y-3 min-h-[400px] max-h-[600px] overflow-y-auto scrollbar-thin scrollbar-thumb-gray-300 scrollbar-track-transparent pr-2"
           :animation="200"
         >
           <TaskCard
@@ -287,6 +347,9 @@ onMounted(async () => {
       :task="selectedTask"
       :is-open="isModalOpen"
       :project-id="parseInt(route.params.id)"
+      :members="projectMembers"
+      :read-only="!canManageTasks"
+      :is-project-locked="isProjectLocked"
       @close="closeTaskDetail"
       @deleted="handleDeleteTask"
     />
@@ -295,6 +358,7 @@ onMounted(async () => {
     <TaskCreateModal
       :is-open="isCreateModalOpen"
       :project-id="route.params.id"
+      :members="projectMembers"
       @close="closeCreateModal"
       @created="handleCreateTask"
     />

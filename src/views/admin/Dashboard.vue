@@ -9,6 +9,7 @@ import FinanceStatistics from "@/components/admin/dashboard/FinanceStatistics.vu
 import SearchSection from "@/components/admin/dashboard/SearchSection.vue";
 import LatestEmployees from "@/components/admin/dashboard/LatestEmployees.vue";
 import LatestTeams from "@/components/admin/dashboard/LatestTeams.vue";
+import UpcomingEvents from "@/components/admin/dashboard/UpcomingEvents.vue";
 
 const authStore = useAuthStore();
 
@@ -54,6 +55,7 @@ const hasDashboardPermission = computed(() => {
     <template v-else-if="isFinanceOnly">
       <div class="space-y-6">
         <FinanceStatistics />
+        <UpcomingEvents v-if="can('project-list')" />
         <SearchSection v-if="hasDashboardPermission" />
       </div>
     </template>
@@ -62,6 +64,7 @@ const hasDashboardPermission = computed(() => {
     <template v-else-if="isEmployee">
       <div class="space-y-6">
         <EmployeeStatistics />
+        <UpcomingEvents v-if="can('project-list')" />
         <SearchSection v-if="hasDashboardPermission" />
       </div>
     </template>
@@ -70,6 +73,7 @@ const hasDashboardPermission = computed(() => {
     <template v-else>
       <div class="space-y-6">
         <Statistics />
+        <UpcomingEvents v-if="can('project-list')" />
         <SearchSection />
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
           <LatestEmployees v-if="can('employee-list')" />

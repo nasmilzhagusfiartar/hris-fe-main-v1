@@ -11,20 +11,29 @@ import {
   Clock,
   Calendar,
   User,
+  Users,
+  MapPin,
+  Store,
+  Edit,
+  Lock,
 } from "lucide-vue-next";
 import { useRoute } from "vue-router";
 import router from "@/router";
 import { onMounted, ref, computed } from "vue";
 import { formatDate, calculateDuration } from "@/utils/dateUtils";
-import { formatRupiah, capitalize } from "@/utils/formatUtils";
+import { formatRupiah } from "@/utils/formatUtils";
 import {
   getPriorityColor,
   getProjectStatusColor,
+  getProjectStatusLabel,
+  getProjectTypeColor,
+  getProjectTypeLabel,
   getProgressColor,
 } from "@/utils/badgeUtils";
 import _ from "lodash";
 import TaskBoard from "@/components/admin/project/detail/TaskBoard.vue";
 import { getImageUrl, handleImageError } from "@/helpers/imageHelper";
+import { can } from "@/helpers/permissionHelper";
 
 const route = useRoute();
 const id = route.params.id;
@@ -40,7 +49,6 @@ const project = ref({});
 const handleFetchProject = async () => {
   try {
     const response = await fetchProject(id);
-
     if (response) {
       project.value = response;
     } else {
@@ -57,8 +65,11 @@ const aboutParagraphs = computed(() => {
   return project.value.description.split("\n\n").map((p) => p.trim());
 });
 
+const hasBudgetAccess = computed(
+  () => project.value && Object.prototype.hasOwnProperty.call(project.value, "budget")
+);
+
 const projectProgress = computed(() => {
-  // If tasks exist in the task store, compute real-time progress
   if (tasks.value && tasks.value.length > 0) {
     const totalTasks = tasks.value.length;
     const completedTasks = tasks.value.filter(
@@ -66,8 +77,6 @@ const projectProgress = computed(() => {
     ).length;
     return Math.round((completedTasks / totalTasks) * 100);
   }
-
-  // If tasks exist in project response
   if (project.value?.tasks && project.value.tasks.length > 0) {
     const totalTasks = project.value.tasks.length;
     const completedTasks = project.value.tasks.filter(
@@ -75,15 +84,12 @@ const projectProgress = computed(() => {
     ).length;
     return Math.round((completedTasks / totalTasks) * 100);
   }
-
-  // Use progress value returned directly by backend API
   if (
     project.value?.progress !== undefined &&
     project.value?.progress !== null
   ) {
     return Number(project.value.progress);
   }
-
   return 0;
 });
 
@@ -93,13 +99,24 @@ onMounted(async () => {
 </script>
 
 <template>
+  <!-- Read-only notice when completed/cancelled -->
+  <div
+    v-if="project.is_read_only"
+    class="mb-4 p-4 rounded-[16px] bg-amber-50 border border-amber-200 flex items-center gap-3 text-amber-800 text-sm font-medium"
+  >
+    <Lock class="w-4 h-4 shrink-0" />
+    <span>
+      This project is marked as <strong>{{ getProjectStatusLabel(project.status) }}</strong>. Tasks are read-only (only Super Admin / Admin can modify tasks).
+    </span>
+  </div>
+
   <!-- Project Information Section -->
   <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
     <!-- Project Details Card -->
     <div
       class="lg:col-span-2 bg-white border border-[#DCDEDD] rounded-[20px] p-6"
     >
-      <div class="flex items-center justify-between mb-6">
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-6">
         <div class="flex items-center gap-3">
           <div
             class="w-12 h-12 bg-blue-50 rounded-[12px] flex items-center justify-center"
@@ -108,132 +125,154 @@ onMounted(async () => {
           </div>
           <div>
             <h3 class="text-brand-dark text-xl font-bold">
-              Project Information
+              Project Overview
             </h3>
             <p class="text-brand-light text-sm font-normal">
-              Complete project overview
+              Location, event details, and assigned members
             </p>
           </div>
         </div>
-        <div class="flex items-center gap-2">
-          <div
-            class="px-3 py-1 rounded-full text-base font-semibold"
+        <div class="flex flex-wrap items-center gap-2">
+          <span
+            v-if="project.type"
+            class="px-3 py-1 rounded-full text-xs font-semibold"
+            :class="getProjectTypeColor(project.type)"
+          >
+            {{ getProjectTypeLabel(project.type) }}
+          </span>
+          <span
+            v-if="project.status"
+            class="px-3 py-1 rounded-full text-xs font-semibold"
             :class="getProjectStatusColor(project.status)"
           >
-            {{ _.capitalize(project.status) }}
-          </div>
-          <div
-            class="px-3 py-1 rounded-full text-base font-semibold"
+            {{ getProjectStatusLabel(project.status) }}
+          </span>
+          <span
+            v-if="project.priority"
+            class="px-3 py-1 rounded-full text-xs font-semibold"
             :class="getPriorityColor(project.priority)"
           >
             {{ _.capitalize(project.priority) }}
-          </div>
+          </span>
+          <RouterLink
+            v-if="can('project-edit') && project.id"
+            :to="{ name: 'admin.projects.edit', params: { id: project.id } }"
+            class="px-3 py-1.5 rounded-[8px] border border-[#DCDEDD] hover:border-[#0C51D9] text-xs font-semibold text-brand-dark flex items-center gap-1.5"
+          >
+            <Edit class="w-3.5 h-3.5" />
+            Edit
+          </RouterLink>
         </div>
       </div>
 
       <!-- Project Image -->
       <div
-        class="w-full bg-gradient-to-br from-blue-100 to-purple-100 relative overflow-hidden rounded-[12px] mb-6"
+        v-if="project.photo"
+        class="w-full max-h-64 bg-gradient-to-br from-blue-100 to-purple-100 relative overflow-hidden rounded-[12px] mb-6"
       >
         <img
           :src="getImageUrl(project.photo, project.name || 'Project')"
           :alt="project.name || 'Project Image'"
           @error="handleImageError($event, project.name || 'Project')"
-          class="w-full h-full object-cover rounded-[12px]"
+          class="w-full max-h-64 object-cover rounded-[12px]"
         />
       </div>
 
       <!-- Project Basic Info -->
-      <div class="space-y-4">
+      <div class="space-y-5">
         <div>
           <h4 class="text-brand-dark text-2xl font-bold mb-2">
             {{ project.name }}
           </h4>
+          <div class="flex flex-wrap items-center gap-4 text-sm text-gray-600">
+            <div v-if="project.store" class="flex items-center gap-1.5">
+              <Store class="w-4 h-4 text-blue-600" />
+              <span class="font-semibold text-brand-dark">
+                {{ project.store.name }}
+              </span>
+              <span v-if="project.store.code" class="text-xs text-gray-400">
+                ({{ project.store.code }})
+              </span>
+            </div>
+            <div v-if="project.venue" class="flex items-center gap-1.5">
+              <MapPin class="w-4 h-4 text-purple-600" />
+              <span>{{ project.venue }}</span>
+            </div>
+          </div>
         </div>
 
         <!-- About Project Section -->
-        <div>
-          <h5 class="text-brand-dark text-base font-semibold mb-3">
+        <div v-if="aboutParagraphs.length > 0">
+          <h5 class="text-brand-dark text-base font-semibold mb-2">
             About Project
           </h5>
-          <div class="text-brand-light text-base leading-relaxed space-y-3">
+          <div class="text-brand-light text-sm leading-relaxed space-y-2">
             <p v-for="(paragraph, index) in aboutParagraphs" :key="index">
               {{ paragraph }}
             </p>
           </div>
         </div>
 
-        <!-- Assigned Teams Section -->
+        <!-- Project Members Section -->
         <div>
-          <h5 class="text-brand-dark text-base font-semibold mb-3">
-            Assigned Teams
-          </h5>
-          <div
-            v-if="!project.teams || project.teams.length === 0"
-            class="text-center py-8 text-gray-500 text-sm"
-          >
-            No teams assigned
+          <div class="flex items-center justify-between mb-3">
+            <h5 class="text-brand-dark text-base font-semibold flex items-center gap-2">
+              <Users class="w-4 h-4 text-blue-600" />
+              Project Members ({{ project.members?.length || 0 }})
+            </h5>
           </div>
-          <div v-else class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div
+            v-if="!project.members || project.members.length === 0"
+            class="text-center py-8 text-gray-500 text-sm bg-gray-50 rounded-[14px]"
+          >
+            No active members assigned yet
+          </div>
+          <div v-else class="grid grid-cols-1 md:grid-cols-2 gap-3">
             <div
-              v-for="team in project.teams"
-              :key="team.id"
-              class="border border-[#DCDEDD] rounded-[16px] hover:border-[#0C51D9] hover:shadow-lg transition-all duration-300 p-4"
+              v-for="member in project.members"
+              :key="member.id"
+              class="border border-[#DCDEDD] rounded-[14px] hover:border-[#0C51D9] transition-all p-3.5 flex items-center gap-3"
             >
-              <div class="flex items-center gap-3">
-                <div
-                  class="w-12 h-12 relative flex items-center justify-center rounded-[12px] overflow-hidden flex-shrink-0"
-                >
-                  <div
-                    class="w-full h-full absolute bg-gradient-to-br from-primary-500 to-primary-600 rounded-[12px]"
-                  ></div>
-                  <img
-                    v-if="team.icon"
-                    :src="getImageUrl(team.icon, team.name || 'Team')"
-                    :alt="team.name"
-                    @error="handleImageError($event, team.name || 'Team')"
-                    class="w-6 h-6 object-contain relative z-10"
-                  />
-                  <component
-                    v-else
-                    :is="Briefcase"
-                    class="w-5 h-5 text-white relative z-10"
-                  />
+              <img
+                :src="
+                  getImageUrl(
+                    member.employee?.user?.profile_photo,
+                    member.employee?.user?.name || 'Member'
+                  )
+                "
+                :alt="member.employee?.user?.name"
+                @error="
+                  handleImageError(
+                    $event,
+                    member.employee?.user?.name || 'Member'
+                  )
+                "
+                class="w-10 h-10 rounded-full object-cover shrink-0"
+              />
+              <div class="flex-1 min-w-0">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <p class="text-brand-dark text-sm font-bold truncate">
+                    {{ member.employee?.user?.name || "Employee" }}
+                  </p>
+                  <span
+                    v-if="member.role === 'PIC'"
+                    class="px-1.5 py-0.5 rounded bg-green-100 text-green-700 text-[10px] font-bold"
+                  >
+                    PIC
+                  </span>
+                  <span
+                    v-if="member.employee?.job_information?.work_location === 'event'"
+                    class="px-1.5 py-0.5 rounded bg-purple-100 text-purple-700 text-[10px] font-bold"
+                  >
+                    Event Staff
+                  </span>
                 </div>
-                <div class="flex-1">
-                  <h4 class="text-brand-dark text-base font-bold mb-1">
-                    {{ team.name }}
-                  </h4>
-                  <div class="flex items-center gap-2">
-                    <User class="w-3.5 h-3.5 text-brand-light" />
-                    <p class="text-brand-light text-sm">
-                      {{ team.members_count }} Members<template v-if="team.department"> • {{ capitalize(team.department) }}</template>
-                    </p>
-                  </div>
-                </div>
-              </div>
-
-              <div class="mt-4 pt-4 border-t border-[#DCDEDD]">
-                <div v-if="team.leader" class="flex items-center gap-3">
-                  <img
-                    :src="getImageUrl(team.leader.profile_photo, team.leader.name || 'Leader')"
-                    :alt="team.leader.name"
-                    @error="handleImageError($event, team.leader.name || 'Leader')"
-                    class="w-9 h-9 rounded-full object-cover"
-                  />
-                  <div class="flex-1">
-                    <p class="text-brand-dark text-sm font-semibold">
-                      {{ team.leader.name }}
-                    </p>
-                    <p class="text-brand-light text-xs">Team Leader</p>
-                  </div>
-                </div>
-                <div
-                  v-else
-                  class="w-full h-10 rounded-md bg-gray-200 flex items-center justify-center text-gray-400 text-xs"
-                >
-                  No Leader
-                </div>
+                <p class="text-brand-light text-xs truncate">
+                  {{ member.employee?.job_information?.job_title || "Staff" }}
+                  <template v-if="member.employee?.job_information?.store?.name">
+                    • {{ member.employee.job_information.store.name }}
+                  </template>
+                </p>
               </div>
             </div>
           </div>
@@ -243,7 +282,7 @@ onMounted(async () => {
 
     <!-- Right Sidebar -->
     <div class="space-y-4">
-      <!-- Project Leader Card -->
+      <!-- Project Leader (PIC) Card -->
       <div class="bg-white border border-[#DCDEDD] rounded-[20px] p-6 h-fit">
         <div class="flex items-center gap-3 mb-4">
           <div
@@ -252,44 +291,53 @@ onMounted(async () => {
             <Crown class="w-6 h-6 text-green-600" />
           </div>
           <div>
-            <h3 class="text-brand-dark text-xl font-bold">Project Leader</h3>
-            <p class="text-brand-light text-sm font-normal">
-              Team leader information
+            <h3 class="text-brand-dark text-lg font-bold">Project PIC</h3>
+            <p class="text-brand-light text-xs font-normal">
+              Person in charge
             </p>
           </div>
         </div>
 
-        <div v-if="project.leader" class="flex items-center gap-4">
+        <div v-if="project.leader" class="flex items-center gap-3">
           <img
-            :src="getImageUrl(project.leader.user?.profile_photo, project.leader.user?.name || 'Leader')"
+            :src="
+              getImageUrl(
+                project.leader.user?.profile_photo,
+                project.leader.user?.name || 'Leader'
+              )
+            "
             :alt="project.leader.user?.name"
-            @error="handleImageError($event, project.leader.user?.name || 'Leader')"
-            class="w-16 h-16 rounded-full object-cover"
+            @error="
+              handleImageError($event, project.leader.user?.name || 'Leader')
+            "
+            class="w-12 h-12 rounded-full object-cover shrink-0"
           />
-          <div class="flex-1">
-            <h4 class="text-brand-dark text-md font-bold mb-1">
+          <div class="flex-1 min-w-0">
+            <h4 class="text-brand-dark text-sm font-bold truncate">
               {{ project.leader?.user?.name }}
             </h4>
-            <p class="text-brand-light text-sm">
-              {{ project.leader?.job_information?.job_title }}
+            <p class="text-brand-light text-xs truncate">
+              {{ project.leader?.job_information?.job_title || "PIC" }}
             </p>
           </div>
           <RouterLink
+            v-if="can('employee-list')"
             :to="{
               name: 'admin.employees.detail',
               params: { id: project.leader.id },
             }"
-            class="border border-[#DCDEDD] text-brand-dark py-2 px-4 rounded-[8px] font-medium hover:bg-gray-50 hover:border-[#0C51D9] hover:border-2 transition-all duration-300 flex items-center gap-2"
+            class="border border-[#DCDEDD] text-brand-dark py-1.5 px-3 rounded-[8px] font-medium hover:bg-gray-50 hover:border-[#0C51D9] transition-all flex items-center gap-1.5 shrink-0"
           >
-            <User class="w-4 h-4" />
-            <span class="text-sm font-semibold">Profile</span>
+            <User class="w-3.5 h-3.5" />
+            <span class="text-xs font-semibold">Profile</span>
           </RouterLink>
         </div>
+        <p v-else class="text-sm text-gray-500">No PIC assigned</p>
       </div>
 
       <!-- Progress Card -->
       <div
-        class="bg-white border border-[#DCDEDD] rounded-[20px] hover:border-[#0C51D9] hover:border-2 transition-all duration-300 p-5"
+        class="bg-white border border-[#DCDEDD] rounded-[20px] p-5"
       >
         <div class="flex items-center justify-between mb-4">
           <div>
@@ -297,101 +345,79 @@ onMounted(async () => {
             <p class="text-brand-dark text-xl font-extrabold leading-none my-2">
               {{ projectProgress }}%
             </p>
-            <p class="text-purple-600 text-sm font-medium">
-              Project completion
+            <p class="text-purple-600 text-xs font-medium">
+              Task completion
             </p>
           </div>
           <div
-            class="w-14 h-14 bg-purple-50 rounded-[16px] flex items-center justify-center"
+            class="w-12 h-12 bg-purple-50 rounded-[14px] flex items-center justify-center"
           >
             <Target class="w-6 h-6 text-purple-600" />
           </div>
         </div>
-        <div class="w-full bg-gray-200 rounded-full h-3">
+        <div class="w-full bg-gray-200 rounded-full h-2.5">
           <div
-            class="h-3 rounded-full transition-all duration-300"
+            class="h-2.5 rounded-full transition-all duration-300"
             :class="getProgressColor(projectProgress)"
             :style="{ width: `${projectProgress}%` }"
           ></div>
         </div>
       </div>
 
-      <!-- Budget Card -->
+      <!-- Budget Card (ONLY shown if API returned budget for authorized roles) -->
       <div
-        class="bg-white border border-[#DCDEDD] rounded-[20px] hover:border-[#0C51D9] hover:border-2 transition-all duration-300 p-5"
+        v-if="hasBudgetAccess"
+        class="bg-white border border-[#DCDEDD] rounded-[20px] p-5"
       >
         <div class="flex items-center justify-between">
           <div>
             <p class="text-brand-dark text-sm font-medium">Budget</p>
             <p class="text-brand-dark text-xl font-extrabold leading-none my-2">
-              {{ formatRupiah(project.budget) }}
+              {{ project.budget ? formatRupiah(project.budget) : "-" }}
             </p>
-            <p class="text-success text-sm font-medium">Project budget</p>
+            <p class="text-success text-xs font-medium">Authorized budget view</p>
           </div>
           <div
-            class="w-14 h-14 bg-green-50 rounded-[16px] flex items-center justify-center"
+            class="w-12 h-12 bg-green-50 rounded-[14px] flex items-center justify-center"
           >
             <DollarSign class="w-6 h-6 text-green-600" />
           </div>
         </div>
       </div>
 
-      <!-- Start Date Card -->
-      <div
-        class="bg-white border border-[#DCDEDD] rounded-[20px] hover:border-[#0C51D9] hover:border-2 transition-all duration-300 p-5"
-      >
+      <!-- Schedule Card -->
+      <div class="bg-white border border-[#DCDEDD] rounded-[20px] p-5 space-y-4">
         <div class="flex items-center justify-between">
           <div>
-            <p class="text-brand-dark text-sm font-medium">Start Date</p>
-            <p class="text-brand-dark text-xl font-extrabold leading-none my-2">
+            <p class="text-brand-dark text-xs font-medium text-gray-500">Start Date</p>
+            <p class="text-brand-dark text-base font-bold mt-0.5">
               {{ formatDate(project.start_date) || "N/A" }}
             </p>
-            <p class="text-indigo-600 text-sm font-medium">Project kickoff</p>
           </div>
-          <div
-            class="w-14 h-14 bg-indigo-50 rounded-[16px] flex items-center justify-center"
-          >
-            <Calendar class="w-6 h-6 text-indigo-600" />
+          <div class="w-10 h-10 bg-indigo-50 rounded-[12px] flex items-center justify-center">
+            <Calendar class="w-5 h-5 text-indigo-600" />
           </div>
         </div>
-      </div>
-
-      <!-- End Date Card -->
-      <div
-        class="bg-white border border-[#DCDEDD] rounded-[20px] hover:border-[#0C51D9] hover:border-2 transition-all duration-300 p-5"
-      >
-        <div class="flex items-center justify-between">
+        <div class="border-t border-gray-100 pt-3 flex items-center justify-between">
           <div>
-            <p class="text-brand-dark text-sm font-medium">End Date</p>
-            <p class="text-brand-dark text-xl font-extrabold leading-none my-2">
+            <p class="text-brand-dark text-xs font-medium text-gray-500">End Date</p>
+            <p class="text-brand-dark text-base font-bold mt-0.5">
               {{ formatDate(project.end_date) || "N/A" }}
             </p>
-            <p class="text-orange-600 text-sm font-medium">Project deadline</p>
           </div>
-          <div
-            class="w-14 h-14 bg-orange-50 rounded-[16px] flex items-center justify-center"
-          >
-            <CalendarCheck class="w-6 h-6 text-orange-600" />
+          <div class="w-10 h-10 bg-orange-50 rounded-[12px] flex items-center justify-center">
+            <CalendarCheck class="w-5 h-5 text-orange-600" />
           </div>
         </div>
-      </div>
-
-      <!-- Duration Card -->
-      <div
-        class="bg-white border border-[#DCDEDD] rounded-[20px] hover:border-[#0C51D9] hover:border-2 transition-all duration-300 p-5"
-      >
-        <div class="flex items-center justify-between">
+        <div class="border-t border-gray-100 pt-3 flex items-center justify-between">
           <div>
-            <p class="text-brand-dark text-sm font-medium">Duration</p>
-            <p class="text-brand-dark text-xl font-extrabold leading-none my-2">
+            <p class="text-brand-dark text-xs font-medium text-gray-500">Duration</p>
+            <p class="text-brand-dark text-base font-bold mt-0.5">
               {{ calculateDuration(project.start_date, project.end_date) }}
             </p>
-            <p class="text-blue-600 text-sm font-medium">Project timeline</p>
           </div>
-          <div
-            class="w-14 h-14 bg-blue-50 rounded-[16px] flex items-center justify-center"
-          >
-            <Clock class="w-6 h-6 text-blue-600" />
+          <div class="w-10 h-10 bg-blue-50 rounded-[12px] flex items-center justify-center">
+            <Clock class="w-5 h-5 text-blue-600" />
           </div>
         </div>
       </div>
@@ -399,5 +425,5 @@ onMounted(async () => {
   </div>
 
   <!-- Tasks Section -->
-  <TaskBoard />
+  <TaskBoard :project="project" />
 </template>

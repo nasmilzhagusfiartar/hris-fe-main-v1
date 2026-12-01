@@ -6,171 +6,167 @@ import {
   Image,
   Upload,
   ImagePlus,
-  Eye,
   X,
   Calendar,
   Tag,
   FileText,
   Crown,
-  UserCheck,
-  ChevronDown,
   Users,
-  Code,
   Check,
   Settings,
-  DollarSign,
   PlayCircle,
   ClipboardList,
-  PauseCircle,
-  Plus,
+  CheckCircle2,
+  XCircle,
   Minus,
   Flag,
   Zap,
   Search,
-  SearchX,
+  MapPin,
+  Store,
+  Sparkles,
+  ListChecks,
 } from "lucide-vue-next";
-import { onMounted, ref, watch } from "vue";
-import { debounce } from "lodash";
+import { computed, onMounted, ref, watch } from "vue";
+import { useRoute } from "vue-router";
 import { useProjectStore } from "@/stores/project";
-import { useTeamStore } from "@/stores/team";
-import { useEmployeeStore } from "@/stores/employee";
+import { useStoreStore } from "@/stores/store";
 import { useToastStore } from "@/stores/toast";
 import { storeToRefs } from "pinia";
 import router from "@/router";
+import {
+  PROJECT_TYPE_OPTIONS,
+  PROJECT_STATUS_OPTIONS,
+} from "@/utils/badgeUtils";
+import { getImageUrl, handleImageError } from "@/helpers/imageHelper";
 
+const route = useRoute();
 const toast = useToastStore();
+
 const projectStore = useProjectStore();
-const { loading, error, success } = storeToRefs(projectStore);
-const { createProject } = projectStore;
+const {
+  loading,
+  error,
+  success,
+  eligibleMembers,
+  loadingEligibleMembers,
+  projectTypes,
+} = storeToRefs(projectStore);
+const { createProject, fetchEligibleMembers, fetchProjectTypes } = projectStore;
 
-const teamStore = useTeamStore();
-const { teams } = storeToRefs(teamStore);
-const { fetchTeams } = teamStore;
-
-const employeeStore = useEmployeeStore();
-const { employees } = storeToRefs(employeeStore);
-const { fetchEmployees } = employeeStore;
+const storeStore = useStoreStore();
+const { stores } = storeToRefs(storeStore);
+const { fetchStores } = storeStore;
 
 const form = ref({
+  store_id: route.query.store_id ? String(route.query.store_id) : "",
   name: "",
-  type: "",
-  priority: "",
-  status: "",
+  type: "event_exhibition",
+  venue: "",
+  priority: "medium",
+  status: "planned",
   start_date: "",
   end_date: "",
   description: "",
-  photo: "",
+  photo: null,
   photo_url: "",
   budget: "",
   project_leader_id: "",
-  teams: [],
+  member_ids: [],
+  use_checklist_template: true,
 });
 
 const projectPhotoInput = ref(null);
-const leaderModal = ref(false);
-const searchLeader = ref("");
-const selectedLeader = ref(null);
+const memberSearch = ref("");
+const formattingBudget = ref(false);
 
 const formatRupiahInput = (value) => {
   const digits = String(value ?? "").replace(/[^0-9]/g, "");
   if (!digits) return "";
-  return new Intl.NumberFormat("id-ID").format(parseInt(digits));
+  return new Intl.NumberFormat("id-ID").format(parseInt(digits, 10));
 };
 
-const formatDepartment = (dept) => {
-  if (!dept) return "";
-  return dept
-    .split(/[_-]/)
-    .map((w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())
-    .join(" ");
-};
+const storeOptions = computed(() =>
+  stores.value.map((s) => ({
+    value: String(s.id),
+    label: s.code ? `${s.name} (${s.code})` : s.name,
+  }))
+);
 
-const formattingBudget = ref(false);
-
-const handleSubmit = async () => {
-  if (form.value.start_date && form.value.end_date) {
-    if (new Date(form.value.end_date) <= new Date(form.value.start_date)) {
-      toast.error(
-        "The End Date field must be a date after Start Date.",
-        "Project Date Validation"
-      );
-      return;
-    }
-  }
-
-  const payload = { ...form.value };
-  payload.budget =
-    parseInt(String(form.value.budget).replace(/[^0-9]/g, "")) || 0;
-  await createProject(payload);
-
-  if (success.value) {
-    toast.success(success.value || "Project created successfully!", "Success");
-    router.push({ name: "admin.projects" });
-  } else if (error.value) {
-    let errorMsg = "Failed to create project. Please check your form inputs.";
-    if (typeof error.value === "object" && error.value !== null) {
-      const messages = Object.values(error.value).flat();
-      if (messages.length > 0) {
-        errorMsg = messages[0];
-      }
-    } else if (typeof error.value === "string") {
-      errorMsg = error.value;
-    }
-    toast.error(errorMsg, "Validation Failed");
-  }
-};
-
-const handleProjectPhotoSelect = (e) => {
-  const file = e.target.files[0];
-  if (file) {
-    if (file.size > 2 * 1024 * 1024) {
-      toast.error("Project photo file size must not exceed 2MB.", "File Too Large");
-      if (projectPhotoInput.value) projectPhotoInput.value.value = "";
-      return;
-    }
-    form.value.photo = file;
-    form.value.photo_url = URL.createObjectURL(file);
-  }
-};
-
-const handleRemovePhoto = () => {
-  form.value.photo = "";
-  form.value.photo_url = "";
-  if (projectPhotoInput.value) {
-    projectPhotoInput.value.value = "";
-  }
-};
-
-const handleSelectLeader = (employee) => {
-  selectedLeader.value = employee;
-  form.value.project_leader_id = employee.id;
-  leaderModal.value = false;
-};
-
-const handleRemoveLeader = () => {
-  selectedLeader.value = null;
-  form.value.project_leader_id = "";
-};
-
-onMounted(async () => {
-  await fetchTeams();
-  await fetchEmployees({
-    limit: 6,
+const filteredEligibleMembers = computed(() => {
+  const q = memberSearch.value.trim().toLowerCase();
+  if (!q) return eligibleMembers.value;
+  return eligibleMembers.value.filter((emp) => {
+    const name = (emp.user?.name || "").toLowerCase();
+    const title = (emp.job_information?.job_title || "").toLowerCase();
+    const storeName = (emp.job_information?.store?.name || "").toLowerCase();
+    return name.includes(q) || title.includes(q) || storeName.includes(q);
   });
-  if (form.value.budget) {
-    form.value.budget = formatRupiahInput(form.value.budget);
-  }
 });
 
+const leaderOptions = computed(() =>
+  eligibleMembers.value.map((emp) => ({
+    value: String(emp.id),
+    label: `${emp.user?.name || "Employee"}${
+      emp.job_information?.job_title
+        ? ` — ${emp.job_information.job_title}`
+        : ""
+    }${
+      emp.job_information?.work_location === "event" ? " [Event Staff]" : ""
+    }`,
+  }))
+);
+
+const currentChecklistPreview = computed(() => {
+  const match = projectTypes.value.find((t) => t.value === form.value.type);
+  return match?.checklist_template || [];
+});
+
+const toggleMember = (empId) => {
+  const id = Number(empId);
+  const idx = form.value.member_ids.indexOf(id);
+  if (idx >= 0) {
+    // Leader must remain a member
+    if (Number(form.value.project_leader_id) === id) {
+      toast.warning("Project PIC must remain a member of the project.");
+      return;
+    }
+    form.value.member_ids.splice(idx, 1);
+  } else {
+    form.value.member_ids.push(id);
+  }
+};
+
+const loadEligible = async () => {
+  if (!form.value.store_id) return;
+  await fetchEligibleMembers(form.value.store_id, form.value.type);
+  const validIds = new Set(eligibleMembers.value.map((e) => Number(e.id)));
+  form.value.member_ids = form.value.member_ids.filter((id) =>
+    validIds.has(Number(id))
+  );
+  if (
+    form.value.project_leader_id &&
+    !validIds.has(Number(form.value.project_leader_id))
+  ) {
+    form.value.project_leader_id = "";
+  }
+};
+
 watch(
-  searchLeader,
-  debounce(() => {
-    fetchEmployees({
-      limit: 6,
-      search: searchLeader.value,
-    });
-  }, 300),
-  { deep: true }
+  () => [form.value.store_id, form.value.type],
+  () => {
+    loadEligible();
+  }
+);
+
+watch(
+  () => form.value.project_leader_id,
+  (leaderId) => {
+    const id = Number(leaderId);
+    if (id && !form.value.member_ids.includes(id)) {
+      form.value.member_ids.push(id);
+    }
+  }
 );
 
 watch(
@@ -185,12 +181,108 @@ watch(
     }
   }
 );
+
+const handleProjectPhotoSelect = (e) => {
+  const file = e.target.files[0];
+  if (file) {
+    if (file.size > 2 * 1024 * 1024) {
+      toast.error(
+        "Project photo file size must not exceed 2MB.",
+        "File Too Large"
+      );
+      if (projectPhotoInput.value) projectPhotoInput.value.value = "";
+      return;
+    }
+    form.value.photo = file;
+    form.value.photo_url = URL.createObjectURL(file);
+  }
+};
+
+const handleRemovePhoto = () => {
+  form.value.photo = null;
+  form.value.photo_url = "";
+  if (projectPhotoInput.value) {
+    projectPhotoInput.value.value = "";
+  }
+};
+
+const handleSubmit = async () => {
+  if (!form.value.store_id) {
+    toast.error("Please select a project location.", "Validation");
+    return;
+  }
+
+  if (form.value.start_date && form.value.end_date) {
+    if (new Date(form.value.end_date) < new Date(form.value.start_date)) {
+      toast.error(
+        "End Date must be on or after Start Date.",
+        "Project Date Validation"
+      );
+      return;
+    }
+  }
+
+  const rawBudget = String(form.value.budget ?? "").replace(/[^0-9]/g, "");
+  const payload = {
+    store_id: Number(form.value.store_id),
+    name: form.value.name,
+    type: form.value.type,
+    venue: form.value.venue || null,
+    priority: form.value.priority,
+    status: form.value.status,
+    start_date: form.value.start_date,
+    end_date: form.value.end_date || null,
+    description: form.value.description || null,
+    budget: rawBudget ? parseInt(rawBudget, 10) : null,
+    project_leader_id: form.value.project_leader_id
+      ? Number(form.value.project_leader_id)
+      : null,
+    member_ids: form.value.member_ids,
+    use_checklist_template: form.value.use_checklist_template,
+  };
+  if (form.value.photo instanceof File) {
+    payload.photo = form.value.photo;
+  }
+
+  const created = await createProject(payload);
+
+  if (created || success.value) {
+    toast.success(success.value || "Project created successfully!", "Success");
+    if (route.query.store_id) {
+      router.push({
+        name: "admin.stores.detail",
+        params: { id: route.query.store_id },
+      });
+    } else {
+      router.push({ name: "admin.projects" });
+    }
+  } else if (error.value) {
+    let errorMsg = "Failed to create project. Please check your form inputs.";
+    if (typeof error.value === "object" && error.value !== null) {
+      const messages = Object.values(error.value).flat();
+      if (messages.length > 0) errorMsg = messages[0];
+    } else if (typeof error.value === "string") {
+      errorMsg = error.value;
+    }
+    toast.error(errorMsg, "Validation Failed");
+  }
+};
+
+onMounted(async () => {
+  await Promise.all([fetchStores({ is_active: 1 }), fetchProjectTypes()]);
+  if (!form.value.store_id && stores.value.length === 1) {
+    form.value.store_id = String(stores.value[0].id);
+  }
+  if (form.value.store_id) {
+    await loadEligible();
+  }
+});
 </script>
 
 <template>
   <div class="flex gap-5 items-start">
     <!-- Form Section -->
-    <div class="flex-1">
+    <div class="flex-1 min-w-0">
       <form class="space-y-6" @submit.prevent="handleSubmit">
         <!-- Project Information Section -->
         <div class="bg-white border border-[#DCDEDD] rounded-[20px] p-6">
@@ -202,65 +294,58 @@ watch(
             </div>
             <div>
               <h3 class="text-brand-dark text-xl font-bold">
-                Project Information
+                Store Event / Project Information
               </h3>
               <p class="text-brand-light text-sm font-normal">
-                Basic project details and description
+                Define location, event type, schedule, and overview
               </p>
             </div>
           </div>
 
           <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
             <!-- Project Photo -->
-            <div class="md:col-span-2 mb-4">
+            <div class="md:col-span-2 mb-2">
               <label class="block text-brand-dark text-base font-semibold mb-1"
-                >Project Photo</label
+                >Cover Photo (Optional)</label
               >
-              <div class="flex items-start gap-4">
-                <div class="w-64 h-40">
-                  <!-- Photo Container with Default Background -->
-                  <div class="relative w-64 h-40">
-                    <!-- Default background -->
+              <div class="flex flex-wrap items-start gap-4">
+                <div class="w-64 h-40 relative">
+                  <div
+                    class="w-64 h-40 absolute bg-gray-50 rounded-[16px] border-2 border-dashed border-[#DCDEDD]"
+                  ></div>
+                  <div
+                    class="w-64 h-40 relative z-10 flex items-center justify-center rounded-[16px] overflow-hidden"
+                  >
+                    <img
+                      :src="form.photo_url"
+                      alt="Project Photo"
+                      class="w-64 h-40 object-cover rounded-[16px]"
+                      v-if="form.photo_url"
+                    />
                     <div
-                      class="w-64 h-40 absolute bg-gray-50 rounded-[16px] border-2 border-dashed border-[#DCDEDD]"
+                      v-else
+                      class="flex flex-col items-center justify-center text-gray-400"
+                    >
+                      <Image class="w-10 h-10 mb-2" />
+                      <span class="text-sm font-medium">Project Photo</span>
+                    </div>
+                  </div>
+                  <div
+                    class="absolute inset-0 rounded-[16px] flex items-center justify-center transition-all duration-300 cursor-pointer z-20 group"
+                    @click="projectPhotoInput?.click()"
+                  >
+                    <div
+                      class="absolute inset-0 bg-black opacity-0 group-hover:opacity-30 rounded-[16px] transition-opacity duration-300"
                     ></div>
-
-                    <div
-                      class="w-64 h-40 relative z-10 flex items-center justify-center rounded-[16px] overflow-hidden"
-                    >
-                      <img
-                        :src="form.photo_url"
-                        alt="Project Photo"
-                        class="w-64 h-40 object-cover rounded-[16px]"
-                        v-if="form.photo_url"
-                      />
-                      <div
-                        v-else
-                        class="flex flex-col items-center justify-center text-gray-400"
-                      >
-                        <Image class="w-10 h-10 mb-2" />
-                        <span class="text-sm font-medium">Project Photo</span>
-                      </div>
-                    </div>
-
-                    <!-- Upload overlay (shown on hover) - only when no photo uploaded -->
-                    <div
-                      class="absolute inset-0 rounded-[16px] flex items-center justify-center transition-all duration-300 cursor-pointer z-20 group"
-                    >
-                      <div
-                        class="absolute inset-0 bg-black opacity-0 group-hover:opacity-30 rounded-[16px] transition-opacity duration-300"
-                      ></div>
-                      <Upload
-                        class="w-10 h-10 text-white opacity-0 group-hover:opacity-100 transition-opacity duration-300 relative z-10"
-                        @click="projectPhotoInput.click()"
-                      />
-                    </div>
+                    <Upload
+                      class="w-10 h-10 text-white opacity-0 group-hover:opacity-100 transition-opacity duration-300 relative z-10"
+                    />
                   </div>
                 </div>
                 <div class="flex flex-col gap-2">
                   <input
                     type="file"
-                    accept="image/*"
+                    accept="image/jpeg,image/png,image/webp"
                     class="hidden"
                     ref="projectPhotoInput"
                     @change="handleProjectPhotoSelect"
@@ -268,51 +353,76 @@ watch(
                   <button
                     type="button"
                     @click="projectPhotoInput?.click()"
-                    class="border border-[#DCDEDD] rounded-[8px] hover:border-[#0C51D9] hover:border-2 hover:bg-gray-50 transition-all duration-300 px-4 py-2 flex items-center gap-2"
+                    class="border border-[#DCDEDD] rounded-[8px] hover:border-[#0C51D9] hover:bg-gray-50 transition-all px-4 py-2 flex items-center gap-2"
                   >
                     <ImagePlus class="w-4 h-4 text-gray-600" />
-                    <span class="text-brand-dark text-base font-semibold"
+                    <span class="text-brand-dark text-sm font-semibold"
                       >Select Photo</span
                     >
                   </button>
                   <button
-                    type="button"
-                    class="hidden border border-[#DCDEDD] rounded-[8px] hover:border-[#0C51D9] hover:border-2 hover:bg-gray-50 transition-all duration-300 px-4 py-2 flex items-center gap-2"
-                  >
-                    <Eye class="w-4 h-4 text-gray-600" />
-                    <span class="text-brand-dark text-base font-semibold"
-                      >Preview Photo</span
-                    >
-                  </button>
-                  <button
+                    v-if="form.photo_url"
                     type="button"
                     @click="handleRemovePhoto"
-                    class="border border-[#DCDEDD] rounded-[8px] hover:border-[#0C51D9] hover:border-2 hover:bg-gray-50 transition-all duration-300 px-4 py-2 flex items-center gap-2"
+                    class="border border-[#DCDEDD] rounded-[8px] hover:border-red-500 hover:bg-red-50 transition-all px-4 py-2 flex items-center gap-2"
                   >
                     <X class="w-4 h-4 text-gray-600" />
-                    <span class="text-brand-dark text-base font-semibold"
+                    <span class="text-brand-dark text-sm font-semibold"
                       >Remove Photo</span
                     >
                   </button>
                   <p class="text-brand-light text-xs">
-                    JPG, PNG up to 2MB (recommended: 640x424px)
-                  </p>
-                  <p v-if="error?.photo" class="text-red-500 text-xs mt-1 font-medium">
-                    {{ error?.photo?.join(', ') }}
+                    JPG, PNG, WEBP up to 2MB
                   </p>
                 </div>
               </div>
             </div>
 
+            <!-- Location (Store / Head Office) -->
+            <div>
+              <Select
+                id="store_id"
+                name="store_id"
+                v-model="form.store_id"
+                label="Location (Store / Head Office) *"
+                placeholder="Select location"
+                :options="storeOptions"
+                :required="true"
+                :error="error?.store_id?.join(', ')"
+              >
+                <template #icon>
+                  <Store class="h-5 w-5 text-gray-400" />
+                </template>
+              </Select>
+            </div>
+
+            <!-- Event / Project Type -->
+            <div>
+              <Select
+                id="type"
+                name="type"
+                v-model="form.type"
+                label="Event / Project Type *"
+                placeholder="Select type"
+                :options="PROJECT_TYPE_OPTIONS"
+                :required="true"
+                :error="error?.type?.join(', ')"
+              >
+                <template #icon>
+                  <Tag class="h-5 w-5 text-gray-400" />
+                </template>
+              </Select>
+            </div>
+
             <!-- Project Name -->
-            <div class="md:col-span-2 mb-4">
+            <div>
               <Input
                 id="name"
                 name="name"
                 type="text"
                 v-model="form.name"
-                label="Project Name *"
-                placeholder="Enter project name"
+                label="Project / Event Name *"
+                placeholder="e.g., Pameran Mall Grand Indonesia"
                 :required="true"
                 :error="error?.name?.join(', ')"
               >
@@ -322,193 +432,101 @@ watch(
               </Input>
             </div>
 
+            <!-- Venue -->
+            <div>
+              <Input
+                id="venue"
+                name="venue"
+                type="text"
+                v-model="form.venue"
+                label="Venue / Area (Optional)"
+                placeholder="e.g., Main Atrium Lt. 1 / Area Store"
+                :error="error?.venue?.join(', ')"
+              >
+                <template #icon>
+                  <MapPin class="h-5 w-5 text-gray-400" />
+                </template>
+              </Input>
+            </div>
+
+            <!-- Start Date -->
+            <div>
+              <Input
+                id="start_date"
+                name="start_date"
+                type="date"
+                v-model="form.start_date"
+                label="Start Date *"
+                :required="true"
+                :error="error?.start_date?.join(', ')"
+              >
+                <template #icon>
+                  <Calendar class="h-5 w-5 text-gray-400" />
+                </template>
+              </Input>
+            </div>
+
+            <!-- End Date -->
+            <div>
+              <Input
+                id="end_date"
+                name="end_date"
+                type="date"
+                v-model="form.end_date"
+                label="End Date"
+                :min="form.start_date || undefined"
+                :error="error?.end_date?.join(', ')"
+              >
+                <template #icon>
+                  <Calendar class="h-5 w-5 text-gray-400" />
+                </template>
+              </Input>
+            </div>
+
             <!-- Priority -->
-            <div class="md:col-span-2 mb-4">
-              <label class="block text-brand-dark text-base font-semibold mb-1"
+            <div class="md:col-span-2">
+              <label class="block text-brand-dark text-base font-semibold mb-2"
                 >Priority *</label
               >
-              <div class="grid grid-cols-2 gap-4">
-                <!-- Low Priority -->
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <label
-                  class="group card flex items-center justify-between w-full min-h-[60px] rounded-[16px] border border-[#DCDEDD] p-4 has-[:checked]:ring-2 has-[:checked]:ring-[#0C51D9] has-[:checked]:ring-offset-2 transition-all duration-300 cursor-pointer"
-                >
-                  <div class="flex items-center gap-3">
-                    <div
-                      class="w-10 h-10 bg-gray-50 rounded-[12px] flex items-center justify-center"
-                    >
-                      <Minus class="w-5 h-5 text-gray-600" />
-                    </div>
-                    <div class="flex flex-col">
-                      <p class="text-brand-dark text-base font-semibold">Low</p>
-                    </div>
-                  </div>
-                  <div
-                    class="relative flex items-center justify-center w-fit h-8 shrink-0 rounded-xl border border-[#DCDEDD] py-2 px-3 gap-2"
-                  >
-                    <input
-                      type="radio"
-                      name="project_priority"
-                      value="low"
-                      class="hidden"
-                      v-model="form.priority"
-                    />
-                    <div
-                      class="flex size-[18px] rounded-full shadow-sm border border-[#DCDEDD] group-has-[:checked]:border-[5px] group-has-[:checked]:border-[#0C51D9] transition-all duration-300"
-                    ></div>
-                    <p
-                      class="text-xs font-semibold after:content-['Select'] group-has-[:checked]:after:content-['Selected']"
-                    ></p>
-                  </div>
-                </label>
-
-                <!-- Medium Priority -->
-                <label
-                  class="group card flex items-center justify-between w-full min-h-[60px] rounded-[16px] border border-[#DCDEDD] p-4 has-[:checked]:ring-2 has-[:checked]:ring-[#0C51D9] has-[:checked]:ring-offset-2 transition-all duration-300 cursor-pointer"
-                >
-                  <div class="flex items-center gap-3">
-                    <div
-                      class="w-10 h-10 bg-yellow-50 rounded-[12px] flex items-center justify-center"
-                    >
-                      <Flag class="w-5 h-5 text-yellow-600" />
-                    </div>
-                    <div class="flex flex-col">
-                      <p class="text-brand-dark text-base font-semibold">
-                        Medium
-                      </p>
-                    </div>
-                  </div>
-                  <div
-                    class="relative flex items-center justify-center w-fit h-8 shrink-0 rounded-xl border border-[#DCDEDD] py-2 px-3 gap-2"
-                  >
-                    <input
-                      type="radio"
-                      name="project_priority"
-                      value="medium"
-                      class="hidden"
-                      v-model="form.priority"
-                    />
-                    <div
-                      class="flex size-[18px] rounded-full shadow-sm border border-[#DCDEDD] group-has-[:checked]:border-[5px] group-has-[:checked]:border-[#0C51D9] transition-all duration-300"
-                    ></div>
-                    <p
-                      class="text-xs font-semibold after:content-['Select'] group-has-[:checked]:after:content-['Selected']"
-                    ></p>
-                  </div>
-                </label>
-
-                <!-- High Priority -->
-                <label
-                  class="group card flex items-center justify-between w-full min-h-[60px] rounded-[16px] border border-[#DCDEDD] p-4 has-[:checked]:ring-2 has-[:checked]:ring-[#0C51D9] has-[:checked]:ring-offset-2 transition-all duration-300 cursor-pointer"
-                >
-                  <div class="flex items-center gap-3">
-                    <div
-                      class="w-10 h-10 bg-red-50 rounded-[12px] flex items-center justify-center"
-                    >
-                      <Zap class="w-5 h-5 text-red-600" />
-                    </div>
-                    <div class="flex flex-col">
-                      <p class="text-brand-dark text-base font-semibold">
-                        High
-                      </p>
-                    </div>
-                  </div>
-                  <div
-                    class="relative flex items-center justify-center w-fit h-8 shrink-0 rounded-xl border border-[#DCDEDD] py-2 px-3 gap-2"
-                  >
-                    <input
-                      type="radio"
-                      name="project_priority"
-                      value="high"
-                      class="hidden"
-                      v-model="form.priority"
-                    />
-                    <div
-                      class="flex size-[18px] rounded-full shadow-sm border border-[#DCDEDD] group-has-[:checked]:border-[5px] group-has-[:checked]:border-[#0C51D9] transition-all duration-300"
-                    ></div>
-                    <p
-                      class="text-xs font-semibold after:content-['Select'] group-has-[:checked]:after:content-['Selected']"
-                    ></p>
-                  </div>
-                </label>
-              </div>
-              <p v-if="error?.priority" class="text-red-500 text-xs mt-1 font-medium">
-                {{ error?.priority?.join(', ') }}
-              </p>
-            </div>
-
-            <div
-              class="md:col-span-2 grid grid-cols-1 md:grid-cols-3 gap-5 mb-4"
-            >
-              <!-- Project Type -->
-              <div>
-                <Select
-                  id="type"
-                  name="type"
-                  v-model="form.type"
-                  label="Project Type *"
-                  placeholder="Select project type"
-                  :options="[
-                    { value: 'web_development', label: 'Web Development' },
-                    { value: 'mobile_app', label: 'Mobile App' },
-                    { value: 'design', label: 'Design' },
-                    { value: 'marketing', label: 'Marketing' },
-                    { value: 'research', label: 'Research' },
-                    { value: 'infrastructure', label: 'Infrastructure' },
+                  v-for="opt in [
+                    { value: 'low', label: 'Low', icon: Minus, bg: 'bg-gray-50', color: 'text-gray-600' },
+                    { value: 'medium', label: 'Medium', icon: Flag, bg: 'bg-yellow-50', color: 'text-yellow-600' },
+                    { value: 'high', label: 'High', icon: Zap, bg: 'bg-red-50', color: 'text-red-600' },
                   ]"
-                  :required="true"
-                  :error="error?.type?.join(', ')"
+                  :key="opt.value"
+                  class="group flex items-center justify-between w-full rounded-[14px] border border-[#DCDEDD] p-3.5 has-[:checked]:ring-2 has-[:checked]:ring-[#0C51D9] cursor-pointer transition-all"
                 >
-                  <template #icon>
-                    <Tag class="h-5 w-5 text-gray-400" />
-                  </template>
-                </Select>
-              </div>
-
-              <!-- Start Date -->
-              <div>
-                <Input
-                  id="start_date"
-                  name="start_date"
-                  type="date"
-                  v-model="form.start_date"
-                  label="Start Date *"
-                  :required="true"
-                  :error="error?.start_date?.join(', ')"
-                >
-                  <template #icon>
-                    <Calendar class="h-5 w-5 text-gray-400" />
-                  </template>
-                </Input>
-              </div>
-
-              <!-- End Date -->
-              <div>
-                <Input
-                  id="end_date"
-                  name="end_date"
-                  type="date"
-                  v-model="form.end_date"
-                  label="End Date *"
-                  :min="form.start_date || undefined"
-                  :required="true"
-                  :error="error?.end_date?.join(', ')"
-                >
-                  <template #icon>
-                    <Calendar class="h-5 w-5 text-gray-400" />
-                  </template>
-                </Input>
+                  <div class="flex items-center gap-3">
+                    <div
+                      class="w-9 h-9 rounded-[10px] flex items-center justify-center"
+                      :class="opt.bg"
+                    >
+                      <component :is="opt.icon" class="w-4 h-4" :class="opt.color" />
+                    </div>
+                    <span class="text-brand-dark text-sm font-semibold">{{ opt.label }}</span>
+                  </div>
+                  <input
+                    type="radio"
+                    name="project_priority"
+                    :value="opt.value"
+                    class="w-4 h-4 accent-[#0C51D9]"
+                    v-model="form.priority"
+                  />
+                </label>
               </div>
             </div>
 
-            <!-- Project Description -->
+            <!-- Description -->
             <div class="md:col-span-2">
               <TextArea
                 id="description"
                 name="description"
                 v-model="form.description"
-                label="Project Description"
-                placeholder="Describe the project's objectives and scope..."
-                :rows="4"
+                label="Description"
+                placeholder="Describe event objectives, target, or operational scope..."
+                :rows="3"
                 :error="error?.description?.join(', ')"
               >
                 <template #icon>
@@ -519,196 +537,162 @@ watch(
           </div>
         </div>
 
-        <!-- Project Leader Section -->
+        <!-- Project PIC & Members Section -->
         <div class="bg-white border border-[#DCDEDD] rounded-[20px] p-6">
-          <div class="flex items-center gap-3 mb-6">
+          <div class="flex items-center gap-3 mb-5">
             <div
               class="w-12 h-12 bg-green-50 rounded-[12px] flex items-center justify-center"
             >
-              <Crown class="w-6 h-6 text-green-600" />
+              <Users class="w-6 h-6 text-green-600" />
             </div>
             <div>
-              <h3 class="text-brand-dark text-xl font-bold">Project Leader</h3>
+              <h3 class="text-brand-dark text-xl font-bold">
+                Project PIC &amp; Members
+              </h3>
               <p class="text-brand-light text-sm font-normal">
-                Assign a project leader to manage this project
+                Eligible active employees from the selected location and Head Office
               </p>
             </div>
           </div>
 
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
-            <!-- Project Leader Selection -->
-            <div class="md:col-span-2">
-              <label class="block text-brand-dark text-base font-semibold mb-1"
-                >Select Project Leader</label
-              >
-              <button
-                type="button"
-                @click="leaderModal = true"
-                class="w-full border border-[#DCDEDD] rounded-[16px] hover:border-[#0C51D9] hover:border-2 hover:bg-gray-50 transition-all duration-300 px-4 py-3 flex items-center gap-3 text-left"
-              >
-                <UserCheck class="w-5 h-5 text-gray-400" />
-                <span class="text-[#0D2929] font-normal flex-1">
-                  {{ selectedLeader?.user?.name || "Select project leader" }}
-                </span>
-                <ChevronDown class="w-4 h-4 text-gray-400" />
-              </button>
-              <input
-                type="hidden"
-                id="selectedLeaderValue"
-                name="project_leader"
+          <div
+            v-if="!form.store_id"
+            class="p-6 bg-gray-50 rounded-[14px] text-center text-sm text-gray-500"
+          >
+            Select a location first to load eligible employees.
+          </div>
+
+          <div v-else class="space-y-5">
+            <!-- Project Leader (PIC) -->
+            <div>
+              <Select
+                id="project_leader_id"
+                name="project_leader_id"
                 v-model="form.project_leader_id"
-              />
-
-              <!-- Selected Leader Info -->
-              <div
-                class="mt-3 p-4 bg-gray-50 rounded-[12px] border border-[#DCDEDD]"
-                v-if="selectedLeader"
+                label="Project Leader (PIC)"
+                placeholder="Select project PIC (automatically added as member)"
+                :options="leaderOptions"
+                :error="error?.project_leader_id?.join(', ')"
               >
-                <div class="flex items-center gap-3">
-                  <img
-                    :src="selectedLeader?.user?.profile_photo"
-                    alt="Leader Photo"
-                    class="w-12 h-12 rounded-full object-cover"
-                    v-if="selectedLeader?.user?.profile_photo"
-                  />
-                  <div
-                    class="w-12 h-12 rounded-[12px] flex items-center justify-center bg-gray-100"
-                    v-else
-                  >
-                    <UserCheck class="w-5 h-5 text-gray-400" />
-                  </div>
-                  <div class="flex-1">
-                    <h4 class="text-brand-dark text-base font-semibold">
-                      {{ selectedLeader?.user?.name }}
-                    </h4>
-                    <p class="text-brand-light text-sm">
-                      {{ selectedLeader?.job_information?.job_title }}
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    @click="handleRemoveLeader"
-                    class="text-gray-400 hover:text-gray-600 transition-colors"
-                  >
-                    <X class="w-4 h-4" />
-                  </button>
-                </div>
-              </div>
-              <p v-if="error?.project_leader_id" class="text-red-500 text-xs mt-2 font-medium">
-                {{ error?.project_leader_id?.join(', ') }}
-              </p>
+                <template #icon>
+                  <Crown class="h-5 w-5 text-green-600" />
+                </template>
+              </Select>
             </div>
-          </div>
-        </div>
 
-        <!-- Team Assignment Section -->
-        <div class="bg-white border border-[#DCDEDD] rounded-[20px] p-6">
-          <div class="flex items-center gap-3 mb-6">
-            <div
-              class="w-12 h-12 bg-purple-50 rounded-[12px] flex items-center justify-center"
-            >
-              <Users class="w-6 h-6 text-purple-600" />
-            </div>
+            <!-- Members Multi-select -->
             <div>
-              <h3 class="text-brand-dark text-xl font-bold">Team Assignment</h3>
-              <p class="text-brand-light text-sm font-normal">
-                Select teams that will work on this project
-              </p>
-            </div>
-          </div>
-
-          <div class="space-y-4">
-            <!-- Available Teams -->
-            <div>
-              <label class="block text-brand-dark text-base font-semibold mb-3"
-                >Available Teams</label
-              >
-              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <!-- Product Development Team -->
-                <label
-                  class="group team-card flex items-center justify-between w-full min-h-[70px] rounded-[16px] border border-[#DCDEDD] p-4 has-[:checked]:ring-2 has-[:checked]:ring-[#0C51D9] has-[:checked]:ring-offset-2 transition-all duration-300 cursor-pointer hover:border-[#0C51D9] hover:border-2"
-                  v-for="(team, index) in teams"
-                  :key="index"
-                >
-                  <div class="flex items-center gap-3">
-                    <div
-                      class="w-12 h-12 relative flex items-center justify-center rounded-[12px] overflow-hidden shrink-0"
-                    >
-                      <!-- Main blue background -->
-                      <div
-                        class="w-full h-full absolute bg-gradient-to-br from-primary-500 to-primary-600 rounded-[12px]"
-                      ></div>
-                      <!-- Team Logo / Icon -->
-                      <img
-                        v-if="team.icon"
-                        :src="team.icon"
-                        :alt="team.name"
-                        class="w-6 h-6 object-contain relative z-10"
-                      />
-                      <!-- Fallback Lucide icon -->
-                      <Code v-else class="w-5 h-5 text-white relative z-10" />
-                    </div>
-                    <div class="flex flex-col">
-                      <p class="text-brand-dark text-base font-semibold">
-                        {{ team.name }}
-                      </p>
-                      <p class="text-brand-light text-sm">
-                        {{ team.members_count || 0 }} members • Active<template v-if="team.department"> • {{ formatDepartment(team.department) }}</template>
-                      </p>
-                    </div>
-                  </div>
-                  <div
-                    class="relative flex items-center justify-center w-fit h-8 shrink-0 rounded-xl border border-[#DCDEDD] py-2 px-3 gap-2"
-                  >
-                    <input
-                      type="checkbox"
-                      name="assigned_teams[]"
-                      :value="team.id"
-                      class="hidden"
-                      v-model="form.teams"
-                    />
-                    <div
-                      class="flex size-[18px] rounded border border-[#DCDEDD] group-has-[:checked]:bg-[#0C51D9] group-has-[:checked]:border-[#0C51D9] transition-all duration-300 items-center justify-center"
-                    >
-                      <Check
-                        class="w-3 h-3 text-white opacity-0 group-has-[:checked]:opacity-100 transition-opacity duration-300"
-                      />
-                    </div>
-                    <p
-                      class="text-xs font-semibold after:content-['Select'] group-has-[:checked]:after:content-['Selected']"
-                    ></p>
-                  </div>
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                <label class="text-brand-dark text-sm font-semibold">
+                  Project Members ({{ form.member_ids.length }} selected)
                 </label>
+                <span
+                  v-if="['event_exhibition', 'bazaar'].includes(form.type)"
+                  class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-purple-50 text-purple-700 text-xs font-semibold"
+                >
+                  <Sparkles class="w-3.5 h-3.5" />
+                  Event Staff prioritized at top
+                </span>
               </div>
-              <p v-if="error?.teams" class="text-red-500 text-xs mt-2 font-medium">
-                {{ error?.teams?.join(', ') }}
-              </p>
-            </div>
 
-            <!-- Selected Teams Summary -->
-            <div id="selectedTeamsSummary" class="hidden">
-              <div class="border-t border-[#DCDEDD] pt-4">
-                <div class="flex items-center justify-between mb-3">
-                  <label class="block text-brand-dark text-base font-semibold"
-                    >Selected Teams</label
-                  >
-                  <button
-                    type="button"
-                    onclick="clearAllTeams()"
-                    class="text-brand-light text-sm hover:text-brand-dark transition-colors"
-                  >
-                    Clear All
-                  </button>
-                </div>
-                <div id="selectedTeamsList" class="flex flex-wrap gap-2"></div>
+              <div class="relative mb-3">
+                <Search
+                  class="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2"
+                />
+                <input
+                  type="text"
+                  v-model="memberSearch"
+                  placeholder="Filter eligible employees by name, role, or location..."
+                  class="w-full pl-10 pr-4 py-2.5 border border-[#DCDEDD] rounded-[12px] text-sm focus:border-[#0C51D9] focus:outline-none"
+                />
               </div>
+
+              <div
+                v-if="loadingEligibleMembers"
+                class="py-6 text-center text-sm text-gray-500"
+              >
+                Loading eligible employees...
+              </div>
+              <div
+                v-else-if="filteredEligibleMembers.length === 0"
+                class="py-6 text-center text-sm text-gray-500 bg-gray-50 rounded-[12px]"
+              >
+                No eligible active employees found for this location.
+              </div>
+              <div
+                v-else
+                class="grid grid-cols-1 md:grid-cols-2 gap-3 max-h-72 overflow-y-auto pr-1"
+              >
+                <div
+                  v-for="emp in filteredEligibleMembers"
+                  :key="emp.id"
+                  @click="toggleMember(emp.id)"
+                  class="flex items-center justify-between p-3 rounded-[14px] border cursor-pointer transition-all"
+                  :class="
+                    form.member_ids.includes(Number(emp.id))
+                      ? 'border-[#0C51D9] bg-blue-50/40 ring-1 ring-[#0C51D9]'
+                      : 'border-[#DCDEDD] hover:border-gray-400'
+                  "
+                >
+                  <div class="flex items-center gap-3 min-w-0">
+                    <img
+                      :src="getImageUrl(emp.user?.profile_photo, emp.user?.name)"
+                      :alt="emp.user?.name"
+                      @error="(e) => handleImageError(e, emp.user?.name)"
+                      class="w-9 h-9 rounded-full object-cover shrink-0"
+                    />
+                    <div class="min-w-0">
+                      <div class="flex items-center gap-1.5 flex-wrap">
+                        <p class="text-sm font-semibold text-brand-dark truncate">
+                          {{ emp.user?.name }}
+                        </p>
+                        <span
+                          v-if="Number(form.project_leader_id) === Number(emp.id)"
+                          class="px-1.5 py-0.5 rounded bg-green-100 text-green-700 text-[10px] font-bold"
+                        >
+                          PIC
+                        </span>
+                        <span
+                          v-if="emp.job_information?.work_location === 'event'"
+                          class="px-1.5 py-0.5 rounded bg-purple-100 text-purple-700 text-[10px] font-bold"
+                        >
+                          Event Staff
+                        </span>
+                      </div>
+                      <p class="text-xs text-brand-light truncate">
+                        {{ emp.job_information?.job_title || "Staff" }} •
+                        {{ emp.job_information?.store?.name || "Head Office" }}
+                      </p>
+                    </div>
+                  </div>
+                  <div
+                    class="w-5 h-5 rounded flex items-center justify-center border shrink-0"
+                    :class="
+                      form.member_ids.includes(Number(emp.id))
+                        ? 'bg-[#0C51D9] border-[#0C51D9]'
+                        : 'border-gray-300 bg-white'
+                    "
+                  >
+                    <Check
+                      v-if="form.member_ids.includes(Number(emp.id))"
+                      class="w-3.5 h-3.5 text-white"
+                    />
+                  </div>
+                </div>
+              </div>
+              <p
+                v-if="error?.member_ids"
+                class="text-red-500 text-xs mt-2 font-medium"
+              >
+                {{ error?.member_ids?.join(", ") }}
+              </p>
             </div>
           </div>
         </div>
 
-        <!-- Project Settings Section -->
+        <!-- Settings, Budget & Checklist Template Section -->
         <div class="bg-white border border-[#DCDEDD] rounded-[20px] p-6">
-          <div class="flex items-center gap-3 mb-6">
+          <div class="flex items-center gap-3 mb-5">
             <div
               class="w-12 h-12 bg-orange-50 rounded-[12px] flex items-center justify-center"
             >
@@ -716,311 +700,122 @@ watch(
             </div>
             <div>
               <h3 class="text-brand-dark text-xl font-bold">
-                Project Settings
+                Settings, Budget &amp; Checklist
               </h3>
               <p class="text-brand-light text-sm font-normal">
-                Configure project status, budget
+                Optional budget, initial status, and starter checklist tasks
               </p>
             </div>
           </div>
 
-          <div class="grid grid-cols-1 gap-5">
+          <div class="space-y-5">
             <!-- Budget -->
-            <div class="mb-4">
+            <div>
               <Input
                 id="budget"
                 name="budget"
                 type="text"
                 v-model="form.budget"
-                label="Budget"
-                placeholder="100.000.000"
+                label="Budget (Rp, Optional)"
+                placeholder="e.g., 15.000.000"
                 :error="error?.budget?.join(', ')"
               >
                 <template #icon> Rp </template>
               </Input>
             </div>
 
-            <!-- Initial Project Status (Full Width) -->
-            <div class="md:col-span-2 mb-4">
-              <label class="block text-brand-dark text-base font-semibold mb-1"
-                >Initial Project Status</label
+            <!-- Status -->
+            <div>
+              <label class="block text-brand-dark text-base font-semibold mb-2"
+                >Status *</label
               >
-              <div class="grid grid-cols-2 gap-4">
-                <!-- Active Option -->
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
                 <label
-                  class="group card flex items-center justify-between w-full min-h-[60px] rounded-[16px] border border-[#DCDEDD] p-4 has-[:checked]:ring-2 has-[:checked]:ring-[#0C51D9] has-[:checked]:ring-offset-2 transition-all duration-300 cursor-pointer"
+                  v-for="opt in [
+                    { value: 'planned', label: 'Planned', icon: ClipboardList, bg: 'bg-blue-50', color: 'text-blue-600' },
+                    { value: 'ongoing', label: 'Ongoing', icon: PlayCircle, bg: 'bg-indigo-50', color: 'text-indigo-600' },
+                    { value: 'completed', label: 'Completed', icon: CheckCircle2, bg: 'bg-green-50', color: 'text-green-600' },
+                    { value: 'cancelled', label: 'Cancelled', icon: XCircle, bg: 'bg-red-50', color: 'text-red-600' },
+                  ]"
+                  :key="opt.value"
+                  class="flex items-center justify-between rounded-[14px] border border-[#DCDEDD] p-3 has-[:checked]:ring-2 has-[:checked]:ring-[#0C51D9] cursor-pointer"
                 >
-                  <div class="flex items-center gap-3">
+                  <div class="flex items-center gap-2">
                     <div
-                      class="w-10 h-10 bg-green-50 rounded-[12px] flex items-center justify-center"
+                      class="w-8 h-8 rounded-[8px] flex items-center justify-center"
+                      :class="opt.bg"
                     >
-                      <PlayCircle class="w-5 h-5 text-green-600" />
+                      <component :is="opt.icon" class="w-4 h-4" :class="opt.color" />
                     </div>
-                    <div class="flex flex-col">
-                      <p class="text-brand-dark text-base font-semibold">
-                        Active
-                      </p>
-                    </div>
+                    <span class="text-sm font-semibold text-brand-dark">{{ opt.label }}</span>
                   </div>
-                  <div
-                    class="relative flex items-center justify-center w-fit h-8 shrink-0 rounded-xl border border-[#DCDEDD] py-2 px-3 gap-2"
-                  >
-                    <input
-                      type="radio"
-                      name="project_status"
-                      value="active"
-                      class="hidden"
-                      v-model="form.status"
-                    />
-                    <div
-                      class="flex size-[18px] rounded-full shadow-sm border border-[#DCDEDD] group-has-[:checked]:border-[5px] group-has-[:checked]:border-[#0C51D9] transition-all duration-300"
-                    ></div>
-                    <p
-                      class="text-xs font-semibold after:content-['Select'] group-has-[:checked]:after:content-['Selected']"
-                    ></p>
-                  </div>
-                </label>
-
-                <!-- Planning Option -->
-                <label
-                  class="group card flex items-center justify-between w-full min-h-[60px] rounded-[16px] border border-[#DCDEDD] p-4 has-[:checked]:ring-2 has-[:checked]:ring-[#0C51D9] has-[:checked]:ring-offset-2 transition-all duration-300 cursor-pointer"
-                >
-                  <div class="flex items-center gap-3">
-                    <div
-                      class="w-10 h-10 bg-blue-50 rounded-[12px] flex items-center justify-center"
-                    >
-                      <ClipboardList class="w-5 h-5 text-blue-600" />
-                    </div>
-                    <div class="flex flex-col">
-                      <p class="text-brand-dark text-base font-semibold">
-                        Planning
-                      </p>
-                    </div>
-                  </div>
-                  <div
-                    class="relative flex items-center justify-center w-fit h-8 shrink-0 rounded-xl border border-[#DCDEDD] py-2 px-3 gap-2"
-                  >
-                    <input
-                      type="radio"
-                      name="project_status"
-                      value="planning"
-                      class="hidden"
-                      v-model="form.status"
-                    />
-                    <div
-                      class="flex size-[18px] rounded-full shadow-sm border border-[#DCDEDD] group-has-[:checked]:border-[5px] group-has-[:checked]:border-[#0C51D9] transition-all duration-300"
-                    ></div>
-                    <p
-                      class="text-xs font-semibold after:content-['Select'] group-has-[:checked]:after:content-['Selected']"
-                    ></p>
-                  </div>
-                </label>
-
-                <!-- On Hold Option -->
-                <label
-                  class="group card flex items-center justify-between w-full min-h-[60px] rounded-[16px] border border-[#DCDEDD] p-4 has-[:checked]:ring-2 has-[:checked]:ring-[#0C51D9] has-[:checked]:ring-offset-2 transition-all duration-300 cursor-pointer"
-                >
-                  <div class="flex items-center gap-3">
-                    <div
-                      class="w-10 h-10 bg-yellow-50 rounded-[12px] flex items-center justify-center"
-                    >
-                      <PauseCircle class="w-5 h-5 text-yellow-600" />
-                    </div>
-                    <div class="flex flex-col">
-                      <p class="text-brand-dark text-base font-semibold">
-                        On Hold
-                      </p>
-                    </div>
-                  </div>
-                  <div
-                    class="relative flex items-center justify-center w-fit h-8 shrink-0 rounded-xl border border-[#DCDEDD] py-2 px-3 gap-2"
-                  >
-                    <input
-                      type="radio"
-                      name="project_status"
-                      value="on_hold"
-                      class="hidden"
-                      v-model="form.status"
-                    />
-                    <div
-                      class="flex size-[18px] rounded-full shadow-sm border border-[#DCDEDD] group-has-[:checked]:border-[5px] group-has-[:checked]:border-[#0C51D9] transition-all duration-300"
-                    ></div>
-                    <p
-                      class="text-xs font-semibold after:content-['Select'] group-has-[:checked]:after:content-['Selected']"
-                    ></p>
-                  </div>
-                </label>
-
-                <!-- Draft Option -->
-                <label
-                  class="group card flex items-center justify-between w-full min-h-[60px] rounded-[16px] border border-[#DCDEDD] p-4 has-[:checked]:ring-2 has-[:checked]:ring-[#0C51D9] has-[:checked]:ring-offset-2 transition-all duration-300 cursor-pointer"
-                >
-                  <div class="flex items-center gap-3">
-                    <div
-                      class="w-10 h-10 bg-gray-50 rounded-[12px] flex items-center justify-center"
-                    >
-                      <FileText class="w-5 h-5 text-gray-600" />
-                    </div>
-                    <div class="flex flex-col">
-                      <p class="text-brand-dark text-base font-semibold">
-                        Draft
-                      </p>
-                    </div>
-                  </div>
-                  <div
-                    class="relative flex items-center justify-center w-fit h-8 shrink-0 rounded-xl border border-[#DCDEDD] py-2 px-3 gap-2"
-                  >
-                    <input
-                      type="radio"
-                      name="project_status"
-                      value="draft"
-                      class="hidden"
-                      v-model="form.status"
-                    />
-                    <div
-                      class="flex size-[18px] rounded-full shadow-sm border border-[#DCDEDD] group-has-[:checked]:border-[5px] group-has-[:checked]:border-[#0C51D9] transition-all duration-300"
-                    ></div>
-                    <p
-                      class="text-xs font-semibold after:content-['Select'] group-has-[:checked]:after:content-['Selected']"
-                    ></p>
-                  </div>
+                  <input
+                    type="radio"
+                    name="project_status"
+                    :value="opt.value"
+                    v-model="form.status"
+                    class="w-4 h-4 accent-[#0C51D9]"
+                  />
                 </label>
               </div>
-              <p v-if="error?.status" class="text-red-500 text-xs mt-2 font-medium">
-                {{ error?.status?.join(', ') }}
-              </p>
+            </div>
+
+            <!-- Checklist Template Toggle -->
+            <div
+              class="p-4 rounded-[14px] border border-[#DCDEDD] bg-gray-50/70"
+            >
+              <label class="flex items-start gap-3 cursor-pointer">
+                <input
+                  type="checkbox"
+                  v-model="form.use_checklist_template"
+                  class="mt-1 w-4 h-4 accent-[#0C51D9]"
+                />
+                <div class="flex-1">
+                  <div class="flex items-center gap-2">
+                    <ListChecks class="w-4 h-4 text-blue-600" />
+                    <span class="text-sm font-semibold text-brand-dark">
+                      Auto-generate starter checklist tasks for this event type
+                    </span>
+                  </div>
+                  <p class="text-xs text-brand-light mt-1">
+                    Automatically creates default operational tasks in the project Kanban board.
+                  </p>
+                  <ul
+                    v-if="form.use_checklist_template && currentChecklistPreview.length"
+                    class="mt-2.5 space-y-1 text-xs text-gray-600 list-disc list-inside"
+                  >
+                    <li v-for="(item, idx) in currentChecklistPreview" :key="idx">
+                      {{ item }}
+                    </li>
+                  </ul>
+                </div>
+              </label>
             </div>
           </div>
         </div>
 
-        <!-- Form Actions -->
-        <div class="flex items-center gap-4 pb-6">
-          <button
-            type="submit"
-            class="btn-primary rounded-[8px] border border-[#2151A0] hover:brightness-110 focus:ring-2 focus:ring-[#0C51D9] transition-all duration-300 blue-gradient blue-btn-shadow px-6 py-3 flex items-center gap-2"
-          >
-            <span class="text-brand-white text-base font-semibold"
-              >Create Project</span
-            >
-            <Plus class="w-4 h-4 text-white" />
-          </button>
+        <!-- Submit Buttons -->
+        <div class="flex items-center justify-end gap-3">
           <button
             type="button"
-            onclick="window.history.back()"
-            class="border border-[#DCDEDD] rounded-[8px] hover:border-[#0C51D9] hover:border-2 hover:bg-gray-50 transition-all duration-300 px-6 py-3 flex items-center gap-2"
+            @click="router.back()"
+            class="px-5 py-3 rounded-[10px] border border-[#DCDEDD] text-brand-dark text-sm font-semibold hover:bg-gray-50"
           >
-            <span class="text-brand-dark text-base font-semibold">Cancel</span>
+            Cancel
+          </button>
+          <button
+            type="submit"
+            :disabled="loading"
+            class="btn-primary rounded-[10px] border border-[#2151A0] hover:brightness-110 transition-all blue-gradient blue-btn-shadow px-6 py-3 text-white text-sm font-semibold disabled:opacity-50"
+          >
+            {{ loading ? "Saving..." : "Create Project" }}
           </button>
         </div>
       </form>
     </div>
 
-    <RightSidebar />
-  </div>
-
-  <!-- Project Leader Selection Modal -->
-  <div
-    class="fixed inset-0 backdrop-blur-sm z-50 flex items-center justify-center"
-    v-if="leaderModal"
-    @click.self="leaderModal = false"
-  >
-    <div
-      class="bg-white rounded-[20px] border border-[#DCDEDD] w-full max-w-4xl mx-4 max-h-[80vh] overflow-hidden"
-    >
-      <!-- Modal Header -->
-      <div class="p-6 border-b border-[#DCDEDD]">
-        <div class="flex items-center justify-between">
-          <div class="flex items-center gap-3">
-            <div
-              class="w-12 h-12 bg-green-50 rounded-[12px] flex items-center justify-center"
-            >
-              <Crown class="w-6 h-6 text-green-600" />
-            </div>
-            <div>
-              <h3 class="text-brand-dark text-xl font-bold">
-                Select Project Leader
-              </h3>
-              <p class="text-brand-light text-sm font-normal">
-                Choose an employee to lead this project
-              </p>
-            </div>
-          </div>
-          <button
-            type="button"
-            @click="leaderModal = false"
-            class="w-10 h-10 rounded-full border border-[#DCDEDD] flex items-center justify-center hover:border-[#0C51D9] hover:border-2 transition-all duration-200"
-          >
-            <X class="w-5 h-5 text-gray-600" />
-          </button>
-        </div>
-      </div>
-
-      <!-- Search Bar -->
-      <div class="p-6 border-b border-[#DCDEDD]">
-        <div class="relative">
-          <div
-            class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none"
-          >
-            <Search class="h-5 w-5 text-gray-400" />
-          </div>
-          <input
-            type="text"
-            class="w-full pl-12 pr-4 py-3 border border-[#DCDEDD] rounded-[16px] hover:border-[#0C51D9] hover:border-2 focus:border-[#0C51D9] focus:border-2 focus:bg-white transition-all duration-300 font-semibold"
-            placeholder="Search employees..."
-            v-model="searchLeader"
-          />
-        </div>
-      </div>
-
-      <!-- Employees List -->
-      <div class="p-6 overflow-y-auto max-h-96">
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div
-            class="leader-card border border-[#DCDEDD] rounded-[16px] hover:border-[#0C51D9] hover:border-2 hover:shadow-lg transition-all duration-300 p-4 cursor-pointer"
-            v-for="employee in employees"
-            :key="employee.id"
-            @click="handleSelectLeader(employee)"
-          >
-            <div class="flex items-center gap-4">
-              <div
-                class="w-14 h-14 relative flex items-center justify-center rounded-[12px] overflow-hidden"
-              >
-                <img
-                  :src="employee.user?.profile_photo"
-                  alt="Employee Photo"
-                  class="w-14 h-14 rounded-[12px] object-cover"
-                  v-if="employee.user?.profile_photo"
-                />
-                <div
-                  class="w-14 h-14 rounded-[12px] flex items-center justify-center bg-gray-100"
-                  v-else
-                >
-                  <UserCheck class="w-5 h-5 text-gray-400" />
-                </div>
-              </div>
-              <div class="flex-1">
-                <h4 class="text-brand-dark text-base font-bold">
-                  {{ employee.user?.name }}
-                </h4>
-                <p class="text-brand-light text-sm font-normal">
-                  {{ employee.job_information?.job_title }}
-                </p>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- No Results Message -->
-        <div class="text-center py-8" v-if="employees.length === 0">
-          <SearchX class="w-12 h-12 text-gray-400 mx-auto mb-3" />
-          <h4 class="text-brand-dark text-base font-semibold mb-1">
-            No employees found
-          </h4>
-          <p class="text-brand-light text-sm">
-            Try adjusting your search terms
-          </p>
-        </div>
-      </div>
+    <div class="hidden xl:block w-80 shrink-0">
+      <RightSidebar />
     </div>
   </div>
 </template>

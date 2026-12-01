@@ -1,13 +1,11 @@
 <script setup>
-import { ref, onMounted, watch } from "vue";
+import { ref, computed, watch } from "vue";
 import {
   X,
   User,
   Calendar,
   Tag,
   AlignLeft,
-  MessageSquare,
-  Paperclip,
   Search,
   SearchX,
   UserCheck,
@@ -15,12 +13,11 @@ import {
   Pencil,
   Check,
 } from "lucide-vue-next";
-import { debounce } from "lodash";
 import { getPriorityColor } from "@/utils/styleHelpers";
 import { formatDate } from "@/utils/dateUtils";
-import { useEmployeeStore } from "@/stores/employee";
 import { useTaskStore } from "@/stores/task";
-import { storeToRefs } from "pinia";
+import { useToastStore } from "@/stores/toast";
+import { can } from "@/helpers/permissionHelper";
 import ConfirmationModal from "@/components/common/ConfirmationModal.vue";
 
 const props = defineProps({
@@ -36,27 +33,52 @@ const props = defineProps({
     type: Number,
     required: true,
   },
+  members: {
+    type: Array,
+    default: () => [],
+  },
+  readOnly: {
+    type: Boolean,
+    default: false,
+  },
+  isProjectLocked: {
+    type: Boolean,
+    default: false,
+  },
 });
 
 const emit = defineEmits(["close", "deleted", "assigneeChanged", "updated"]);
 
-const employeeStore = useEmployeeStore();
-const { employees } = storeToRefs(employeeStore);
-const { fetchEmployees } = employeeStore;
-
+const toast = useToastStore();
 const taskStore = useTaskStore();
-const { updateTask, fetchProjectTasks } = taskStore;
+const { updateTask, updateTaskStatus, fetchProjectTasks } = taskStore;
 
 const assigneeDropdown = ref(false);
 const dueDateEditing = ref(false);
 const searchAssignee = ref("");
 const selectedAssignee = ref(null);
 const editedDueDate = ref("");
-
 const showDeleteConfirmModal = ref(false);
+
+const canDeleteTask = computed(
+  () => can("task-delete") && !props.readOnly && !props.isProjectLocked
+);
+
+const filteredMembers = computed(() => {
+  const q = searchAssignee.value.trim().toLowerCase();
+  const list = (props.members || []).map((m) => m.employee || m).filter(Boolean);
+  if (!q) return list;
+  return list.filter((emp) => {
+    const name = (emp.user?.name || "").toLowerCase();
+    const title = (emp.job_information?.job_title || "").toLowerCase();
+    return name.includes(q) || title.includes(q);
+  });
+});
 
 const closeModal = () => {
   showDeleteConfirmModal.value = false;
+  assigneeDropdown.value = false;
+  dueDateEditing.value = false;
   emit("close");
 };
 
@@ -71,6 +93,7 @@ const confirmDeleteTask = () => {
 };
 
 const toggleAssigneeDropdown = () => {
+  if (props.readOnly) return;
   assigneeDropdown.value = !assigneeDropdown.value;
   if (assigneeDropdown.value) {
     searchAssignee.value = "";
@@ -79,62 +102,63 @@ const toggleAssigneeDropdown = () => {
 
 const handleSelectAssignee = async (employee) => {
   try {
-    await updateTask(props.task.id, {
-      assignee_id: employee.id,
-    });
+    await updateTask(props.task.id, { assignee_id: employee.id });
     selectedAssignee.value = employee;
-
-    // Fetch ulang data tasks
     await fetchProjectTasks(props.projectId);
-
     emit("assigneeChanged", employee);
     emit("updated");
     assigneeDropdown.value = false;
   } catch (error) {
-    console.error("Failed to update assignee:", error);
+    toast.error("Failed to update assignee.");
     assigneeDropdown.value = false;
   }
 };
 
 const handleRemoveAssignee = async () => {
   try {
-    // Kirim string kosong untuk remove assignee (Laravel lebih baik handle string kosong daripada null)
-    await updateTask(props.task.id, {
-      assignee_id: "",
-    });
+    await updateTask(props.task.id, { assignee_id: "" });
     selectedAssignee.value = null;
-
-    // Fetch ulang data tasks
     await fetchProjectTasks(props.projectId);
-
     emit("assigneeChanged", null);
     emit("updated");
   } catch (error) {
-    console.error("Failed to remove assignee:", error);
+    toast.error("Failed to remove assignee.");
   }
 };
 
 const toggleDueDateEdit = () => {
+  if (props.readOnly) return;
   dueDateEditing.value = !dueDateEditing.value;
   if (dueDateEditing.value && props.task?.due_date) {
-    editedDueDate.value = props.task.due_date;
+    editedDueDate.value = String(props.task.due_date).slice(0, 10);
   }
 };
 
 const handleUpdateDueDate = async () => {
   try {
-    await updateTask(props.task.id, {
-      due_date: editedDueDate.value,
-    });
-
-    // Fetch ulang data tasks
+    await updateTask(props.task.id, { due_date: editedDueDate.value });
     await fetchProjectTasks(props.projectId);
-
     emit("updated");
     dueDateEditing.value = false;
   } catch (error) {
-    console.error("Failed to update due date:", error);
+    toast.error("Failed to update due date.");
     dueDateEditing.value = false;
+  }
+};
+
+const handleStatusChange = async (event) => {
+  const newStatus = event.target.value;
+  if (!props.task || newStatus === props.task.status) return;
+  try {
+    await updateTaskStatus(props.task.id, newStatus);
+    await fetchProjectTasks(props.projectId);
+    emit("updated");
+  } catch (error) {
+    const msg =
+      error?.response?.data?.message ||
+      "You do not have permission to change this task's status.";
+    toast.error(msg);
+    await fetchProjectTasks(props.projectId);
   }
 };
 
@@ -143,67 +167,17 @@ const cancelDueDateEdit = () => {
   editedDueDate.value = props.task?.due_date || "";
 };
 
-onMounted(async () => {
-  await fetchEmployees({
-    limit: 6,
-    project_id: props.projectId,
-  });
-
-  // Set initial assignee from task prop
-  if (props.task?.assignee) {
-    selectedAssignee.value = props.task.assignee;
-  }
-
-  // Set initial due date
-  if (props.task?.due_date) {
-    editedDueDate.value = props.task.due_date;
-  }
-});
-
-watch(
-  searchAssignee,
-  debounce(() => {
-    fetchEmployees({
-      limit: 6,
-      search: searchAssignee.value,
-      project_id: props.projectId,
-    });
-  }, 300),
-  { deep: true }
-);
-
-// Watch for task changes to update selected assignee
-watch(
-  () => props.task?.assignee,
-  (newAssignee) => {
-    selectedAssignee.value = newAssignee;
-  }
-);
-
-// Watch for task changes to update due date
-watch(
-  () => props.task?.due_date,
-  (newDueDate) => {
-    if (newDueDate && !dueDateEditing.value) {
-      editedDueDate.value = newDueDate;
-    }
-  }
-);
-
-// Watch for entire task object changes
 watch(
   () => props.task,
   (newTask) => {
     if (newTask) {
-      if (newTask.assignee) {
-        selectedAssignee.value = newTask.assignee;
-      }
+      selectedAssignee.value = newTask.assignee || null;
       if (newTask.due_date && !dueDateEditing.value) {
-        editedDueDate.value = newTask.due_date;
+        editedDueDate.value = String(newTask.due_date).slice(0, 10);
       }
     }
   },
-  { deep: true }
+  { deep: true, immediate: true }
 );
 </script>
 
@@ -214,12 +188,10 @@ watch(
       class="fixed inset-0 z-50 overflow-y-auto"
       @click.self="closeModal"
     >
-      <!-- Backdrop -->
       <div
         class="fixed inset-0 bg-black bg-opacity-50 transition-opacity"
       ></div>
 
-      <!-- Modal Container -->
       <div class="flex min-h-screen items-center justify-center p-4">
         <div
           class="relative bg-white rounded-2xl shadow-2xl w-full max-w-4xl max-h-[90vh] overflow-hidden flex flex-col"
@@ -237,10 +209,14 @@ watch(
                 </h2>
               </div>
               <p class="text-sm text-gray-500">
-                in list <span class="font-semibold">{{ task.status }}</span>
+                in list
+                <span class="font-semibold capitalize">{{
+                  task.status.replace("_", " ")
+                }}</span>
               </p>
             </div>
             <button
+              type="button"
               @click="closeModal"
               class="p-2 hover:bg-gray-100 rounded-lg transition-colors"
             >
@@ -251,25 +227,23 @@ watch(
           <!-- Modal Body -->
           <div class="flex-1 overflow-y-auto p-6">
             <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-              <!-- Main Content (Left Side) -->
+              <!-- Main Content -->
               <div class="lg:col-span-2 space-y-6">
-                <!-- Labels/Priority -->
                 <div>
                   <div class="flex items-center gap-2 mb-3">
                     <Tag class="w-4 h-4 text-gray-500" />
-                    <h3 class="text-sm font-semibold text-gray-700">Labels</h3>
+                    <h3 class="text-sm font-semibold text-gray-700">
+                      Priority
+                    </h3>
                   </div>
-                  <div class="flex items-center gap-2">
-                    <span
-                      :class="getPriorityColor(task.priority)"
-                      class="px-3 py-1.5 rounded-lg text-sm font-semibold"
-                    >
-                      {{ task.priority }}
-                    </span>
-                  </div>
+                  <span
+                    :class="getPriorityColor(task.priority)"
+                    class="px-3 py-1.5 rounded-lg text-sm font-semibold capitalize"
+                  >
+                    {{ task.priority }}
+                  </span>
                 </div>
 
-                <!-- Description -->
                 <div>
                   <div class="flex items-center gap-2 mb-3">
                     <AlignLeft class="w-4 h-4 text-gray-500" />
@@ -286,34 +260,9 @@ watch(
                     </p>
                   </div>
                 </div>
-
-                <!-- Comments -->
-                <div>
-                  <div class="flex items-center gap-2 mb-3">
-                    <MessageSquare class="w-4 h-4 text-gray-500" />
-                    <h3 class="text-sm font-semibold text-gray-700">
-                      Activity
-                    </h3>
-                  </div>
-                  <div class="space-y-3">
-                    <!-- Comment Input -->
-                    <div class="flex gap-3">
-                      <div
-                        class="w-8 h-8 rounded-full bg-blue-500 flex items-center justify-center text-white text-sm font-semibold flex-shrink-0"
-                      >
-                        U
-                      </div>
-                      <textarea
-                        class="flex-1 border border-gray-200 rounded-lg p-3 text-sm resize-none focus:border-[#0C51D9] focus:ring-2 focus:ring-[#0C51D9] focus:ring-opacity-20 transition-all"
-                        placeholder="Write a comment..."
-                        rows="3"
-                      ></textarea>
-                    </div>
-                  </div>
-                </div>
               </div>
 
-              <!-- Sidebar (Right Side) -->
+              <!-- Sidebar -->
               <div class="space-y-6">
                 <!-- Assignee -->
                 <div class="relative">
@@ -323,7 +272,6 @@ watch(
                     Assignee
                   </h3>
 
-                  <!-- Selected Assignee Display -->
                   <div
                     class="p-3 bg-gray-50 rounded-lg border border-gray-200 mb-2"
                     v-if="selectedAssignee"
@@ -341,15 +289,16 @@ watch(
                       >
                         <User class="w-4 h-4 text-gray-400" />
                       </div>
-                      <div class="flex-1">
-                        <h4 class="text-sm font-semibold text-gray-900">
+                      <div class="flex-1 min-w-0">
+                        <h4 class="text-sm font-semibold text-gray-900 truncate">
                           {{ selectedAssignee?.user?.name }}
                         </h4>
-                        <p class="text-xs text-gray-500">
+                        <p class="text-xs text-gray-500 truncate">
                           {{ selectedAssignee?.job_information?.job_title }}
                         </p>
                       </div>
                       <button
+                        v-if="!readOnly"
                         type="button"
                         @click="handleRemoveAssignee"
                         class="text-gray-400 hover:text-red-600 transition-colors"
@@ -358,11 +307,14 @@ watch(
                       </button>
                     </div>
                   </div>
+                  <p v-else-if="readOnly" class="text-sm text-gray-400 italic">
+                    Unassigned
+                  </p>
 
-                  <!-- Dropdown Toggle Button -->
                   <button
+                    v-if="!readOnly"
                     type="button"
-                    class="w-full border border-gray-200 rounded-lg hover:border-[#0C51D9] hover:bg-gray-50 transition-all duration-300 px-3 py-2 flex items-center gap-3 text-left"
+                    class="w-full border border-gray-200 rounded-lg hover:border-[#0C51D9] hover:bg-gray-50 transition-all px-3 py-2 flex items-center gap-3 text-left"
                     @click="toggleAssigneeDropdown"
                   >
                     <UserCheck class="w-4 h-4 text-gray-400" />
@@ -372,35 +324,32 @@ watch(
                       }}
                     </span>
                     <ChevronDown
-                      class="w-4 h-4 text-gray-400 transition-transform duration-200"
+                      class="w-4 h-4 text-gray-400 transition-transform"
                       :class="{ 'rotate-180': assigneeDropdown }"
                     />
                   </button>
 
-                  <!-- Dropdown Menu -->
                   <div
-                    v-if="assigneeDropdown"
+                    v-if="assigneeDropdown && !readOnly"
                     class="absolute top-full left-0 right-0 mt-2 bg-white border border-gray-200 rounded-lg shadow-lg z-10 max-h-80 overflow-hidden flex flex-col"
                   >
-                    <!-- Search -->
                     <div class="p-3 border-b border-gray-200">
                       <div class="relative flex items-center">
-                        <div class="absolute left-3 pointer-events-none">
-                          <Search class="w-4 h-4 text-gray-400" />
-                        </div>
+                        <Search
+                          class="w-4 h-4 text-gray-400 absolute left-3 pointer-events-none"
+                        />
                         <input
                           type="text"
                           v-model="searchAssignee"
-                          placeholder="Search employees..."
-                          class="w-full pl-10 pr-3 py-2 text-sm border border-gray-200 rounded-lg focus:border-[#0C51D9] focus:outline-none"
+                          placeholder="Search project members..."
+                          class="w-full pl-9 pr-3 py-2 text-sm border border-gray-200 rounded-lg focus:border-[#0C51D9] focus:outline-none"
                         />
                       </div>
                     </div>
 
-                    <!-- Employee List -->
                     <div class="overflow-y-auto max-h-64">
                       <button
-                        v-for="employee in employees"
+                        v-for="employee in filteredMembers"
                         :key="employee.id"
                         type="button"
                         @click="handleSelectAssignee(employee)"
@@ -428,13 +377,14 @@ watch(
                         </div>
                       </button>
 
-                      <!-- No Results -->
                       <div
-                        v-if="employees.length === 0"
+                        v-if="filteredMembers.length === 0"
                         class="p-4 text-center"
                       >
                         <SearchX class="w-8 h-8 text-gray-400 mx-auto mb-2" />
-                        <p class="text-sm text-gray-500">No employees found</p>
+                        <p class="text-sm text-gray-500">
+                          No active project members found
+                        </p>
                       </div>
                     </div>
                   </div>
@@ -447,28 +397,24 @@ watch(
                       Due Date
                     </h3>
                     <button
-                      v-if="!dueDateEditing"
+                      v-if="!dueDateEditing && !readOnly"
                       type="button"
                       @click="toggleDueDateEdit"
-                      class="text-gray-400 hover:text-[#0C51D9] transition-colors"
+                      class="text-gray-400 hover:text-[#0C51D9]"
                     >
                       <Pencil class="w-3 h-3" />
                     </button>
                   </div>
 
-                  <!-- Display Mode -->
                   <div v-if="!dueDateEditing" class="flex items-center gap-2">
                     <div class="p-2 bg-gray-100 rounded-lg">
                       <Calendar class="w-4 h-4 text-gray-600" />
                     </div>
-                    <div>
-                      <p class="text-sm font-medium text-gray-900">
-                        {{ formatDate(task.due_date) }}
-                      </p>
-                    </div>
+                    <p class="text-sm font-medium text-gray-900">
+                      {{ task.due_date ? formatDate(task.due_date) : "Not set" }}
+                    </p>
                   </div>
 
-                  <!-- Edit Mode -->
                   <div v-else class="space-y-2">
                     <input
                       type="date"
@@ -479,7 +425,7 @@ watch(
                       <button
                         type="button"
                         @click="handleUpdateDueDate"
-                        class="flex-1 px-3 py-1.5 bg-[#0C51D9] text-white rounded-lg text-xs font-medium hover:bg-[#0a42b3] transition-colors flex items-center justify-center gap-1"
+                        class="flex-1 px-3 py-1.5 bg-[#0C51D9] text-white rounded-lg text-xs font-medium hover:bg-[#0a42b3] flex items-center justify-center gap-1"
                       >
                         <Check class="w-3 h-3" />
                         Save
@@ -487,7 +433,7 @@ watch(
                       <button
                         type="button"
                         @click="cancelDueDateEdit"
-                        class="flex-1 px-3 py-1.5 bg-gray-100 text-gray-700 rounded-lg text-xs font-medium hover:bg-gray-200 transition-colors"
+                        class="flex-1 px-3 py-1.5 bg-gray-100 text-gray-700 rounded-lg text-xs font-medium hover:bg-gray-200"
                       >
                         Cancel
                       </button>
@@ -502,7 +448,19 @@ watch(
                   >
                     Status
                   </h3>
+                  <select
+                    v-if="!isProjectLocked"
+                    :value="task.status"
+                    @change="handleStatusChange"
+                    class="w-full px-3 py-2 bg-white border border-gray-200 rounded-lg text-sm font-medium text-gray-700"
+                  >
+                    <option value="todo">To Do</option>
+                    <option value="in_progress">In Progress</option>
+                    <option value="review">Review</option>
+                    <option value="done">Done</option>
+                  </select>
                   <div
+                    v-else
                     class="px-3 py-2 bg-gray-100 rounded-lg text-sm font-medium text-gray-700 capitalize"
                   >
                     {{ task.status.replace("_", " ") }}
@@ -510,21 +468,19 @@ watch(
                 </div>
 
                 <!-- Actions -->
-                <div>
+                <div v-if="canDeleteTask">
                   <h3
                     class="text-xs font-semibold text-gray-500 uppercase mb-3"
                   >
                     Actions
                   </h3>
-                  <div class="space-y-2">
-                    <button
-                      type="button"
-                      @click="handleDelete"
-                      class="w-full px-4 py-2 bg-red-50 hover:bg-red-100 text-red-600 rounded-lg text-sm font-medium transition-colors"
-                    >
-                      Delete Task
-                    </button>
-                  </div>
+                  <button
+                    type="button"
+                    @click="handleDelete"
+                    class="w-full px-4 py-2 bg-red-50 hover:bg-red-100 text-red-600 rounded-lg text-sm font-medium transition-colors"
+                  >
+                    Delete Task
+                  </button>
                 </div>
               </div>
             </div>
@@ -551,19 +507,8 @@ watch(
 .modal-leave-active {
   transition: opacity 0.3s ease;
 }
-
 .modal-enter-from,
 .modal-leave-to {
   opacity: 0;
-}
-
-.modal-enter-active .relative,
-.modal-leave-active .relative {
-  transition: transform 0.3s ease;
-}
-
-.modal-enter-from .relative,
-.modal-leave-to .relative {
-  transform: scale(0.95);
 }
 </style>

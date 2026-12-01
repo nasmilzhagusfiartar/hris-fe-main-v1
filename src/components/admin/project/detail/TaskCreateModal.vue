@@ -14,6 +14,10 @@ const props = defineProps({
     type: [String, Number],
     required: true,
   },
+  members: {
+    type: Array,
+    default: () => [],
+  },
 });
 
 const emit = defineEmits(["close", "created"]);
@@ -21,6 +25,7 @@ const emit = defineEmits(["close", "created"]);
 const formData = ref({
   name: "",
   description: "",
+  assignee_id: "",
   priority: "medium",
   status: "todo",
   due_date: "",
@@ -29,7 +34,6 @@ const formData = ref({
 
 const isSubmitting = ref(false);
 
-// Reset form when modal opens
 watch(
   () => props.isOpen,
   (isOpen) => {
@@ -37,6 +41,7 @@ watch(
       formData.value = {
         name: "",
         description: "",
+        assignee_id: "",
         priority: "medium",
         status: "todo",
         due_date: "",
@@ -59,7 +64,13 @@ const handleSubmit = async () => {
   isSubmitting.value = true;
 
   try {
-    emit("created", { ...formData.value });
+    const payload = {
+      ...formData.value,
+      assignee_id: formData.value.assignee_id
+        ? Number(formData.value.assignee_id)
+        : null,
+    };
+    emit("created", payload);
     closeModal();
   } catch (error) {
     console.error("Error creating task:", error);
@@ -76,23 +87,21 @@ const handleSubmit = async () => {
       class="fixed inset-0 z-50 overflow-y-auto"
       @click.self="closeModal"
     >
-      <!-- Backdrop -->
       <div
         class="fixed inset-0 bg-black bg-opacity-50 transition-opacity"
       ></div>
 
-      <!-- Modal Container -->
       <div class="flex min-h-screen items-center justify-center p-4">
         <div
           class="relative bg-white rounded-2xl shadow-2xl w-full max-w-2xl"
           @click.stop
         >
-          <!-- Modal Header -->
           <div
             class="flex items-center justify-between p-6 border-b border-gray-200"
           >
             <h2 class="text-2xl font-bold text-gray-900">Create New Task</h2>
             <button
+              type="button"
               @click="closeModal"
               class="p-2 hover:bg-gray-100 rounded-lg transition-colors"
             >
@@ -100,9 +109,7 @@ const handleSubmit = async () => {
             </button>
           </div>
 
-          <!-- Modal Body -->
-          <form @submit.prevent="handleSubmit" class="p-6 space-y-6">
-            <!-- Task Name -->
+          <form @submit.prevent="handleSubmit" class="p-6 space-y-5">
             <div>
               <label class="block text-sm font-semibold text-gray-700 mb-2">
                 Task Name <span class="text-red-500">*</span>
@@ -116,29 +123,59 @@ const handleSubmit = async () => {
               />
             </div>
 
-            <!-- Description -->
             <div>
               <label class="block text-sm font-semibold text-gray-700 mb-2">
                 Description
               </label>
               <textarea
                 v-model="formData.description"
-                rows="4"
+                rows="3"
                 class="w-full px-4 py-3 border border-gray-200 rounded-lg focus:border-[#0C51D9] focus:ring-2 focus:ring-[#0C51D9] focus:ring-opacity-20 transition-all resize-none"
                 placeholder="Enter task description"
               ></textarea>
             </div>
 
-            <!-- Priority and Status -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-sm font-semibold text-gray-700 mb-2">
+                  Assignee (Active Project Members)
+                </label>
+                <select
+                  v-model="formData.assignee_id"
+                  class="w-full px-4 py-3 border border-gray-200 rounded-lg focus:border-[#0C51D9] bg-white"
+                >
+                  <option value="">Unassigned</option>
+                  <option
+                    v-for="m in members"
+                    :key="m.id"
+                    :value="m.employee_id || m.employee?.id"
+                  >
+                    {{ m.employee?.user?.name || "Member" }}
+                    {{ m.role === "PIC" ? "(PIC)" : "" }}
+                  </option>
+                </select>
+              </div>
+
+              <div>
+                <label class="block text-sm font-semibold text-gray-700 mb-2">
+                  Due Date
+                </label>
+                <input
+                  v-model="formData.due_date"
+                  type="date"
+                  class="w-full px-4 py-3 border border-gray-200 rounded-lg focus:border-[#0C51D9]"
+                />
+              </div>
+            </div>
+
             <div class="grid grid-cols-2 gap-4">
-              <!-- Priority -->
               <div>
                 <label class="block text-sm font-semibold text-gray-700 mb-2">
                   Priority
                 </label>
                 <select
                   v-model="formData.priority"
-                  class="w-full px-4 py-3 border border-gray-200 rounded-lg focus:border-[#0C51D9] focus:ring-2 focus:ring-[#0C51D9] focus:ring-opacity-20 transition-all"
+                  class="w-full px-4 py-3 border border-gray-200 rounded-lg focus:border-[#0C51D9] bg-white"
                 >
                   <option value="low">Low</option>
                   <option value="medium">Medium</option>
@@ -147,14 +184,13 @@ const handleSubmit = async () => {
                 </select>
               </div>
 
-              <!-- Status -->
               <div>
                 <label class="block text-sm font-semibold text-gray-700 mb-2">
                   Status
                 </label>
                 <select
                   v-model="formData.status"
-                  class="w-full px-4 py-3 border border-gray-200 rounded-lg focus:border-[#0C51D9] focus:ring-2 focus:ring-[#0C51D9] focus:ring-opacity-20 transition-all"
+                  class="w-full px-4 py-3 border border-gray-200 rounded-lg focus:border-[#0C51D9] bg-white"
                 >
                   <option value="todo">To Do</option>
                   <option value="in_progress">In Progress</option>
@@ -164,19 +200,6 @@ const handleSubmit = async () => {
               </div>
             </div>
 
-            <!-- Due Date -->
-            <div>
-              <label class="block text-sm font-semibold text-gray-700 mb-2">
-                Due Date
-              </label>
-              <input
-                v-model="formData.due_date"
-                type="date"
-                class="w-full px-4 py-3 border border-gray-200 rounded-lg focus:border-[#0C51D9] focus:ring-2 focus:ring-[#0C51D9] focus:ring-opacity-20 transition-all"
-              />
-            </div>
-
-            <!-- Action Buttons -->
             <div class="flex items-center justify-end gap-3 pt-4">
               <button
                 type="button"
@@ -188,7 +211,7 @@ const handleSubmit = async () => {
               <button
                 type="submit"
                 :disabled="isSubmitting"
-                class="px-6 py-3 bg-[#0C51D9] hover:bg-[#0a42b3] text-white rounded-lg transition-colors font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+                class="px-6 py-3 bg-[#0C51D9] hover:bg-[#0a42b3] text-white rounded-lg transition-colors font-medium disabled:opacity-50"
               >
                 {{ isSubmitting ? "Creating..." : "Create Task" }}
               </button>
@@ -205,19 +228,8 @@ const handleSubmit = async () => {
 .modal-leave-active {
   transition: opacity 0.3s ease;
 }
-
 .modal-enter-from,
 .modal-leave-to {
   opacity: 0;
-}
-
-.modal-enter-active .relative,
-.modal-leave-active .relative {
-  transition: transform 0.3s ease;
-}
-
-.modal-enter-from .relative,
-.modal-leave-to .relative {
-  transform: scale(0.95);
 }
 </style>

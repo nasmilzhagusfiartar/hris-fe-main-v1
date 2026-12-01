@@ -91,9 +91,8 @@ export const useTaskStore = defineStore("task", {
                 const task = this.tasks.find(t => t.id === taskId);
                 if (!task) return;
 
-                // Use existing updateTask endpoint
+                // Send only status so employee assignees can update status without triggering 403
                 const response = await axiosInstance.put(`project-tasks/${taskId}`, {
-                    ...task,
                     status: newStatus,
                 });
 
