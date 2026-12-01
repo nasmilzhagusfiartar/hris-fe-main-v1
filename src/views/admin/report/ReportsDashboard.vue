@@ -19,6 +19,7 @@ import { formatRupiah, formatRupiahCompact } from "@/utils/formatUtils";
 import { getTimeAgo } from "@/utils/dateUtils";
 import Alert from "@/components/common/Alert.vue";
 import FilterSelect from "@/components/common/FilterSelect.vue";
+import { can } from "@/helpers/permissionHelper";
 
 const reportStore = useReportStore();
 const {
@@ -41,28 +42,44 @@ const activeTab = ref(
 const period = ref("last_6_months");
 const exporting = ref(false);
 
-const tabs = [
-  { key: "overview", label: "Overview", icon: TrendingUp },
-  { key: "attendance", label: "Attendance", icon: CalendarCheck },
-  { key: "payroll", label: "Payroll", icon: Wallet },
-  { key: "employees", label: "Employees", icon: Users },
-];
+const canViewPayrollReport = computed(() => can("payroll-list"));
+
+const tabs = computed(() =>
+  [
+    { key: "overview", label: "Overview", icon: TrendingUp },
+    { key: "attendance", label: "Attendance", icon: CalendarCheck },
+    ...(canViewPayrollReport.value
+      ? [{ key: "payroll", label: "Payroll", icon: Wallet }]
+      : []),
+    { key: "employees", label: "Employees", icon: Users },
+  ]
+);
 
 const loadAll = async () => {
-  await Promise.all([
+  const tasks = [
     reportStore.fetchOverview(),
     reportStore.fetchAttendanceReport({ period: period.value }),
-    reportStore.fetchPayrollReport({ period: period.value }),
     reportStore.fetchEmployeeReport({ period: period.value }),
     reportStore.fetchActivityLog(),
-  ]);
+  ];
+  if (canViewPayrollReport.value) {
+    tasks.push(reportStore.fetchPayrollReport({ period: period.value }));
+  }
+  await Promise.all(tasks);
 };
 
-onMounted(loadAll);
+onMounted(() => {
+  if (activeTab.value === "payroll" && !canViewPayrollReport.value) {
+    activeTab.value = "overview";
+  }
+  loadAll();
+});
 
 watch(period, () => {
   reportStore.fetchAttendanceReport({ period: period.value });
-  reportStore.fetchPayrollReport({ period: period.value });
+  if (canViewPayrollReport.value) {
+    reportStore.fetchPayrollReport({ period: period.value });
+  }
 });
 
 // ----- Chart options -----
