@@ -8,12 +8,11 @@ export default [
     {
         path: '/admin/teams',
         name: 'admin.teams',
-        component: TeamList
-    },
-    {
-        path: '/admin/teams/:id',
-        name: 'admin.team.detail',
-        component: TeamDetail
+        component: TeamList,
+        meta: {
+            requiresAuth: true,
+            permission: 'team-list',
+        },
     },
     {
         path: '/admin/teams/create',
@@ -23,7 +22,7 @@ export default [
             requiresAuth: true,
             roles: ['super-admin', 'manager', 'admin', 'hr'],
             permission: 'team-create',
-        }
+        },
     },
     {
         path: '/admin/teams/edit/:id',
@@ -32,6 +31,15 @@ export default [
         meta: {
             requiresAuth: true,
             permission: 'team-edit',
-        }
-    }
+        },
+    },
+    {
+        path: '/admin/teams/:id',
+        name: 'admin.team.detail',
+        component: TeamDetail,
+        meta: {
+            requiresAuth: true,
+            permission: 'team-list',
+        },
+    },
 ];

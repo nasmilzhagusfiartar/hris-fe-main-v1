@@ -250,7 +250,7 @@ const handleSubmit = async () => {
     toast.success(success.value || "Project created successfully!", "Success");
     if (route.query.store_id) {
       router.push({
-        name: "admin.stores.detail",
+        name: "admin.locations.detail",
         params: { id: route.query.store_id },
       });
     } else {

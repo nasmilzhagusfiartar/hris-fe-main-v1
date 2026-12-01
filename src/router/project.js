@@ -7,12 +7,11 @@ export default [
     {
         path: '/admin/projects',
         name: 'admin.projects',
-        component: ProjectList
-    },
-    {
-        path: '/admin/projects/:id',
-        name: 'admin.projects.detail',
-        component: ProjectDetail
+        component: ProjectList,
+        meta: {
+            requiresAuth: true,
+            permission: 'project-list',
+        },
     },
     {
         path: '/admin/projects/create',
@@ -20,13 +19,27 @@ export default [
         component: ProjectCreate,
         meta: {
             requiresAuth: true,
-            roles: ['manager', 'admin', 'hr'],
+            roles: ['super-admin', 'admin', 'manager'],
             permission: 'project-create',
-        }
+        },
+    },
+    {
+        path: '/admin/projects/:id/edit',
+        name: 'admin.projects.edit',
+        component: ProjectEdit,
+        meta: {
+            requiresAuth: true,
+            roles: ['super-admin', 'admin', 'manager'],
+            permission: 'project-edit',
+        },
     },
     {
         path: '/admin/projects/:id',
-        name: 'admin.projects.edit',
-        component: ProjectEdit
-    }
+        name: 'admin.projects.detail',
+        component: ProjectDetail,
+        meta: {
+            requiresAuth: true,
+            permission: 'project-list',
+        },
+    },
 ];

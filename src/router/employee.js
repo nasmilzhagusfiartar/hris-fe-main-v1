@@ -5,11 +5,19 @@ export default [
     {
         path: 'employees',
         name: 'admin.employees',
-        component: EmployeeList
+        component: EmployeeList,
+        meta: {
+            requiresAuth: true,
+            permission: 'employee-list',
+        },
     },
     {
         path: 'employees/success',
         name: 'admin.employees.success',
-        component: EmployeeSuccess
-    }
+        component: EmployeeSuccess,
+        meta: {
+            requiresAuth: true,
+            permission: 'employee-create',
+        },
+    },
 ];

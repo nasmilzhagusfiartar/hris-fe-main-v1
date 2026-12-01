@@ -79,6 +79,10 @@ const router = createRouter({
           path: 'my-team',
           name: 'employee.team',
           component: EmployeeTeam,
+          meta: {
+            requiresAuth: true,
+            permission: 'team-view',
+          },
         }
       ],
     },
@@ -103,6 +107,7 @@ const router = createRouter({
       component: EmployeeCreateLayout,
       meta: {
         requiresAuth: true,
+        permission: 'employee-edit',
       },
       children: [
         {
@@ -117,6 +122,7 @@ const router = createRouter({
       component: AdminLayout,
       meta: {
         requiresAuth: true,
+        permission: 'employee-list',
       },
       children: [
         {

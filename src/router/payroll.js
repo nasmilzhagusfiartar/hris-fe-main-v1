@@ -9,6 +9,10 @@ export default [
         path: 'payroll',
         name: 'admin.payroll.dashboard',
         component: PayrollDashboard,
+        meta: {
+            requiresAuth: true,
+            permission: 'payroll-list',
+        },
     },
     {
         path: 'payroll/create',
@@ -16,7 +20,7 @@ export default [
         component: PayrollCreate,
         meta: {
             requiresAuth: true,
-            roles: ['manager', 'admin', 'finance'],
+            roles: ['super-admin', 'admin', 'finance'],
             permission: 'payroll-create',
         },
     },
@@ -24,15 +28,27 @@ export default [
         path: 'payroll/:id',
         name: 'admin.payroll.detail',
         component: PayrollDetail,
+        meta: {
+            requiresAuth: true,
+            permission: 'payroll-list',
+        },
     },
     {
         path: 'my-payslips',
         name: 'employee.payslips',
         component: MyPayslips,
+        meta: {
+            requiresAuth: true,
+            permission: 'payroll-view',
+        },
     },
     {
         path: 'my-payslips/:id',
         name: 'employee.payslips.detail',
         component: PayslipDetail,
-    }
+        meta: {
+            requiresAuth: true,
+            permission: 'payroll-view',
+        },
+    },
 ];
