@@ -7,6 +7,8 @@ import {
   CheckCircle,
 } from "lucide-vue-next";
 
+import { formatTenureAtHip } from "@/utils/dateUtils";
+
 interface Props {
   step1Data: any;
   step2Data: any;
@@ -212,14 +214,10 @@ const formatText = (text: string) => {
         </div>
         <div>
           <p class="text-brand-light text-xs font-semibold mb-1">
-            Years of Experience
+            Tenure at HIP
           </p>
           <p class="text-brand-dark text-base font-semibold">
-            {{
-              step2Data.years_experience
-                ? `${step2Data.years_experience} years`
-                : "-"
-            }}
+            {{ formatTenureAtHip(step2Data.start_date, step2Data.end_date) }}
           </p>
         </div>
         <div>
@@ -258,13 +256,50 @@ const formatText = (text: string) => {
             {{ formatCurrency(step2Data.monthly_salary) }}
           </p>
         </div>
+      </div>
+    </div>
+
+    <!-- Work Experience -->
+    <div class="bg-white border border-[#DCDEDD] rounded-[20px] p-6">
+      <div class="flex items-center gap-3 mb-6">
+        <div
+          class="w-12 h-12 bg-indigo-50 rounded-[12px] flex items-center justify-center"
+        >
+          <Briefcase class="w-6 h-6 text-indigo-600" />
+        </div>
         <div>
-          <p class="text-brand-light text-xs font-semibold mb-1">Skill Level</p>
-          <p class="text-brand-dark text-base font-semibold">
-            {{ formatText(step2Data.skill_level) }}
+          <h3 class="text-brand-dark text-xl font-bold">Work Experience</h3>
+          <p class="text-brand-light text-sm font-normal">
+            Previous employment history
           </p>
         </div>
       </div>
+
+      <div
+        v-if="step2Data.work_experiences && step2Data.work_experiences.length > 0"
+        class="grid grid-cols-1 md:grid-cols-2 gap-4"
+      >
+        <div
+          v-for="(exp, idx) in step2Data.work_experiences"
+          :key="idx"
+          class="border border-[#DCDEDD] rounded-[12px] p-4 bg-gray-50/50 space-y-1.5"
+        >
+          <p class="text-brand-dark text-base font-bold">{{ exp.position || "-" }}</p>
+          <p class="text-brand-dark text-sm font-semibold">{{ exp.company_name || "-" }}</p>
+          <p class="text-xs text-brand-light">
+            {{ exp.start_month_year || "-" }} &ndash; {{ exp.end_month_year || "Present" }}
+          </p>
+          <p v-if="exp.job_description" class="text-xs text-gray-600 pt-1">
+            {{ exp.job_description }}
+          </p>
+          <p v-if="exp.reason_for_leaving" class="text-xs text-gray-500 italic">
+            Reason for leaving: {{ exp.reason_for_leaving }}
+          </p>
+        </div>
+      </div>
+      <p v-else class="text-brand-light text-sm italic">
+        No prior work experience added.
+      </p>
     </div>
 
     <!-- Bank Information -->

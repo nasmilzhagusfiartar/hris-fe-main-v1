@@ -74,15 +74,6 @@ const goToEmployeeDetail = (id: number) => {
             <p class="text-brand-dark text-base sm:text-lg font-bold">
               {{ employee.user?.name || "Unknown" }}
             </p>
-            <span
-              v-if="employee.job_information?.skill_level"
-              :class="
-                getSkillLevelBadgeClass(employee.job_information.skill_level)
-              "
-              class="px-2 py-1 rounded-md text-xs font-semibold capitalize"
-            >
-              {{ employee.job_information.skill_level }}
-            </span>
           </div>
           <p class="text-brand-dark text-xs sm:text-sm font-normal mt-1">
             {{ employee.job_information?.job_title || "N/A" }} •

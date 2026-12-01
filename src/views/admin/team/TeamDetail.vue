@@ -30,6 +30,7 @@ import {
 } from "lucide-vue-next";
 import { debounce } from "lodash";
 import { formatToClientTimezone } from "@/helpers/format";
+import { formatTenureAtHip } from "@/utils/dateUtils";
 import { can } from "@/helpers/permissionHelper";
 import Alert from "@/components/common/Alert.vue";
 import ConfirmationModal from "@/components/common/ConfirmationModal.vue";
@@ -681,7 +682,7 @@ watch(
           <div class="flex items-center gap-2">
             <Clock class="w-3.5 h-3.5 flex-shrink-0" />
             <span>
-              {{ t("employee.yearsExperience", { count: member.employee?.job_information?.years_experience ?? 0 }) }}
+              {{ member.employee?.job_information?.tenure_at_hip || formatTenureAtHip(member.employee?.job_information?.start_date, member.employee?.job_information?.end_date) }}
             </span>
           </div>
         </div>

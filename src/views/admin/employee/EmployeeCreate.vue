@@ -79,6 +79,7 @@ const initialStep2 = () => ({
   start_date: "",
   monthly_salary: "",
   skill_level: "",
+  work_experiences: [] as any[],
   bank_name: "",
   account_number: "",
   account_holder_name: "",
@@ -252,14 +253,12 @@ const validateStep = (step: number): boolean => {
     const step2Keys = [
       "job_title",
       "role",
-      "years_experience",
       "status",
       "employment_type",
       "vendor_name",
       "work_location",
       "start_date",
       "monthly_salary",
-      "skill_level",
       "bank_name",
       "account_number",
       "account_holder_name",
@@ -269,17 +268,6 @@ const validateStep = (step: number): boolean => {
     const s2 = step2Data.value;
     if (!s2.job_title?.trim()) newErrors.job_title = ["Job title is required."];
     if (!s2.role) newErrors.role = ["Role is required."];
-
-    if (
-      s2.years_experience === "" ||
-      s2.years_experience === null ||
-      s2.years_experience === undefined
-    ) {
-      newErrors.years_experience = ["Years of experience is required."];
-    } else if (Number(s2.years_experience) < 0) {
-      newErrors.years_experience = ["Years of experience must be at least 0."];
-    }
-
     if (!s2.status) newErrors.status = ["Employment status is required."];
     if (!s2.employment_type)
       newErrors.employment_type = ["Employment type is required."];
@@ -295,8 +283,6 @@ const validateStep = (step: number): boolean => {
       newErrors.monthly_salary = ["Monthly salary must be greater than 0."];
     }
 
-    if (!s2.skill_level)
-      newErrors.skill_level = ["Skill level is required."];
     if (!s2.bank_name) newErrors.bank_name = ["Bank name is required."];
     if (!s2.account_number?.trim())
       newErrors.account_number = ["Account number is required."];
@@ -571,6 +557,25 @@ const handleSubmit = async () => {
         formData.append(`educations[${idx}][gpa]`, String(edu.gpa));
       }
       formData.append(`educations[${idx}][is_highest]`, edu.is_highest ? "1" : "0");
+    });
+
+    // Step 2 Work Experiences (optional)
+    const validExperiences = (step2Data.value.work_experiences || []).filter(
+      (exp: any) => exp.company_name?.trim() || exp.position?.trim()
+    );
+    validExperiences.forEach((exp: any, idx: number) => {
+      formData.append(`work_experiences[${idx}][company_name]`, exp.company_name || "");
+      formData.append(`work_experiences[${idx}][position]`, exp.position || "");
+      formData.append(`work_experiences[${idx}][start_month_year]`, exp.start_month_year || "");
+      if (exp.end_month_year) {
+        formData.append(`work_experiences[${idx}][end_month_year]`, exp.end_month_year);
+      }
+      if (exp.job_description) {
+        formData.append(`work_experiences[${idx}][job_description]`, exp.job_description);
+      }
+      if (exp.reason_for_leaving) {
+        formData.append(`work_experiences[${idx}][reason_for_leaving]`, exp.reason_for_leaving);
+      }
     });
 
     // Step 3 data (Emergency Contacts & Additional Info)

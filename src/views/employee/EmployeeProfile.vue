@@ -6,7 +6,7 @@ import { useToastStore } from "@/stores/toast";
 import { axiosInstance } from "@/plugins/axios";
 import { storeToRefs } from "pinia";
 import { getStatusColor, getLevelColor } from "@/utils/styleHelpers.js";
-import { formatDateLong as formatDate } from "@/utils/dateUtils.js";
+import { formatDateLong as formatDate, formatTenureAtHip } from "@/utils/dateUtils.js";
 import {
   formatRupiah as formatCurrency,
   capitalize,
@@ -167,12 +167,6 @@ onMounted(() => {
             <h1 class="text-brand-dark text-3xl font-extrabold">
               {{ profile?.user?.name }}
             </h1>
-            <span
-              :class="skillLevelBadgeClass"
-              class="px-3 py-1 rounded-md text-sm font-semibold"
-            >
-              {{ capitalize(profile?.job_information?.skill_level) }}
-            </span>
           </div>
           <p class="text-brand-light text-lg mb-3">
             {{ capitalize(profile?.job_information?.job_title) }}
@@ -464,12 +458,11 @@ onMounted(() => {
               }}</span>
             </div>
             <div class="flex justify-between items-center">
-              <span class="text-brand-light text-base">Skill Level</span>
-              <span
-                :class="skillLevelBadgeClass"
-                class="px-2 py-1 rounded-md text-sm font-semibold"
-                >{{ capitalize(profile?.job_information?.skill_level) }}</span
-              >
+              <span class="text-brand-light text-base">Tenure at HIP</span>
+              <span class="text-brand-dark text-base font-medium">{{
+                profile?.job_information?.tenure_at_hip ||
+                formatTenureAtHip(profile?.job_information?.start_date, profile?.job_information?.end_date)
+              }}</span>
             </div>
             <div class="flex justify-between items-center">
               <span class="text-brand-light text-base">Work Location</span>
@@ -478,6 +471,43 @@ onMounted(() => {
               }}</span>
             </div>
           </div>
+        </div>
+
+        <!-- Work Experience (Read-Only) -->
+        <div class="bg-white border border-[#DCDEDD] rounded-[20px] p-5">
+          <div class="flex items-center gap-3 mb-4">
+            <div
+              class="w-12 h-12 bg-indigo-50 rounded-[12px] flex items-center justify-center"
+            >
+              <Briefcase class="w-6 h-6 text-indigo-600" />
+            </div>
+            <div>
+              <h3 class="text-brand-dark text-lg font-bold">Work Experience</h3>
+              <p class="text-brand-light text-sm">Previous employment history</p>
+            </div>
+          </div>
+          <div
+            v-if="profile?.work_experiences && profile.work_experiences.length > 0"
+            class="space-y-3"
+          >
+            <div
+              v-for="exp in profile.work_experiences"
+              :key="exp.id"
+              class="border border-[#DCDEDD] rounded-[12px] p-4 bg-gray-50/50 space-y-1"
+            >
+              <p class="text-brand-dark text-base font-bold">{{ exp.position }}</p>
+              <p class="text-brand-dark text-sm font-semibold">{{ exp.company_name }}</p>
+              <p class="text-xs text-brand-light">
+                {{ exp.start_month_year }} &ndash; {{ exp.end_month_year || "Present" }}
+              </p>
+              <p v-if="exp.job_description" class="text-sm text-gray-600 pt-1">
+                {{ exp.job_description }}
+              </p>
+            </div>
+          </div>
+          <p v-else class="text-brand-light text-sm italic">
+            No prior work experience recorded.
+          </p>
         </div>
 
         <!-- Location Details -->

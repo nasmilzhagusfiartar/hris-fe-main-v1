@@ -22,6 +22,8 @@ import {
   Search,
   SearchX,
   Users,
+  Plus,
+  Trash2,
 } from "lucide-vue-next";
 import { ref, computed, onMounted, watch } from "vue";
 import { useTeamStore } from "@/stores/team";
@@ -110,6 +112,25 @@ const handleSelectTeam = (team: any) => {
 const handleRemoveTeam = () => {
   selectedTeam.value = null;
   form.value.team_id = "";
+};
+
+const addWorkExperienceRow = () => {
+  if (!Array.isArray(form.value.work_experiences)) {
+    form.value.work_experiences = [];
+  }
+  form.value.work_experiences.push({
+    company_name: "",
+    position: "",
+    start_month_year: "",
+    end_month_year: "",
+    job_description: "",
+    reason_for_leaving: "",
+  });
+};
+
+const removeWorkExperienceRow = (index: number) => {
+  if (!Array.isArray(form.value.work_experiences)) return;
+  form.value.work_experiences.splice(index, 1);
 };
 
 const STORE_JOB_TITLES = [
@@ -330,23 +351,6 @@ watch(
           </div>
 
           <div class="mb-4">
-            <Input
-              id="years_experience"
-              name="years_experience"
-              type="number"
-              v-model="form.years_experience"
-              label="Years of Experience *"
-              placeholder="e.g. 3"
-              :error="errors?.years_experience?.join(', ')"
-              required
-            >
-              <template #icon>
-                <Calendar class="h-5 w-5 text-gray-400" />
-              </template>
-            </Input>
-          </div>
-
-          <div class="mb-4">
             <Select
               id="status"
               name="status"
@@ -502,152 +506,130 @@ watch(
               <template #icon> Rp </template>
             </Input>
           </div>
+        </div>
+      </div>
 
-          <!-- Skill Level (Full Width) -->
-          <div class="md:col-span-2 mb-4">
-            <label class="block text-brand-dark text-base font-semibold mb-1"
-              >Skill Level *</label
+      <!-- Work Experience Section (Optional) -->
+      <div class="bg-white border border-[#DCDEDD] rounded-[20px] p-6">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6">
+          <div class="flex items-center gap-3">
+            <div
+              class="w-12 h-12 bg-indigo-50 rounded-[12px] flex items-center justify-center shrink-0"
             >
-            <div class="grid grid-cols-2 gap-4">
-              <!-- Beginner Option -->
-              <label
-                class="group card flex items-center justify-between w-full min-h-[60px] rounded-[16px] border border-[#DCDEDD] p-4 has-[:checked]:ring-2 has-[:checked]:ring-[#0C51D9] has-[:checked]:ring-offset-2 transition-all duration-300 cursor-pointer"
-              >
-                <div class="flex items-center gap-3">
-                  <div
-                    class="w-10 h-10 bg-green-50 rounded-[12px] flex items-center justify-center"
-                  >
-                    <PlayCircle class="w-5 h-5 text-green-600" />
-                  </div>
-                  <div class="flex flex-col">
-                    <p class="text-brand-dark text-base font-semibold">
-                      Beginner
-                    </p>
-                  </div>
-                </div>
-                <div
-                  class="relative flex items-center justify-center w-fit h-8 shrink-0 rounded-xl border border-[#DCDEDD] py-2 px-3 gap-2"
-                >
-                  <input
-                    type="radio"
-                    name="skill_level"
-                    value="beginner"
-                    class="hidden"
-                    v-model="form.skill_level"
-                  />
-                  <div
-                    class="flex size-[18px] rounded-full shadow-sm border border-[#DCDEDD] group-has-[:checked]:border-[5px] group-has-[:checked]:border-[#0C51D9] transition-all duration-300"
-                  ></div>
-                  <p
-                    class="text-xs font-semibold after:content-['Select'] group-has-[:checked]:after:content-['Selected']"
-                  ></p>
-                </div>
-              </label>
+              <Briefcase class="w-6 h-6 text-indigo-600" />
+            </div>
+            <div>
+              <h3 class="text-brand-dark text-xl font-bold">Work Experience</h3>
+              <p class="text-brand-light text-sm font-normal">
+                Previous employment history (optional)
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            @click="addWorkExperienceRow"
+            class="inline-flex items-center gap-2 px-4 py-2.5 rounded-[10px] border border-[#0C51D9] text-[#0C51D9] bg-blue-50/50 hover:bg-blue-50 text-sm font-semibold transition-colors cursor-pointer"
+          >
+            <Plus class="w-4 h-4" />
+            <span>Add Work Experience</span>
+          </button>
+        </div>
 
-              <!-- Intermediate Option -->
-              <label
-                class="group card flex items-center justify-between w-full min-h-[60px] rounded-[16px] border border-[#DCDEDD] p-4 has-[:checked]:ring-2 has-[:checked]:ring-[#0C51D9] has-[:checked]:ring-offset-2 transition-all duration-300 cursor-pointer"
-              >
-                <div class="flex items-center gap-3">
-                  <div
-                    class="w-10 h-10 bg-yellow-50 rounded-[12px] flex items-center justify-center"
-                  >
-                    <Zap class="w-5 h-5 text-yellow-600" />
-                  </div>
-                  <div class="flex flex-col">
-                    <p class="text-brand-dark text-base font-semibold">
-                      Intermediate
-                    </p>
-                  </div>
-                </div>
-                <div
-                  class="relative flex items-center justify-center w-fit h-8 shrink-0 rounded-xl border border-[#DCDEDD] py-2 px-3 gap-2"
-                >
-                  <input
-                    type="radio"
-                    name="skill_level"
-                    value="intermediate"
-                    class="hidden"
-                    v-model="form.skill_level"
-                  />
-                  <div
-                    class="flex size-[18px] rounded-full shadow-sm border border-[#DCDEDD] group-has-[:checked]:border-[5px] group-has-[:checked]:border-[#0C51D9] transition-all duration-300"
-                  ></div>
-                  <p
-                    class="text-xs font-semibold after:content-['Select'] group-has-[:checked]:after:content-['Selected']"
-                  ></p>
-                </div>
-              </label>
+        <div
+          v-if="!form.work_experiences || form.work_experiences.length === 0"
+          class="text-center py-6 bg-gray-50/70 rounded-[12px] border border-dashed border-gray-200 text-sm text-gray-500"
+        >
+          No prior work experience added. Click <strong>Add Work Experience</strong> to add an entry.
+        </div>
 
-              <!-- Advanced Option -->
-              <label
-                class="group card flex items-center justify-between w-full min-h-[60px] rounded-[16px] border border-[#DCDEDD] p-4 has-[:checked]:ring-2 has-[:checked]:ring-[#0C51D9] has-[:checked]:ring-offset-2 transition-all duration-300 cursor-pointer"
-              >
-                <div class="flex items-center gap-3">
-                  <div
-                    class="w-10 h-10 bg-purple-50 rounded-[12px] flex items-center justify-center"
-                  >
-                    <Award class="w-5 h-5 text-purple-600" />
-                  </div>
-                  <div class="flex flex-col">
-                    <p class="text-brand-dark text-base font-semibold">
-                      Advanced
-                    </p>
-                  </div>
-                </div>
-                <div
-                  class="relative flex items-center justify-center w-fit h-8 shrink-0 rounded-xl border border-[#DCDEDD] py-2 px-3 gap-2"
-                >
-                  <input
-                    type="radio"
-                    name="skill_level"
-                    value="advanced"
-                    class="hidden"
-                    v-model="form.skill_level"
-                  />
-                  <div
-                    class="flex size-[18px] rounded-full shadow-sm border border-[#DCDEDD] group-has-[:checked]:border-[5px] group-has-[:checked]:border-[#0C51D9] transition-all duration-300"
-                  ></div>
-                  <p
-                    class="text-xs font-semibold after:content-['Select'] group-has-[:checked]:after:content-['Selected']"
-                  ></p>
-                </div>
-              </label>
+        <div v-else class="space-y-4">
+          <div
+            v-for="(exp, idx) in form.work_experiences"
+            :key="idx"
+            class="border border-[#DCDEDD] rounded-[16px] p-5 bg-gray-50/40 space-y-4"
+          >
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-brand-dark text-xs font-semibold mb-1.5">
+                  Company Name *
+                </label>
+                <input
+                  v-model="exp.company_name"
+                  type="text"
+                  placeholder="e.g. PT Maju Bersama"
+                  class="w-full px-3.5 py-2.5 border border-[#DCDEDD] rounded-[10px] bg-white text-sm focus:border-[#0C51D9] focus:outline-none"
+                />
+              </div>
+              <div>
+                <label class="block text-brand-dark text-xs font-semibold mb-1.5">
+                  Position *
+                </label>
+                <input
+                  v-model="exp.position"
+                  type="text"
+                  placeholder="e.g. Store Supervisor"
+                  class="w-full px-3.5 py-2.5 border border-[#DCDEDD] rounded-[10px] bg-white text-sm focus:border-[#0C51D9] focus:outline-none"
+                />
+              </div>
+            </div>
 
-              <!-- Expert Option -->
-              <label
-                class="group card flex items-center justify-between w-full min-h-[60px] rounded-[16px] border border-[#DCDEDD] p-4 has-[:checked]:ring-2 has-[:checked]:ring-[#0C51D9] has-[:checked]:ring-offset-2 transition-all duration-300 cursor-pointer"
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-brand-dark text-xs font-semibold mb-1.5">
+                  Start Month &amp; Year *
+                </label>
+                <input
+                  v-model="exp.start_month_year"
+                  type="month"
+                  class="w-full px-3.5 py-2.5 border border-[#DCDEDD] rounded-[10px] bg-white text-sm focus:border-[#0C51D9] focus:outline-none"
+                />
+              </div>
+              <div>
+                <label class="block text-brand-dark text-xs font-semibold mb-1.5">
+                  End Month &amp; Year <span class="text-gray-400 font-normal">(Leave blank if current)</span>
+                </label>
+                <input
+                  v-model="exp.end_month_year"
+                  type="month"
+                  class="w-full px-3.5 py-2.5 border border-[#DCDEDD] rounded-[10px] bg-white text-sm focus:border-[#0C51D9] focus:outline-none"
+                />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-brand-dark text-xs font-semibold mb-1.5">
+                  Job Description
+                </label>
+                <textarea
+                  v-model="exp.job_description"
+                  rows="2"
+                  placeholder="Key responsibilities..."
+                  class="w-full px-3.5 py-2 border border-[#DCDEDD] rounded-[10px] bg-white text-sm focus:border-[#0C51D9] focus:outline-none"
+                ></textarea>
+              </div>
+              <div>
+                <label class="block text-brand-dark text-xs font-semibold mb-1.5">
+                  Reason for Leaving
+                </label>
+                <textarea
+                  v-model="exp.reason_for_leaving"
+                  rows="2"
+                  placeholder="Optional..."
+                  class="w-full px-3.5 py-2 border border-[#DCDEDD] rounded-[10px] bg-white text-sm focus:border-[#0C51D9] focus:outline-none"
+                ></textarea>
+              </div>
+            </div>
+
+            <div class="flex justify-end pt-1">
+              <button
+                type="button"
+                @click="removeWorkExperienceRow(idx)"
+                class="px-3 py-1.5 rounded-lg border border-red-200 bg-red-50/60 text-xs font-semibold text-red-600 hover:bg-red-100 inline-flex items-center gap-1.5 transition-colors cursor-pointer"
               >
-                <div class="flex items-center gap-3">
-                  <div
-                    class="w-10 h-10 bg-red-50 rounded-[12px] flex items-center justify-center"
-                  >
-                    <Crown class="w-5 h-5 text-red-600" />
-                  </div>
-                  <div class="flex flex-col">
-                    <p class="text-brand-dark text-base font-semibold">
-                      Expert
-                    </p>
-                  </div>
-                </div>
-                <div
-                  class="relative flex items-center justify-center w-fit h-8 shrink-0 rounded-xl border border-[#DCDEDD] py-2 px-3 gap-2"
-                >
-                  <input
-                    type="radio"
-                    name="skill_level"
-                    value="expert"
-                    class="hidden"
-                    v-model="form.skill_level"
-                  />
-                  <div
-                    class="flex size-[18px] rounded-full shadow-sm border border-[#DCDEDD] group-has-[:checked]:border-[5px] group-has-[:checked]:border-[#0C51D9] transition-all duration-300"
-                  ></div>
-                  <p
-                    class="text-xs font-semibold after:content-['Select'] group-has-[:checked]:after:content-['Selected']"
-                  ></p>
-                </div>
-              </label>
+                <Trash2 class="w-3.5 h-3.5" />
+                <span>Remove</span>
+              </button>
             </div>
           </div>
         </div>

@@ -347,12 +347,11 @@ onMounted(() => {
               </div>
               <div class="flex items-center gap-2 text-sm text-gray-500">
                 <Clock class="w-4 h-4" />
-                <span
-                  >{{
-                    member.employee?.jobInformation?.years_experience || 0
-                  }}
-                  years experience</span
-                >
+                <span>{{
+                  member.employee?.job_information?.tenure_at_hip ||
+                  member.employee?.jobInformation?.tenure_at_hip ||
+                  "-"
+                }}</span>
               </div>
             </div>
           </div>

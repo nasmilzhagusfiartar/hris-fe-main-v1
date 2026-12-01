@@ -83,6 +83,36 @@ export const formatDate = (dateString) => {
   });
 };
 
+export const formatTenureAtHip = (startDate, endDate = null) => {
+  if (!startDate) return "-";
+  const start = new Date(startDate);
+  if (Number.isNaN(start.getTime())) return "-";
+  const end = endDate ? new Date(endDate) : new Date();
+  if (Number.isNaN(end.getTime()) || end < start) return "0 months";
+
+  let years = end.getFullYear() - start.getFullYear();
+  let months = end.getMonth() - start.getMonth();
+  let days = end.getDate() - start.getDate();
+
+  if (days < 0) {
+    months -= 1;
+    const prevMonthLastDay = new Date(end.getFullYear(), end.getMonth(), 0).getDate();
+    days += prevMonthLastDay;
+  }
+  if (months < 0) {
+    years -= 1;
+    months += 12;
+  }
+
+  const parts = [];
+  if (years > 0) parts.push(`${years} ${years === 1 ? "year" : "years"}`);
+  if (months > 0) parts.push(`${months} ${months === 1 ? "month" : "months"}`);
+  if (parts.length === 0) {
+    return days > 0 ? `${days} ${days === 1 ? "day" : "days"}` : "< 1 month";
+  }
+  return parts.join(" ");
+};
+
 export const calculateDuration = (startDate, endDate) => {
   if (!startDate || !endDate) return "N/A";
 

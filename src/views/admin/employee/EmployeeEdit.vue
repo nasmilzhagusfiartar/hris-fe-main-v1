@@ -75,6 +75,7 @@ const step2Data = ref({
   end_date: "",
   monthly_salary: "",
   skill_level: "",
+  work_experiences: [] as any[],
   bank_name: "",
   account_number: "",
   account_holder_name: "",
@@ -164,6 +165,17 @@ const loadEmployeeData = async () => {
       step2Data.value.monthly_salary =
         employee.job_information?.monthly_salary || "";
       step2Data.value.skill_level = employee.job_information?.skill_level || "";
+      step2Data.value.work_experiences = Array.isArray(employee.work_experiences)
+        ? employee.work_experiences.map((exp: any) => ({
+            id: exp.id,
+            company_name: exp.company_name || "",
+            position: exp.position || "",
+            start_month_year: exp.start_month_year || "",
+            end_month_year: exp.end_month_year || "",
+            job_description: exp.job_description || "",
+            reason_for_leaving: exp.reason_for_leaving || "",
+          }))
+        : [];
       step2Data.value.bank_name = employee.bank_information?.bank_name || "";
       step2Data.value.account_number =
         employee.bank_information?.account_number || "";
@@ -250,7 +262,9 @@ const handleSubmit = async (skipInactiveConfirm = false) => {
     if (step2Data.value.store_id) {
       formData.append("store_id", step2Data.value.store_id);
     }
-    formData.append("years_experience", step2Data.value.years_experience);
+    if (step2Data.value.years_experience !== "" && step2Data.value.years_experience !== null && step2Data.value.years_experience !== undefined) {
+      formData.append("years_experience", String(step2Data.value.years_experience));
+    }
     formData.append("status", step2Data.value.status);
     formData.append("employment_type", step2Data.value.employment_type);
     if (
@@ -268,7 +282,31 @@ const handleSubmit = async (skipInactiveConfirm = false) => {
       "monthly_salary",
       normalizeRupiah(step2Data.value.monthly_salary)
     );
-    formData.append("skill_level", step2Data.value.skill_level);
+    if (step2Data.value.skill_level) {
+      formData.append("skill_level", step2Data.value.skill_level);
+    }
+
+    // Work Experiences (optional)
+    const validExperiences = (step2Data.value.work_experiences || []).filter(
+      (exp: any) => exp.company_name?.trim() || exp.position?.trim()
+    );
+    validExperiences.forEach((exp: any, idx: number) => {
+      if (exp.id) {
+        formData.append(`work_experiences[${idx}][id]`, String(exp.id));
+      }
+      formData.append(`work_experiences[${idx}][company_name]`, exp.company_name || "");
+      formData.append(`work_experiences[${idx}][position]`, exp.position || "");
+      formData.append(`work_experiences[${idx}][start_month_year]`, exp.start_month_year || "");
+      if (exp.end_month_year) {
+        formData.append(`work_experiences[${idx}][end_month_year]`, exp.end_month_year);
+      }
+      if (exp.job_description) {
+        formData.append(`work_experiences[${idx}][job_description]`, exp.job_description);
+      }
+      if (exp.reason_for_leaving) {
+        formData.append(`work_experiences[${idx}][reason_for_leaving]`, exp.reason_for_leaving);
+      }
+    });
     formData.append("bank_name", step2Data.value.bank_name);
     formData.append("account_number", step2Data.value.account_number);
     formData.append("account_holder_name", step2Data.value.account_holder_name);
