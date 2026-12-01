@@ -17,10 +17,12 @@ import {
 } from "lucide-vue-next";
 import { useAttendanceStore } from "@/stores/attendance";
 import { useAuthStore } from "@/stores/auth";
+import { useToastStore } from "@/stores/toast";
 import { storeToRefs } from "pinia";
 
 const authStore = useAuthStore();
 const attendanceStore = useAttendanceStore();
+const toast = useToastStore();
 const { loading, todayAttendance } = storeToRefs(attendanceStore);
 const { checkIn, checkOut, fetchTodayAttendance } = attendanceStore;
 
@@ -246,7 +248,7 @@ const startCamera = async () => {
     video.srcObject = stream;
   } catch (error) {
     console.error("Error accessing camera:", error);
-    alert("Unable to access camera. Please check permissions and try again.");
+    toast.error("Unable to access camera. Please check permissions and try again.");
   }
 };
 

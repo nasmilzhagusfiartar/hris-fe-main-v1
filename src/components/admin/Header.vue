@@ -21,6 +21,7 @@ import { can } from "@/helpers/permissionHelper";
 import { useClickOutside } from "@/composables/useClickOutside";
 import { getTimeAgo } from "@/utils/dateUtils";
 import { formatRoleLabel } from "@/plugins/i18n";
+import ConfirmationModal from "@/components/common/ConfirmationModal.vue";
 
 const { t, te } = useI18n();
 
@@ -114,12 +115,17 @@ const handleMarkAllRead = async () => {
   await notificationStore.markAllAsRead();
 };
 
-const handleLogout = async () => {
+const showLogoutModal = ref(false);
+
+const handleLogout = () => {
   closeAllDropdowns();
-  if (confirm(t("header.confirmLogout"))) {
-    notificationStore.reset();
-    await logout();
-  }
+  showLogoutModal.value = true;
+};
+
+const confirmLogout = async () => {
+  showLogoutModal.value = false;
+  notificationStore.reset();
+  await logout();
 };
 
 // Close dropdown when clicking outside
@@ -400,4 +406,15 @@ onUnmounted(() => {
       </div>
     </div>
   </header>
+
+  <ConfirmationModal
+    :show="showLogoutModal"
+    :title="t('header.logout')"
+    :message="t('header.confirmLogout')"
+    :confirmText="t('header.logout')"
+    cancelText="Cancel"
+    type="warning"
+    @confirm="confirmLogout"
+    @cancel="showLogoutModal = false"
+  />
 </template>

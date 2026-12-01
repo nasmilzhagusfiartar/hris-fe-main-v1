@@ -160,12 +160,6 @@ const handlePerPageChange = (perPage) => {
         </p>
       </div>
       <div class="flex flex-col sm:flex-row sm:items-center gap-2 w-full sm:w-auto">
-        <button
-          class="border border-[#DCDEDD] rounded-[8px] hover:border-[#0C51D9] hover:border-2 hover:bg-gray-50 transition-all duration-300 px-4 py-3 flex items-center gap-2 w-full sm:w-auto"
-        >
-          <Upload class="w-4 h-4 text-gray-600" />
-          <span class="text-brand-dark text-sm font-semibold">Import CSV</span>
-        </button>
         <RouterLink
           :to="{ name: 'admin.team.create' }"
           class="btn-primary rounded-[8px] border border-[#2151A0] hover:brightness-110 focus:ring-2 focus:ring-[#0C51D9] transition-all duration-300 blue-gradient blue-btn-shadow px-4 py-3 flex items-center gap-2 w-full sm:w-auto"

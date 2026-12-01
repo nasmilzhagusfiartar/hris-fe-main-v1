@@ -21,6 +21,7 @@ import { formatDate } from "@/utils/dateUtils";
 import { useEmployeeStore } from "@/stores/employee";
 import { useTaskStore } from "@/stores/task";
 import { storeToRefs } from "pinia";
+import ConfirmationModal from "@/components/common/ConfirmationModal.vue";
 
 const props = defineProps({
   task: {
@@ -52,15 +53,21 @@ const searchAssignee = ref("");
 const selectedAssignee = ref(null);
 const editedDueDate = ref("");
 
+const showDeleteConfirmModal = ref(false);
+
 const closeModal = () => {
+  showDeleteConfirmModal.value = false;
   emit("close");
 };
 
 const handleDelete = () => {
-  if (confirm("Are you sure you want to delete this task?")) {
-    emit("deleted", props.task.id);
-    closeModal();
-  }
+  showDeleteConfirmModal.value = true;
+};
+
+const confirmDeleteTask = () => {
+  showDeleteConfirmModal.value = false;
+  emit("deleted", props.task.id);
+  closeModal();
 };
 
 const toggleAssigneeDropdown = () => {
@@ -304,21 +311,6 @@ watch(
                     </div>
                   </div>
                 </div>
-
-                <!-- Attachments -->
-                <div>
-                  <div class="flex items-center gap-2 mb-3">
-                    <Paperclip class="w-4 h-4 text-gray-500" />
-                    <h3 class="text-sm font-semibold text-gray-700">
-                      Attachments
-                    </h3>
-                  </div>
-                  <button
-                    class="px-4 py-2 bg-gray-100 hover:bg-gray-200 rounded-lg text-sm font-medium text-gray-700 transition-colors"
-                  >
-                    Add an attachment
-                  </button>
-                </div>
               </div>
 
               <!-- Sidebar (Right Side) -->
@@ -526,16 +518,7 @@ watch(
                   </h3>
                   <div class="space-y-2">
                     <button
-                      class="w-full px-4 py-2 bg-[#0C51D9] hover:bg-[#0a42b3] text-white rounded-lg text-sm font-medium transition-colors"
-                    >
-                      Edit Task
-                    </button>
-                    <button
-                      class="w-full px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg text-sm font-medium transition-colors"
-                    >
-                      Move to...
-                    </button>
-                    <button
+                      type="button"
                       @click="handleDelete"
                       class="w-full px-4 py-2 bg-red-50 hover:bg-red-100 text-red-600 rounded-lg text-sm font-medium transition-colors"
                     >
@@ -550,6 +533,17 @@ watch(
       </div>
     </div>
   </Transition>
+
+  <ConfirmationModal
+    :show="showDeleteConfirmModal"
+    title="Delete Task"
+    message="Are you sure you want to delete this task?"
+    confirmText="Delete Task"
+    cancelText="Cancel"
+    type="danger"
+    @confirm="confirmDeleteTask"
+    @cancel="showDeleteConfirmModal = false"
+  />
 </template>
 
 <style scoped>

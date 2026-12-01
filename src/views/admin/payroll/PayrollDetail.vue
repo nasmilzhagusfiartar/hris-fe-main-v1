@@ -3,6 +3,7 @@ import { ref, onMounted, computed, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRoute, useRouter } from "vue-router";
 import { usePayrollStore } from "@/stores/payroll";
+import { useToastStore } from "@/stores/toast";
 import {
   ArrowLeft,
   Users,
@@ -11,7 +12,6 @@ import {
   CalendarCheck,
   Search,
   Download,
-  Send,
   CheckCircle,
   X,
   ChevronDown,
@@ -27,6 +27,7 @@ const { t, locale } = useI18n();
 const route = useRoute();
 const router = useRouter();
 const payrollStore = usePayrollStore();
+const toast = useToastStore();
 
 const expandedRowId = ref(null);
 const dateLocale = computed(() => (locale.value === "id" ? "id-ID" : "en-US"));
@@ -228,12 +229,8 @@ const exportExcel = async () => {
     await payrollStore.exportExcel(route.params.id);
   } catch (error) {
     console.error("Error exporting Excel:", error);
-    alert("Failed to export Excel file. Please try again.");
+    toast.error("Failed to export Excel file. Please try again.");
   }
-};
-
-const sendNotifications = () => {
-  alert("Notifications sent successfully!");
 };
 
 const openMarkAsPaidModal = () => {
@@ -258,10 +255,10 @@ const handleMarkAsPaid = async () => {
     await fetchPayrollDetails(pagination.value.current_page);
 
     closeMarkAsPaidModal();
-    alert("Payroll marked as paid successfully!");
+    toast.success("Payroll marked as paid successfully!");
   } catch (error) {
     console.error("Error marking payroll as paid:", error);
-    alert("Failed to mark payroll as paid. Please try again.");
+    toast.error("Failed to mark payroll as paid. Please try again.");
   } finally {
     markingAsPaid.value = false;
   }
@@ -567,12 +564,6 @@ const handleMarkAsPaid = async () => {
             class="border border-green-600 bg-green-50 rounded-[12px] hover:bg-green-100 hover:border-green-700 transition-all duration-300 px-4 py-2 flex items-center gap-2">
             <CheckCircle class="w-4 h-4 text-green-600" />
             <span class="text-green-700 text-sm font-semibold">Mark as Paid</span>
-          </button>
-
-          <button v-else @click="sendNotifications"
-            class="btn-primary rounded-[12px] border border-[#2151A0] hover:brightness-110 focus:ring-2 focus:ring-[#0C51D9] transition-all duration-300 blue-gradient blue-btn-shadow px-4 py-2 flex items-center gap-2">
-            <Send class="w-4 h-4 text-white" />
-            <span class="text-brand-white text-sm font-semibold">Send Notifications</span>
           </button>
         </div>
       </div>

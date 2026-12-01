@@ -2,6 +2,7 @@
 import { ref, inject, onMounted } from "vue";
 import { useRouter, useRoute } from "vue-router";
 import { useEmployeeStore } from "@/stores/employee";
+import { useToastStore } from "@/stores/toast";
 import { storeToRefs } from "pinia";
 import { ArrowRight, ArrowLeft, Save } from "lucide-vue-next";
 
@@ -10,14 +11,17 @@ import Step2JobInfo from "@/components/admin/employee/create/steps/Step2JobInfo.
 import Step3EmergencyContact from "@/components/admin/employee/create/steps/Step3EmergencyContact.vue";
 import Step4Preview from "@/components/admin/employee/create/steps/Step4Preview.vue";
 import ErrorModal from "@/components/admin/employee/create/ErrorModal.vue";
+import ConfirmationModal from "@/components/common/ConfirmationModal.vue";
 
 const router = useRouter();
 const route = useRoute();
 const employeeStore = useEmployeeStore();
+const toast = useToastStore();
 const { loading, error } = storeToRefs(employeeStore);
 
 // Modal state
 const showErrorModal = ref(false);
+const showInactiveConfirmModal = ref(false);
 
 // Inject step management from layout
 const currentStep = inject<any>("currentStep");
@@ -193,20 +197,18 @@ const loadEmployeeData = async () => {
 };
 
 // Form submission
-const handleSubmit = async () => {
+const handleSubmit = async (skipInactiveConfirm = false) => {
   const isInactiveStatus = ["resigned", "inactive", "terminated"].includes(
     String(step2Data.value.status || "").toLowerCase()
   );
 
   if (isInactiveStatus) {
     if (!step2Data.value.end_date) {
-      alert("Effective end date is required when setting employee status to Resigned / Inactive.");
+      toast.warning("Effective end date is required when setting employee status to Resigned / Inactive.");
       return;
     }
-    const confirmed = confirm(
-      "Changing this employee's status to Resigned / Inactive will immediately deactivate their user account and block them from logging in. Continue?"
-    );
-    if (!confirmed) {
+    if (!skipInactiveConfirm) {
+      showInactiveConfirmModal.value = true;
       return;
     }
   }
@@ -453,4 +455,17 @@ onMounted(() => {
 
   <!-- Error Modal -->
   <ErrorModal :show="showErrorModal" @close="closeErrorModal" />
+
+  <!-- Confirm Inactive Status Modal -->
+  <ConfirmationModal
+    :show="showInactiveConfirmModal"
+    title="Deactivate Employee Account"
+    message="Changing this employee's status to Resigned / Inactive will immediately deactivate their user account and block them from logging in. Continue?"
+    confirmText="Continue & Update"
+    cancelText="Cancel"
+    type="warning"
+    :loading="loading"
+    @confirm="showInactiveConfirmModal = false; handleSubmit(true)"
+    @cancel="showInactiveConfirmModal = false"
+  />
 </template>

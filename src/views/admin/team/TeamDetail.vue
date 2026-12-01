@@ -172,21 +172,11 @@ const closeAddMemberModal = () => {
   searchMember.value = "";
 };
 
-const handleAddMember = async (employee) => {
-  const empStoreId = employee?.job_information?.store_id;
-  const teamStoreId = team.value?.store_id;
+const showTransferMemberModal = ref(false);
+const pendingTransferEmployee = ref(null);
+const transferConfirmMessage = ref("");
 
-  if (empStoreId && teamStoreId && Number(empStoreId) !== Number(teamStoreId)) {
-    const empName = employee?.user?.name || "This employee";
-    const targetLocation = team.value?.store?.name || "this location";
-    const confirmed = confirm(
-      `${empName} is currently assigned to another location. Adding them to this team will end their membership at the previous location and move them to ${targetLocation}. Continue?`
-    );
-    if (!confirmed) {
-      return;
-    }
-  }
-
+const executeAddMember = async (employee) => {
   try {
     addingMember.value = true;
     await addMember(id, employee.id);
@@ -196,6 +186,31 @@ const handleAddMember = async (employee) => {
     console.error("Failed to add member:", err);
   } finally {
     addingMember.value = false;
+  }
+};
+
+const handleAddMember = async (employee) => {
+  const empStoreId = employee?.job_information?.store_id;
+  const teamStoreId = team.value?.store_id;
+
+  if (empStoreId && teamStoreId && Number(empStoreId) !== Number(teamStoreId)) {
+    const empName = employee?.user?.name || "This employee";
+    const targetLocation = team.value?.store?.name || "this location";
+    pendingTransferEmployee.value = employee;
+    transferConfirmMessage.value = `${empName} is currently assigned to another location. Adding them to this team will end their membership at the previous location and move them to ${targetLocation}. Continue?`;
+    showTransferMemberModal.value = true;
+    return;
+  }
+
+  await executeAddMember(employee);
+};
+
+const confirmTransferMember = async () => {
+  const emp = pendingTransferEmployee.value;
+  showTransferMemberModal.value = false;
+  pendingTransferEmployee.value = null;
+  if (emp) {
+    await executeAddMember(emp);
   }
 };
 
@@ -940,4 +955,16 @@ watch(
       </div>
     </div>
   </div>
+
+  <ConfirmationModal
+    :show="showTransferMemberModal"
+    title="Transfer Employee Location"
+    :message="transferConfirmMessage"
+    confirmText="Continue & Move"
+    cancelText="Cancel"
+    type="warning"
+    :loading="addingMember"
+    @confirm="confirmTransferMember"
+    @cancel="showTransferMemberModal = false; pendingTransferEmployee = null"
+  />
 </template>

@@ -11,10 +11,11 @@ import ConfirmationModal from "@/components/common/ConfirmationModal.vue";
 import { getImageUrl, handleImageError } from "@/helpers/imageHelper";
 import { useRoute, useRouter } from "vue-router";
 import { useEmployeeStore } from "@/stores/employee";
+import { useToastStore } from "@/stores/toast";
 import { storeToRefs } from "pinia";
 import {
   Edit,
-  Share2,
+  Link2,
   CheckCircle,
   CalendarCheck,
   Folder,
@@ -26,7 +27,6 @@ import {
   MapPin,
   Briefcase,
   FileText,
-  Download,
   Trash2,
   Building,
   User,
@@ -38,6 +38,7 @@ import {
 const route = useRoute();
 const router = useRouter();
 const employeeStore = useEmployeeStore();
+const toast = useToastStore();
 const { loading, performanceStatistics, success } = storeToRefs(employeeStore);
 
 const employee = ref<any>(null);
@@ -87,19 +88,12 @@ const editEmployee = () => {
   });
 };
 
-const shareProfile = () => {
-  const url = window.location.href;
-  navigator.clipboard.writeText(url);
-  alert("Profile link copied to clipboard!");
-};
-
-const backupEmployee = () => {
-  if (
-    confirm(
-      `Create backup for ${employee.value?.user?.name}? This will download all employee data.`
-    )
-  ) {
-    alert("Backup feature will be implemented soon.");
+const copyProfileLink = async () => {
+  try {
+    await navigator.clipboard.writeText(window.location.href);
+    toast.success("Profile link copied to clipboard.");
+  } catch {
+    toast.error("Failed to copy link to clipboard.");
   }
 };
 
@@ -210,11 +204,12 @@ onMounted(() => {
             >
           </button>
           <button
-            @click="shareProfile"
+            type="button"
+            @click="copyProfileLink"
             class="bg-white border border-[#DCDEDD] text-brand-dark py-3 px-6 rounded-[8px] font-medium hover:bg-gray-50 transition-colors flex items-center gap-2"
           >
-            <Share2 class="w-4 h-4" />
-            Share Profile
+            <Link2 class="w-4 h-4" />
+            Copy Link
           </button>
         </div>
       </div>
@@ -765,13 +760,7 @@ onMounted(() => {
         </div>
         <div class="flex gap-3">
           <button
-            @click="backupEmployee"
-            class="bg-white border border-[#DCDEDD] text-brand-dark py-3 px-6 rounded-[8px] font-medium hover:bg-gray-50 transition-colors flex items-center gap-2"
-          >
-            <Download class="w-4 h-4" />
-            Backup Data
-          </button>
-          <button
+            type="button"
             @click="showDeleteModal = true"
             class="bg-red-600 border border-red-700 text-white py-3 px-6 rounded-[8px] font-semibold hover:bg-red-700 transition-colors flex items-center gap-2"
           >

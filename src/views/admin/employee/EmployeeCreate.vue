@@ -12,6 +12,7 @@ import Step2JobInfo from "@/components/admin/employee/create/steps/Step2JobInfo.
 import Step3EmergencyContact from "@/components/admin/employee/create/steps/Step3EmergencyContact.vue";
 import Step4Preview from "@/components/admin/employee/create/steps/Step4Preview.vue";
 import ErrorModal from "@/components/admin/employee/create/ErrorModal.vue";
+import ConfirmationModal from "@/components/common/ConfirmationModal.vue";
 
 const router = useRouter();
 const route = useRoute();
@@ -457,21 +458,22 @@ const restoreDraft = () => {
   }
 };
 
+const showResetFormModal = ref(false);
+
 const handleResetForm = () => {
-  if (
-    confirm(
-      "Are you sure you want to clear all fields and delete the saved draft?"
-    )
-  ) {
-    localStorage.removeItem(DRAFT_STORAGE_KEY);
-    step1Data.value = initialStep1();
-    step2Data.value = initialStep2();
-    step3Data.value = initialStep3();
-    clientErrors.value = {};
-    if (employeeStore.error) employeeStore.error = null;
-    handleGoToStep(1);
-    toast.success("Form draft has been reset.", "Form Reset");
-  }
+  showResetFormModal.value = true;
+};
+
+const confirmResetForm = () => {
+  showResetFormModal.value = false;
+  localStorage.removeItem(DRAFT_STORAGE_KEY);
+  step1Data.value = initialStep1();
+  step2Data.value = initialStep2();
+  step3Data.value = initialStep3();
+  clientErrors.value = {};
+  if (employeeStore.error) employeeStore.error = null;
+  handleGoToStep(1);
+  toast.success("Form draft has been reset.", "Form Reset");
 };
 
 // Watchers for draft saving
@@ -763,5 +765,16 @@ const closeErrorModal = () => {
     :errors="combinedErrors"
     @close="closeErrorModal"
     @goToStep="handleGoToStep"
+  />
+
+  <ConfirmationModal
+    :show="showResetFormModal"
+    title="Reset Form"
+    message="Are you sure you want to clear all fields and delete the saved draft?"
+    confirmText="Reset Form"
+    cancelText="Cancel"
+    type="warning"
+    @confirm="confirmResetForm"
+    @cancel="showResetFormModal = false"
   />
 </template>

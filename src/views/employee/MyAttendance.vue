@@ -16,7 +16,10 @@ import {
 import { useAttendanceStore } from "@/stores/attendance";
 import { useLeaveRequestStore } from "@/stores/leaveRequest";
 import { useOptionStore } from "@/stores/option";
+import { useToastStore } from "@/stores/toast";
 import { storeToRefs } from "pinia";
+
+const toast = useToastStore();
 
 // Utils
 import {
@@ -104,12 +107,12 @@ const submitLeaveRequest = async () => {
   today.setHours(0, 0, 0, 0);
 
   if (startDate <= today) {
-    alert("Start date must be at least tomorrow.");
+    toast.warning("Start date must be at least tomorrow.");
     return;
   }
 
   if (endDate < startDate) {
-    alert("End date must be after start date.");
+    toast.warning("End date must be after start date.");
     return;
   }
 
@@ -133,7 +136,7 @@ const submitLeaveRequest = async () => {
     await fetchMyLeaveRequests();
   } catch (error) {
     console.error("Failed to submit leave request:", error);
-    alert("Failed to submit leave request. Please try again.");
+    toast.error("Failed to submit leave request. Please try again.");
   }
 };
 
@@ -211,15 +214,6 @@ onMounted(async () => {
 
       <!-- Overlapped Action Buttons -->
       <div class="absolute bottom-4 right-6 flex items-center gap-[10px] z-20">
-        <button
-          class="border border-[#DCDEDD] bg-white rounded-[8px] hover:border-[#0C51D9] hover:border-2 hover:bg-gray-50 transition-all duration-300 px-4 py-3 flex items-center gap-2 shadow-lg"
-        >
-          <Download class="w-4 h-4 text-gray-600" />
-          <span class="text-brand-dark text-sm font-semibold"
-            >Export Report</span
-          >
-        </button>
-
         <button
           @click="openLeaveRequestModal"
           class="btn-primary rounded-[8px] border border-[#2151A0] hover:brightness-110 focus:ring-2 focus:ring-[#0C51D9] transition-all duration-300 blue-gradient blue-btn-shadow px-4 py-3 flex items-center gap-2 shadow-lg"

@@ -19,6 +19,9 @@ import {
 } from "lucide-vue-next";
 import { ref, computed } from "vue";
 import { can } from "@/helpers/permissionHelper";
+import { useToastStore } from "@/stores/toast";
+
+const toast = useToastStore();
 
 interface Props {
   modelValue: any;
@@ -48,7 +51,7 @@ const handlePhotoSelect = (e: Event) => {
 
   if (file) {
     if (file.size > 2 * 1024 * 1024) {
-      alert("Profile photo size must not exceed 2MB (2048 KB).");
+      toast.error("Profile photo size must not exceed 2MB (2048 KB).");
       if (profilePhotoInput.value) {
         profilePhotoInput.value.value = "";
       }

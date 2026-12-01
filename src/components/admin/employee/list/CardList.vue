@@ -5,6 +5,7 @@ import { can, isSuperAdmin } from "@/helpers/permissionHelper";
 import { getImageUrl, handleImageError } from "@/helpers/imageHelper";
 import { axiosInstance } from "@/plugins/axios";
 import { useToastStore } from "@/stores/toast";
+import ConfirmationModal from "@/components/common/ConfirmationModal.vue";
 import _ from "lodash";
 import {
   Building,
@@ -62,16 +63,17 @@ const goToDetail = () => {
   });
 };
 
-const handleResetMfa = async () => {
+const showResetMfaModal = ref(false);
+
+const handleResetMfa = () => {
   const userId = props.data?.user?.id;
   if (!userId || resettingMfa.value) return;
-  if (
-    !confirm(
-      t("employee.confirmResetMfa", { name: props.data?.user?.name || "this user" })
-    )
-  ) {
-    return;
-  }
+  showResetMfaModal.value = true;
+};
+
+const confirmResetMfa = async () => {
+  const userId = props.data?.user?.id;
+  if (!userId || resettingMfa.value) return;
 
   resettingMfa.value = true;
   try {
@@ -80,6 +82,7 @@ const handleResetMfa = async () => {
     if (props.data?.user) {
       props.data.user.mfa_enabled = false;
     }
+    showResetMfaModal.value = false;
     toast.success(t("employee.mfaResetSuccess", { name: props.data?.user?.name }));
   } catch (err) {
     toast.error(err?.response?.data?.message || t("employee.mfaResetFailed"));
@@ -221,5 +224,17 @@ const handleResetMfa = async () => {
         <span class="text-brand-dark text-sm font-semibold">{{ t("common.view") }}</span>
       </button>
     </div>
+
+    <ConfirmationModal
+      :show="showResetMfaModal"
+      :title="t('employee.resetMfa')"
+      :message="t('employee.confirmResetMfa', { name: data?.user?.name || 'this user' })"
+      :confirmText="t('employee.resetMfa')"
+      cancelText="Cancel"
+      type="danger"
+      :loading="resettingMfa"
+      @confirm="confirmResetMfa"
+      @cancel="showResetMfaModal = false"
+    />
   </div>
 </template>
