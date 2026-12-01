@@ -9,6 +9,9 @@ import {
 } from "@/utils/formatUtils.js";
 import ConfirmationModal from "@/components/common/ConfirmationModal.vue";
 import { getImageUrl, handleImageError } from "@/helpers/imageHelper";
+import { can, canOneOf, hasRole } from "@/helpers/permissionHelper";
+import { axiosInstance } from "@/plugins/axios";
+import { useDismissibleModal } from "@/composables/useDismissibleModal";
 import { useRoute, useRouter } from "vue-router";
 import { useEmployeeStore } from "@/stores/employee";
 import { useToastStore } from "@/stores/toast";
@@ -16,6 +19,10 @@ import { storeToRefs } from "pinia";
 import {
   Edit,
   Link2,
+  Download,
+  X,
+  ShieldAlert,
+  Loader2,
   CheckCircle,
   CalendarCheck,
   Folder,
@@ -43,6 +50,98 @@ const { loading, performanceStatistics, success } = storeToRefs(employeeStore);
 
 const employee = ref<any>(null);
 const showDeleteModal = ref(false);
+const showExportModal = ref(false);
+const exportingPdf = ref(false);
+const exportOptions = ref({
+  includeSalary: false,
+  showFullSensitive: false,
+  confirmSensitive: false,
+});
+
+const canExportPdf = computed(() => can("employee-export"));
+const canIncludeSalary = computed(() =>
+  canOneOf(["payroll-list", "payroll-menu", "payroll-process"])
+);
+const canShowFullSensitive = computed(
+  () => hasRole("super-admin") || hasRole("hr")
+);
+
+useDismissibleModal(
+  () => showExportModal.value,
+  () => {
+    if (!exportingPdf.value) {
+      showExportModal.value = false;
+    }
+  }
+);
+
+const openExportModal = () => {
+  exportOptions.value = {
+    includeSalary: false,
+    showFullSensitive: false,
+    confirmSensitive: false,
+  };
+  showExportModal.value = true;
+};
+
+const extractFilenameFromHeader = (disposition: string | undefined, fallback: string) => {
+  if (!disposition) return fallback;
+  const match = disposition.match(/filename="?([^";]+)"?/i);
+  return match?.[1] || fallback;
+};
+
+const handleExportPdf = async () => {
+  if (exportingPdf.value) return;
+  if (exportOptions.value.showFullSensitive && !exportOptions.value.confirmSensitive) {
+    toast.warning("Please confirm before exporting unmasked sensitive data.");
+    return;
+  }
+
+  exportingPdf.value = true;
+  try {
+    const response = await axiosInstance.get(`/employees/${route.params.id}/export-pdf`, {
+      params: {
+        include_salary: canIncludeSalary.value && exportOptions.value.includeSalary ? 1 : 0,
+        show_full_sensitive: canShowFullSensitive.value && exportOptions.value.showFullSensitive ? 1 : 0,
+      },
+      responseType: "blob",
+    });
+
+    const fallbackName = `employee-${employee.value?.code || route.params.id}.pdf`;
+    const filename = extractFilenameFromHeader(
+      response.headers?.["content-disposition"],
+      fallbackName
+    );
+    const blob = new Blob([response.data], { type: "application/pdf" });
+    const url = window.URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.setAttribute("download", filename);
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.URL.revokeObjectURL(url);
+
+    showExportModal.value = false;
+    toast.success("Employee profile PDF downloaded successfully.");
+  } catch (err: any) {
+    let message = "Failed to export employee profile PDF.";
+    if (err?.response?.data instanceof Blob) {
+      try {
+        const text = await err.response.data.text();
+        const parsed = JSON.parse(text);
+        if (parsed?.message) message = parsed.message;
+      } catch {
+        // fallback message
+      }
+    } else if (err?.response?.data?.message) {
+      message = err.response.data.message;
+    }
+    toast.error(message);
+  } finally {
+    exportingPdf.value = false;
+  }
+};
 
 // Load employee data
 const loadEmployee = async () => {
@@ -192,7 +291,7 @@ onMounted(() => {
             </div>
           </div>
         </div>
-        <div class="flex gap-3">
+        <div class="flex flex-wrap gap-3">
           <button
             v-if="!isTargetSuperAdmin"
             @click="editEmployee"
@@ -202,6 +301,17 @@ onMounted(() => {
             <span class="text-brand-white text-sm font-semibold"
               >Edit Profile</span
             >
+          </button>
+          <button
+            v-if="canExportPdf"
+            type="button"
+            @click="openExportModal"
+            :disabled="exportingPdf"
+            class="bg-white border border-[#DCDEDD] text-brand-dark py-3 px-6 rounded-[8px] font-medium hover:bg-gray-50 transition-colors flex items-center gap-2 disabled:opacity-50"
+          >
+            <Loader2 v-if="exportingPdf" class="w-4 h-4 animate-spin" />
+            <Download v-else class="w-4 h-4" />
+            Export PDF
           </button>
           <button
             type="button"
@@ -781,5 +891,115 @@ onMounted(() => {
       @confirm="handleDeleteEmployee"
       @cancel="showDeleteModal = false"
     />
+
+    <!-- Export PDF Options Modal -->
+    <div
+      v-if="showExportModal"
+      class="fixed inset-0 backdrop-blur-sm bg-black/30 z-50 flex items-center justify-center p-4"
+      @click.self="!exportingPdf && (showExportModal = false)"
+    >
+      <div class="bg-white rounded-[20px] border border-[#DCDEDD] w-full max-w-lg overflow-hidden shadow-xl">
+        <div class="p-6 border-b border-[#DCDEDD] flex items-center justify-between">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 bg-blue-50 rounded-[12px] flex items-center justify-center">
+              <Download class="w-5 h-5 text-blue-600" />
+            </div>
+            <div>
+              <h3 class="text-brand-dark text-lg font-bold">Export Employee Profile (PDF)</h3>
+              <p class="text-brand-light text-xs">Document will include CONFIDENTIAL watermark and audit log</p>
+            </div>
+          </div>
+          <button
+            type="button"
+            :disabled="exportingPdf"
+            @click="showExportModal = false"
+            class="w-9 h-9 rounded-full border border-[#DCDEDD] flex items-center justify-center hover:bg-gray-50 disabled:opacity-50"
+          >
+            <X class="w-4 h-4 text-gray-600" />
+          </button>
+        </div>
+
+        <div class="p-6 space-y-4">
+          <div class="bg-gray-50 border border-gray-200 rounded-[12px] p-4 text-sm text-gray-600">
+            By default, <strong>NIK</strong> and <strong>Bank Account Number</strong> are masked and <strong>Salary</strong> is omitted.
+          </div>
+
+          <label
+            v-if="canIncludeSalary"
+            class="flex items-start gap-3 p-3.5 border border-[#DCDEDD] rounded-[12px] cursor-pointer hover:bg-gray-50"
+          >
+            <input
+              v-model="exportOptions.includeSalary"
+              type="checkbox"
+              class="mt-1 w-4 h-4 text-blue-600 rounded border-gray-300"
+            />
+            <div>
+              <p class="text-sm font-semibold text-brand-dark">Include salary information</p>
+              <p class="text-xs text-brand-light">Include monthly salary in the exported PDF document.</p>
+            </div>
+          </label>
+
+          <div v-if="canShowFullSensitive" class="space-y-3">
+            <label
+              class="flex items-start gap-3 p-3.5 border border-[#DCDEDD] rounded-[12px] cursor-pointer hover:bg-gray-50"
+            >
+              <input
+                v-model="exportOptions.showFullSensitive"
+                type="checkbox"
+                @change="!exportOptions.showFullSensitive && (exportOptions.confirmSensitive = false)"
+                class="mt-1 w-4 h-4 text-red-600 rounded border-gray-300"
+              />
+              <div>
+                <p class="text-sm font-semibold text-brand-dark">Show full sensitive data</p>
+                <p class="text-xs text-brand-light">Display full unmasked NIK and bank account number (Super Admin / HR only).</p>
+              </div>
+            </label>
+
+            <div
+              v-if="exportOptions.showFullSensitive"
+              class="bg-red-50 border border-red-200 rounded-[12px] p-4 space-y-3"
+            >
+              <div class="flex items-start gap-2.5 text-red-800">
+                <ShieldAlert class="w-5 h-5 text-red-600 flex-shrink-0 mt-0.5" />
+                <p class="text-xs leading-relaxed">
+                  <strong>Security Warning:</strong> Exporting unmasked NIK and bank account numbers is strictly logged in the Audit Log under your account. Handle and store this PDF securely.
+                </p>
+              </div>
+              <label class="flex items-center gap-2.5 cursor-pointer">
+                <input
+                  v-model="exportOptions.confirmSensitive"
+                  type="checkbox"
+                  class="w-4 h-4 text-red-600 rounded border-red-300"
+                />
+                <span class="text-xs font-semibold text-red-900">
+                  I confirm I am authorized to export full sensitive data.
+                </span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <div class="p-6 border-t border-[#DCDEDD] flex justify-end gap-3">
+          <button
+            type="button"
+            :disabled="exportingPdf"
+            @click="showExportModal = false"
+            class="border border-[#DCDEDD] rounded-[8px] px-5 py-2.5 text-sm font-semibold text-brand-dark hover:bg-gray-50 disabled:opacity-50"
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            :disabled="exportingPdf || (exportOptions.showFullSensitive && !exportOptions.confirmSensitive)"
+            @click="handleExportPdf"
+            class="btn-primary rounded-[8px] border border-[#2151A0] blue-gradient blue-btn-shadow px-5 py-2.5 text-sm font-semibold text-white flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            <Loader2 v-if="exportingPdf" class="w-4 h-4 animate-spin" />
+            <Download v-else class="w-4 h-4" />
+            <span>{{ exportingPdf ? "Generating PDF..." : "Download PDF" }}</span>
+          </button>
+        </div>
+      </div>
+    </div>
   </div>
 </template>

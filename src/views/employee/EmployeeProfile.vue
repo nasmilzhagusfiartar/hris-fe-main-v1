@@ -2,6 +2,8 @@
 import { ref, onMounted, computed } from "vue";
 import { useEmployeeStore } from "@/stores/employee";
 import { useTaskStore } from "@/stores/task";
+import { useToastStore } from "@/stores/toast";
+import { axiosInstance } from "@/plugins/axios";
 import { storeToRefs } from "pinia";
 import { getStatusColor, getLevelColor } from "@/utils/styleHelpers.js";
 import { formatDateLong as formatDate } from "@/utils/dateUtils.js";
@@ -11,7 +13,8 @@ import {
 } from "@/utils/formatUtils.js";
 import { getImageUrl, handleImageError } from "@/helpers/imageHelper";
 import {
-  Edit,
+  Download,
+  Loader2,
   CheckCircle,
   CalendarCheck,
   Folder,
@@ -32,10 +35,53 @@ import {
 
 const employeeStore = useEmployeeStore();
 const taskStore = useTaskStore();
+const toast = useToastStore();
 const { loading, performanceStatistics } = storeToRefs(employeeStore);
 
 const profile = ref<any>(null);
 const profileError = ref<string | null>(null);
+const exportingMyPdf = ref(false);
+
+const downloadMyProfilePdf = async () => {
+  if (exportingMyPdf.value || !profile.value?.id) return;
+  exportingMyPdf.value = true;
+  try {
+    const response = await axiosInstance.get("/my-profile/export-pdf", {
+      responseType: "blob",
+    });
+    const disposition = response.headers?.["content-disposition"];
+    const match = disposition?.match(/filename="?([^";]+)"?/i);
+    const filename = match?.[1] || `employee-${profile.value?.code || "profile"}.pdf`;
+
+    const blob = new Blob([response.data], { type: "application/pdf" });
+    const url = window.URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.setAttribute("download", filename);
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.URL.revokeObjectURL(url);
+
+    toast.success("Your profile PDF has been downloaded.");
+  } catch (err: any) {
+    let message = "Failed to download profile PDF.";
+    if (err?.response?.data instanceof Blob) {
+      try {
+        const text = await err.response.data.text();
+        const parsed = JSON.parse(text);
+        if (parsed?.message) message = parsed.message;
+      } catch {
+        // fallback message
+      }
+    } else if (err?.response?.data?.message) {
+      message = err.response.data.message;
+    }
+    toast.error(message);
+  } finally {
+    exportingMyPdf.value = false;
+  }
+};
 
 const loadProfile = async () => {
   profileError.value = null;
@@ -150,6 +196,20 @@ onMounted(() => {
               >
             </div>
           </div>
+        </div>
+        <div v-if="profile?.id" class="flex items-center">
+          <button
+            type="button"
+            @click="downloadMyProfilePdf"
+            :disabled="exportingMyPdf"
+            class="btn-primary rounded-[8px] border border-[#2151A0] hover:brightness-110 focus:ring-2 focus:ring-[#0C51D9] transition-all duration-300 blue-gradient blue-btn-shadow px-5 py-3 flex items-center gap-2 disabled:opacity-50"
+          >
+            <Loader2 v-if="exportingMyPdf" class="w-4 h-4 text-white animate-spin" />
+            <Download v-else class="w-4 h-4 text-white" />
+            <span class="text-brand-white text-sm font-semibold">
+              {{ exportingMyPdf ? "Generating PDF..." : "Download My Profile (PDF)" }}
+            </span>
+          </button>
         </div>
       </div>
     </div>
