@@ -171,27 +171,27 @@ onUnmounted(() => {
   <header
     class="page-header bg-white border-b border-[#DCDEDD] px-3 sm:px-5 py-3 sm:py-4"
   >
-    <div class="flex items-center justify-between">
-      <div class="flex items-center gap-3 sm:gap-4">
+    <div class="flex items-center justify-between gap-2 sm:gap-4">
+      <div class="flex items-center gap-2.5 sm:gap-4 min-w-0 flex-1">
         <button
           type="button"
-          class="lg:hidden w-10 h-10 rounded-full border border-[#DCDEDD] flex items-center justify-center hover:border-[#0C51D9] hover:border-2 transition-all duration-200"
+          class="lg:hidden w-10 h-10 shrink-0 rounded-full border border-[#DCDEDD] flex items-center justify-center hover:border-[#0C51D9] hover:border-2 transition-all duration-200"
           @click="emit('toggle-sidebar')"
           aria-label="Toggle sidebar"
         >
           <MenuIcon class="w-5 h-5 text-gray-600" />
         </button>
-        <div>
-          <h2 class="text-brand-dark text-xl sm:text-2xl font-extrabold">
+        <div class="min-w-0 flex-1">
+          <h2 class="text-brand-dark text-base sm:text-2xl font-extrabold truncate">
             {{ pageTitle }}
           </h2>
-          <p class="hidden sm:block text-brand-light text-sm font-normal mt-1">
+          <p class="hidden sm:block text-brand-light text-sm font-normal mt-1 truncate">
             {{ pageSubtitle }}
           </p>
         </div>
       </div>
 
-      <div class="flex items-center gap-3 sm:gap-4">
+      <div class="flex items-center gap-2 sm:gap-4 shrink-0">
         <!-- Action Buttons: Notifications & Settings (Chat Removed) -->
         <div class="flex items-center gap-2.5 sm:gap-3">
           <!-- Notification Bell & Dropdown -->
@@ -220,7 +220,7 @@ onUnmounted(() => {
             <!-- Notifications Dropdown Panel -->
             <div
               v-if="activeDropdown === 'notifications'"
-              class="absolute right-0 top-full mt-2 w-80 sm:w-96 bg-white border border-[#DCDEDD] rounded-[16px] shadow-xl z-[9999] overflow-hidden"
+              class="fixed sm:absolute left-3 right-3 sm:left-auto sm:right-0 top-[68px] sm:top-full sm:mt-2 sm:w-96 bg-white border border-[#DCDEDD] rounded-[16px] shadow-xl z-[9999] overflow-hidden"
               role="menu"
             >
               <div

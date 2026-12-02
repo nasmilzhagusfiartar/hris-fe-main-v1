@@ -216,10 +216,10 @@ onMounted(async () => {
 
     <!-- Task Management Columns -->
     <div
-      class="flex gap-4 overflow-x-auto pb-4 scrollbar-thin scrollbar-thumb-gray-400 scrollbar-track-gray-100"
+      class="flex gap-4 overflow-x-auto pb-4 snap-x snap-mandatory scrollbar-thin scrollbar-thumb-gray-400 scrollbar-track-gray-100"
     >
       <!-- To Do Column -->
-      <div class="bg-gray-50 rounded-[16px] p-4 flex-shrink-0 w-72">
+      <div class="bg-gray-50 rounded-[16px] p-4 flex-shrink-0 w-[82vw] sm:w-72 snap-start">
         <div class="flex items-center justify-between mb-4">
           <div class="flex items-center gap-2">
             <div class="w-3 h-3 bg-gray-400 rounded-full"></div>
@@ -248,7 +248,7 @@ onMounted(async () => {
       </div>
 
       <!-- In Progress Column -->
-      <div class="bg-blue-50 rounded-[16px] p-4 flex-shrink-0 w-72">
+      <div class="bg-blue-50 rounded-[16px] p-4 flex-shrink-0 w-[82vw] sm:w-72 snap-start">
         <div class="flex items-center justify-between mb-4">
           <div class="flex items-center gap-2">
             <div class="w-3 h-3 bg-blue-500 rounded-full"></div>
@@ -277,7 +277,7 @@ onMounted(async () => {
       </div>
 
       <!-- Review Column -->
-      <div class="bg-yellow-50 rounded-[16px] p-4 flex-shrink-0 w-72">
+      <div class="bg-yellow-50 rounded-[16px] p-4 flex-shrink-0 w-[82vw] sm:w-72 snap-start">
         <div class="flex items-center justify-between mb-4">
           <div class="flex items-center gap-2">
             <div class="w-3 h-3 bg-yellow-500 rounded-full"></div>
@@ -306,7 +306,7 @@ onMounted(async () => {
       </div>
 
       <!-- Done Column -->
-      <div class="bg-green-50 rounded-[16px] p-4 flex-shrink-0 w-72">
+      <div class="bg-green-50 rounded-[16px] p-4 flex-shrink-0 w-[82vw] sm:w-72 snap-start">
         <div class="flex items-center justify-between mb-4">
           <div class="flex items-center gap-2">
             <div class="w-3 h-3 bg-green-500 rounded-full"></div>

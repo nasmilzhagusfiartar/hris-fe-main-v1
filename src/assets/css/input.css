@@ -3,9 +3,12 @@
 @tailwind utilities;
 
 
-html {
+html,
+body {
     font-family: "Plus Jakarta Sans", sans-serif;
     color: #0C1C3C;
+    overflow-x: hidden;
+    max-width: 100%;
 }
 
 .blue-gradient {

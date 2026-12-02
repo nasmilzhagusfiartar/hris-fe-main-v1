@@ -251,25 +251,25 @@ onMounted(() => {
 
   <div v-else-if="employee">
     <!-- Employee Header -->
-    <div class="bg-white border border-[#DCDEDD] rounded-[20px] mb-6 p-6">
-      <div class="flex items-center gap-6">
-        <div class="relative">
+    <div class="bg-white border border-[#DCDEDD] rounded-[20px] mb-6 p-4 sm:p-6">
+      <div class="flex flex-col lg:flex-row lg:items-center gap-5 lg:gap-6">
+        <div class="relative self-start shrink-0">
           <img
             :src="getImageUrl(employee.user?.profile_photo, employee.user?.name || 'Employee')"
             :alt="employee.user?.name || 'Employee'"
             @error="handleImageError($event, employee.user?.name || 'Employee')"
-            class="w-32 h-32 rounded-full object-cover"
+            class="w-24 h-24 sm:w-32 sm:h-32 rounded-full object-cover"
           />
           <span
             :class="statusBadgeClass"
-            class="absolute bottom-0 left-1/2 transform -translate-x-1/2 translate-y-1/2 px-3 py-1 rounded-full text-sm font-semibold whitespace-nowrap"
+            class="absolute bottom-0 left-1/2 transform -translate-x-1/2 translate-y-1/2 px-3 py-1 rounded-full text-xs sm:text-sm font-semibold whitespace-nowrap"
           >
             {{ capitalize(statusText) }}
           </span>
         </div>
-        <div class="flex-1">
-          <div class="flex items-center gap-4 mb-2 flex-wrap">
-            <h1 class="text-brand-dark text-3xl font-extrabold">
+        <div class="flex-1 min-w-0">
+          <div class="flex items-center gap-3 mb-2 flex-wrap">
+            <h1 class="text-brand-dark text-2xl sm:text-3xl font-extrabold break-words">
               {{ employee.user?.name }}
             </h1>
             <span
@@ -289,7 +289,7 @@ onMounted(() => {
           <p class="text-brand-light text-lg mb-3">
             {{ employee.job_information?.job_title }}
           </p>
-          <div class="flex items-center gap-6 text-base text-gray-600">
+          <div class="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm sm:text-base text-gray-600">
             <div class="flex items-center gap-2">
               <Building class="w-4 h-4" />
               <span>{{
@@ -1115,7 +1115,7 @@ onMounted(() => {
       class="fixed inset-0 backdrop-blur-sm bg-black/30 z-50 flex items-center justify-center p-4"
       @click.self="!exportingPdf && (showExportModal = false)"
     >
-      <div class="bg-white rounded-[20px] border border-[#DCDEDD] w-full max-w-lg overflow-hidden shadow-xl">
+      <div class="bg-white rounded-[20px] border border-[#DCDEDD] w-full max-w-lg max-h-[90vh] overflow-y-auto shadow-xl">
         <div class="p-6 border-b border-[#DCDEDD] flex items-center justify-between">
           <div class="flex items-center gap-3">
             <div class="w-10 h-10 bg-blue-50 rounded-[12px] flex items-center justify-center">

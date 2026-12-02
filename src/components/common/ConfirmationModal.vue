@@ -70,7 +70,7 @@ onUnmounted(() => window.removeEventListener("keydown", handleKeydown));
     @click.self="handleCancel"
   >
     <div
-      class="bg-white rounded-[20px] border border-[#DCDEDD] w-full max-w-md overflow-hidden"
+      class="bg-white rounded-[20px] border border-[#DCDEDD] w-full max-w-md max-h-[90vh] overflow-y-auto"
     >
       <!-- Header -->
       <div class="p-6 border-b border-[#DCDEDD]">

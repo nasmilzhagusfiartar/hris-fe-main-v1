@@ -488,7 +488,7 @@ onMounted(loadLocation);
       class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4"
       @click.self="showAssignHeadModal = false"
     >
-      <div class="bg-white rounded-2xl border border-[#DCDEDD] shadow-2xl w-full max-w-md overflow-hidden">
+      <div class="bg-white rounded-2xl border border-[#DCDEDD] shadow-2xl w-full max-w-md max-h-[90vh] overflow-y-auto">
         <div class="px-6 py-4 border-b border-gray-200 flex items-center justify-between">
           <h3 class="text-base font-bold text-brand-dark">Assign Store Head (Kepala Toko)</h3>
           <button

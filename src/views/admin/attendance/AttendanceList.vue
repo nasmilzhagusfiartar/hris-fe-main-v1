@@ -607,7 +607,7 @@ onMounted(async () => {
       class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50"
       @click.self="closeApproveModal"
     >
-      <div class="bg-white rounded-[20px] p-8 max-w-md w-full mx-4">
+      <div class="bg-white rounded-[20px] p-5 sm:p-8 max-w-md w-full mx-4 max-h-[90vh] overflow-y-auto">
         <div class="flex items-center gap-4 mb-6">
           <div
             class="w-12 h-12 bg-green-100 rounded-full flex items-center justify-center"
@@ -675,7 +675,7 @@ onMounted(async () => {
       class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50"
       @click.self="closeRejectModal"
     >
-      <div class="bg-white rounded-[20px] p-8 max-w-md w-full mx-4">
+      <div class="bg-white rounded-[20px] p-5 sm:p-8 max-w-md w-full mx-4 max-h-[90vh] overflow-y-auto">
         <div class="flex items-center gap-4 mb-6">
           <div
             class="w-12 h-12 bg-red-100 rounded-full flex items-center justify-center"

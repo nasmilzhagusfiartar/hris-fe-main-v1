@@ -711,7 +711,7 @@ const closeErrorModal = () => {
     />
 
     <!-- Form Navigation -->
-    <div class="bg-white border border-[#DCDEDD] rounded-[20px] p-6">
+    <div class="sticky bottom-0 z-20 lg:static bg-white border border-[#DCDEDD] rounded-[16px] sm:rounded-[20px] p-4 sm:p-6 shadow-[0_-4px_12px_rgba(0,0,0,0.06)] lg:shadow-none">
       <div
         class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4"
       >

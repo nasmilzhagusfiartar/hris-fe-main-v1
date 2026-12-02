@@ -433,7 +433,7 @@ const exportPdf = async () => {
     </div>
 
     <!-- Tab Navigation -->
-    <div class="bg-white border border-[#DCDEDD] rounded-[16px] p-6 mb-6">
+    <div class="bg-white border border-[#DCDEDD] rounded-[16px] p-3 sm:p-6 mb-6">
       <div class="flex items-center gap-2 flex-wrap">
         <button
           v-for="tab in tabs"
@@ -441,8 +441,8 @@ const exportPdf = async () => {
           @click="activeTab = tab.key"
           :class="
             activeTab === tab.key
-              ? 'px-6 py-3 rounded-[12px] bg-gradient-to-r from-primary-500 to-primary-600 text-white font-semibold text-base transition-all duration-300'
-              : 'px-6 py-3 rounded-[12px] border border-[#DCDEDD] bg-white text-brand-dark font-medium text-base hover:border-[#0C51D9] hover:border-2 transition-all duration-300'
+              ? 'px-3.5 sm:px-6 py-2.5 sm:py-3 rounded-[12px] bg-gradient-to-r from-primary-500 to-primary-600 text-white font-semibold text-sm sm:text-base transition-all duration-300'
+              : 'px-3.5 sm:px-6 py-2.5 sm:py-3 rounded-[12px] border border-[#DCDEDD] bg-white text-brand-dark font-medium text-sm sm:text-base hover:border-[#0C51D9] hover:border-2 transition-all duration-300'
           "
         >
           <component :is="tab.icon" class="w-5 h-5 inline mr-2" />
