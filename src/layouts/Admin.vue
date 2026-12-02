@@ -56,7 +56,7 @@ onUnmounted(() => {
   </div>
 
   <div
-    class="fixed inset-0 bg-black/40 backdrop-blur-[1px] z-40 lg:hidden"
+    class="fixed inset-0 bg-black/40 backdrop-blur-[1px] z-[39] lg:hidden"
     v-if="isSidebarOpen"
     @click="closeSidebar"
   ></div>

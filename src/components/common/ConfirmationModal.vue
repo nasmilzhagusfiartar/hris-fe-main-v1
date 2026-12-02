@@ -66,7 +66,7 @@ onUnmounted(() => window.removeEventListener("keydown", handleKeydown));
 <template>
   <div
     v-if="show"
-    class="fixed inset-0 backdrop-blur-sm bg-black/30 z-50 flex items-center justify-center p-4"
+    class="fixed inset-0 backdrop-blur-sm bg-black/30 z-[60] flex items-center justify-center p-4"
     @click.self="handleCancel"
   >
     <div

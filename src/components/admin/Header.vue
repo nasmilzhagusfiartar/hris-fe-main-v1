@@ -128,18 +128,7 @@ const confirmLogout = async () => {
   await logout();
 };
 
-// Close dropdown when clicking outside
-useClickOutside(notificationDropdownRef, () => {
-  if (activeDropdown.value === "notifications") {
-    activeDropdown.value = null;
-  }
-});
-
-useClickOutside(accountDropdownRef, () => {
-  if (activeDropdown.value === "account") {
-    activeDropdown.value = null;
-  }
-});
+// Outside clicks are handled by the Teleported backdrop (z-[49])
 
 // Close dropdown on Escape key
 const handleKeydown = (event) => {
@@ -169,7 +158,7 @@ onUnmounted(() => {
 
 <template>
   <header
-    class="page-header bg-white border-b border-[#DCDEDD] px-3 sm:px-5 py-3 sm:py-4"
+    class="page-header sticky top-0 z-30 bg-white border-b border-[#DCDEDD] px-3 sm:px-5 py-3 sm:py-4 shrink-0"
   >
     <div class="flex items-center justify-between gap-2 sm:gap-4">
       <div class="flex items-center gap-2.5 sm:gap-4 min-w-0 flex-1">
@@ -194,8 +183,8 @@ onUnmounted(() => {
       <div class="flex items-center gap-2 sm:gap-4 shrink-0">
         <!-- Action Buttons: Notifications & Settings (Chat Removed) -->
         <div class="flex items-center gap-2.5 sm:gap-3">
-          <!-- Notification Bell & Dropdown -->
-          <div ref="notificationDropdownRef" class="relative z-[20]">
+          <!-- Notification Bell -->
+          <div ref="notificationDropdownRef" class="relative">
             <button
               type="button"
               @click="toggleNotificationsDropdown"
@@ -216,91 +205,6 @@ onUnmounted(() => {
                 {{ unreadCount > 99 ? "99+" : unreadCount }}
               </span>
             </button>
-
-            <!-- Notifications Dropdown Panel -->
-            <div
-              v-if="activeDropdown === 'notifications'"
-              class="fixed sm:absolute left-3 right-3 sm:left-auto sm:right-0 top-[68px] sm:top-full sm:mt-2 sm:w-96 bg-white border border-[#DCDEDD] rounded-[16px] shadow-xl z-[9999] overflow-hidden"
-              role="menu"
-            >
-              <div
-                class="px-4 py-3 border-b border-[#DCDEDD] flex items-center justify-between bg-gray-50/70"
-              >
-                <div class="flex items-center gap-2">
-                  <h3 class="text-sm font-bold text-gray-900">{{ t("header.notifications") }}</h3>
-                  <span
-                    v-if="unreadCount > 0"
-                    class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-blue-100 text-[#0C51D9]"
-                  >
-                    {{ t("header.newCount", { count: unreadCount }) }}
-                  </span>
-                </div>
-                <button
-                  v-if="unreadCount > 0"
-                  type="button"
-                  @click="handleMarkAllRead"
-                  class="inline-flex items-center gap-1 text-xs font-semibold text-[#0C51D9] hover:text-blue-800 transition-colors cursor-pointer"
-                >
-                  <CheckCheckIcon class="w-3.5 h-3.5" />
-                  <span>{{ t("header.markAllRead") }}</span>
-                </button>
-              </div>
-
-              <div class="max-h-80 overflow-y-auto divide-y divide-gray-100">
-                <div
-                  v-if="loadingNotifications"
-                  class="py-8 px-4 text-center text-xs text-gray-500"
-                >
-                  {{ t("header.loadingNotifications") }}
-                </div>
-
-                <div
-                  v-else-if="notifications.length === 0"
-                  class="py-10 px-4 text-center"
-                >
-                  <InboxIcon class="w-9 h-9 text-gray-300 mx-auto mb-2" />
-                  <p class="text-sm font-semibold text-gray-700">
-                    {{ t("header.noNotifications") }}
-                  </p>
-                  <p class="text-xs text-gray-400 mt-0.5">
-                    {{ t("header.noNotificationsSub") }}
-                  </p>
-                </div>
-
-                <button
-                  v-else
-                  v-for="item in notifications"
-                  :key="item.id"
-                  type="button"
-                  @click="handleNotificationClick(item)"
-                  class="w-full text-left px-4 py-3 hover:bg-blue-50/40 transition-colors flex items-start gap-3 cursor-pointer"
-                  :class="{ 'bg-blue-50/20': !item.is_read }"
-                >
-                  <span
-                    class="mt-1.5 w-2 h-2 rounded-full shrink-0"
-                    :class="item.is_read ? 'bg-gray-300' : 'bg-[#0C51D9]'"
-                  ></span>
-                  <div class="min-w-0 flex-1">
-                    <div class="flex items-center justify-between gap-2">
-                      <p
-                        class="text-xs font-bold truncate"
-                        :class="
-                          item.is_read ? 'text-gray-700' : 'text-gray-900'
-                        "
-                      >
-                        {{ item.title }}
-                      </p>
-                      <span class="text-[11px] text-gray-400 shrink-0">
-                        {{ item.time_ago || getTimeAgo(item.created_at) }}
-                      </span>
-                    </div>
-                    <p class="text-xs text-gray-600 mt-0.5 line-clamp-2">
-                      {{ item.message }}
-                    </p>
-                  </div>
-                </button>
-              </div>
-            </div>
           </div>
 
           <!-- Settings Button -->
@@ -323,11 +227,11 @@ onUnmounted(() => {
         <!-- Divider -->
         <div class="hidden sm:block w-px h-8 bg-[#DCDEDD] mx-2"></div>
 
-        <!-- User Account Profile Dropdown -->
-        <div ref="accountDropdownRef" class="relative z-[20]">
+        <!-- User Account Profile Trigger -->
+        <div ref="accountDropdownRef" class="relative">
           <button
             type="button"
-            class="flex items-center gap-2 sm:gap-3 cursor-pointer focus:outline-none"
+            class="flex items-center gap-2 sm:gap-3 min-h-[40px] cursor-pointer focus:outline-none"
             @click="toggleAccountDropdown"
             :aria-expanded="activeDropdown === 'account'"
             aria-haspopup="true"
@@ -336,7 +240,7 @@ onUnmounted(() => {
             <img
               :src="getImageUrl(user?.profile_photo, user?.name)"
               :alt="user?.name || 'User Avatar'"
-              class="w-10 h-10 sm:w-12 sm:h-12 rounded-full object-cover"
+              class="w-10 h-10 sm:w-11 sm:h-11 rounded-full object-cover shrink-0"
               @error="(e) => handleImageError(e, user?.name)"
             />
             <div class="hidden md:block text-left">
@@ -354,58 +258,159 @@ onUnmounted(() => {
               :class="{ 'rotate-180': activeDropdown === 'account' }"
             />
           </button>
-
-          <!-- Account Dropdown Menu -->
-          <div
-            v-if="activeDropdown === 'account'"
-            class="absolute right-0 top-full mt-2 w-56 bg-white border border-[#DCDEDD] rounded-[14px] shadow-xl py-2 z-[9999]"
-            role="menu"
-          >
-            <div class="px-4 py-3 border-b border-[#DCDEDD]">
-              <p class="text-sm font-semibold text-gray-900 truncate">
-                {{ user?.name }}
-              </p>
-              <p class="text-xs text-gray-600 truncate">{{ user?.email }}</p>
-              <p class="text-xs text-gray-500 mt-0.5 font-medium">
-                {{ formattedUserRoles }}
-              </p>
-            </div>
-
-            <div class="py-1">
-              <RouterLink
-                :to="{ name: 'employee.profile.edit' }"
-                class="flex items-center gap-3 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 transition-colors cursor-pointer"
-                @click="closeAllDropdowns"
-              >
-                <UserIcon class="w-4 h-4" />
-                {{ t("header.userProfile") }}
-              </RouterLink>
-              <RouterLink
-                v-if="canAccessSettings"
-                :to="{ name: 'admin.settings' }"
-                class="flex items-center gap-3 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 transition-colors cursor-pointer"
-                @click="closeAllDropdowns"
-              >
-                <SettingsIcon class="w-4 h-4" />
-                {{ t("header.systemSettings") }}
-              </RouterLink>
-            </div>
-
-            <div class="border-t border-[#DCDEDD] py-1">
-              <button
-                type="button"
-                @click="handleLogout"
-                class="w-full flex items-center gap-3 px-4 py-2 text-sm text-red-600 hover:bg-red-50 transition-colors cursor-pointer text-left"
-              >
-                <LogOutIcon class="w-4 h-4" />
-                {{ t("header.logout") }}
-              </button>
-            </div>
-          </div>
         </div>
       </div>
     </div>
   </header>
+
+  <!-- Teleported Dropdowns (z-50 above topbar z-30 and sidebar z-40, below modals z-60) -->
+  <Teleport to="body">
+    <div
+      v-if="activeDropdown !== null"
+      class="fixed inset-0 z-[49] bg-black/30 sm:bg-transparent"
+      @click="closeAllDropdowns"
+      aria-hidden="true"
+    ></div>
+
+    <!-- Notifications Dropdown Panel -->
+    <div
+      v-if="activeDropdown === 'notifications'"
+      class="fixed left-3 right-3 sm:left-auto sm:right-5 top-[68px] sm:top-[76px] sm:w-96 bg-white border border-[#DCDEDD] rounded-[16px] shadow-2xl z-50 overflow-hidden"
+      role="menu"
+    >
+      <div
+        class="px-4 py-3 border-b border-[#DCDEDD] flex items-center justify-between bg-gray-50/80"
+      >
+        <div class="flex items-center gap-2">
+          <h3 class="text-sm font-bold text-gray-900">{{ t("header.notifications") }}</h3>
+          <span
+            v-if="unreadCount > 0"
+            class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-blue-100 text-[#0C51D9]"
+          >
+            {{ t("header.newCount", { count: unreadCount }) }}
+          </span>
+        </div>
+        <button
+          v-if="unreadCount > 0"
+          type="button"
+          @click="handleMarkAllRead"
+          class="inline-flex items-center gap-1 min-h-[36px] px-2 text-xs font-semibold text-[#0C51D9] hover:text-blue-800 transition-colors cursor-pointer"
+        >
+          <CheckCheckIcon class="w-3.5 h-3.5" />
+          <span>{{ t("header.markAllRead") }}</span>
+        </button>
+      </div>
+
+      <div class="max-h-[65vh] sm:max-h-80 overflow-y-auto divide-y divide-gray-100">
+        <div
+          v-if="loadingNotifications"
+          class="py-8 px-4 text-center text-xs text-gray-500"
+        >
+          {{ t("header.loadingNotifications") }}
+        </div>
+
+        <div
+          v-else-if="notifications.length === 0"
+          class="py-10 px-4 text-center"
+        >
+          <InboxIcon class="w-9 h-9 text-gray-300 mx-auto mb-2" />
+          <p class="text-sm font-semibold text-gray-700">
+            {{ t("header.noNotifications") }}
+          </p>
+          <p class="text-xs text-gray-400 mt-0.5">
+            {{ t("header.noNotificationsSub") }}
+          </p>
+        </div>
+
+        <button
+          v-else
+          v-for="item in notifications"
+          :key="item.id"
+          type="button"
+          @click="handleNotificationClick(item)"
+          class="w-full min-h-[48px] text-left px-4 py-3 hover:bg-blue-50/40 transition-colors flex items-start gap-3 cursor-pointer"
+          :class="{ 'bg-blue-50/20': !item.is_read }"
+        >
+          <span
+            class="mt-1.5 w-2 h-2 rounded-full shrink-0"
+            :class="item.is_read ? 'bg-gray-300' : 'bg-[#0C51D9]'"
+          ></span>
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center justify-between gap-2">
+              <p
+                class="text-xs font-bold truncate"
+                :class="item.is_read ? 'text-gray-700' : 'text-gray-900'"
+              >
+                {{ item.title }}
+              </p>
+              <span class="text-[11px] text-gray-400 shrink-0">
+                {{ item.time_ago || getTimeAgo(item.created_at) }}
+              </span>
+            </div>
+            <p class="text-xs text-gray-600 mt-0.5 line-clamp-2">
+              {{ item.message }}
+            </p>
+          </div>
+        </button>
+      </div>
+    </div>
+
+    <!-- Account Dropdown Panel -->
+    <div
+      v-if="activeDropdown === 'account'"
+      class="fixed left-3 right-3 sm:left-auto sm:right-5 top-[68px] sm:top-[76px] sm:w-64 bg-white border border-[#DCDEDD] rounded-[16px] shadow-2xl py-2 z-50 overflow-hidden"
+      role="menu"
+    >
+      <div class="px-4 py-3 border-b border-[#DCDEDD] flex items-center gap-3">
+        <img
+          :src="getImageUrl(user?.profile_photo, user?.name)"
+          :alt="user?.name || 'User Avatar'"
+          class="w-11 h-11 rounded-full object-cover shrink-0 border border-gray-200"
+          @error="(e) => handleImageError(e, user?.name)"
+        />
+        <div class="min-w-0 flex-1">
+          <p class="text-sm font-bold text-gray-900 truncate">
+            {{ user?.name }}
+          </p>
+          <p class="text-xs text-gray-600 truncate">{{ user?.email }}</p>
+          <p class="text-xs text-[#0C51D9] mt-0.5 font-semibold truncate">
+            {{ formattedUserRoles }}
+          </p>
+        </div>
+      </div>
+
+      <div class="py-1">
+        <RouterLink
+          :to="{ name: 'employee.profile' }"
+          class="flex items-center gap-3 px-4 min-h-[44px] text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors cursor-pointer"
+          @click="closeAllDropdowns"
+        >
+          <UserIcon class="w-4 h-4 shrink-0" />
+          <span>My Profile</span>
+        </RouterLink>
+        <RouterLink
+          v-if="canAccessSettings"
+          :to="{ name: 'admin.settings' }"
+          class="flex items-center gap-3 px-4 min-h-[44px] text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors cursor-pointer"
+          @click="closeAllDropdowns"
+        >
+          <SettingsIcon class="w-4 h-4 shrink-0" />
+          <span>{{ t("header.systemSettings") }}</span>
+        </RouterLink>
+      </div>
+
+      <div class="border-t border-[#DCDEDD] py-1">
+        <button
+          type="button"
+          @click="handleLogout"
+          class="w-full flex items-center gap-3 px-4 min-h-[44px] text-sm font-semibold text-red-600 hover:bg-red-50 transition-colors cursor-pointer text-left"
+        >
+          <LogOutIcon class="w-4 h-4 shrink-0" />
+          <span>{{ t("header.logout") }}</span>
+        </button>
+      </div>
+    </div>
+  </Teleport>
 
   <ConfirmationModal
     :show="showLogoutModal"

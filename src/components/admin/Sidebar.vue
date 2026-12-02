@@ -130,7 +130,7 @@ const portalSubtitle = computed(() => {
   <!-- Sidebar -->
   <aside
     id="sidebar"
-    class="fixed lg:relative inset-y-0 left-0 z-50 w-64 bg-white/80 backdrop-blur-xl border-r border-gray-200/50 flex flex-col transform transition-all duration-300 ease-in-out h-full"
+    class="fixed lg:relative inset-y-0 left-0 z-40 w-64 bg-white border-r border-gray-200 flex flex-col transform transition-all duration-300 ease-in-out h-full"
     :class="[
       props.isOpen ? 'translate-x-0' : '-translate-x-full',
       'lg:translate-x-0',

@@ -459,7 +459,7 @@ onUnmounted(() => {
   <!-- Search Section -->
   <div
     ref="searchContainerRef"
-    class="bg-white border border-[#DCDEDD] rounded-[20px] mb-6 p-4 relative z-30"
+    class="bg-white border border-[#DCDEDD] rounded-[20px] mb-6 p-4 relative z-20"
   >
     <div
       class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 sm:gap-4"
