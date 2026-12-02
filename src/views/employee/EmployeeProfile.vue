@@ -142,8 +142,8 @@ onMounted(() => {
   <div v-else-if="profile">
     <!-- Employee Header -->
     <div class="bg-white border border-[#DCDEDD] rounded-[20px] mb-6 p-6">
-      <div class="flex items-center gap-6">
-        <div class="relative">
+      <div class="flex flex-col lg:flex-row lg:items-center gap-5 lg:gap-6">
+        <div class="relative self-start shrink-0">
           <img
             :src="
               getImageUrl(
@@ -153,25 +153,25 @@ onMounted(() => {
             "
             :alt="profile?.user?.name"
             @error="handleImageError($event, profile?.user?.name || 'Employee')"
-            class="w-32 h-32 rounded-full object-cover"
+            class="w-24 h-24 sm:w-32 sm:h-32 shrink-0 rounded-full object-cover"
           />
           <span
             :class="statusBadgeClass"
-            class="absolute bottom-0 left-1/2 transform -translate-x-1/2 translate-y-1/2 px-3 py-1 rounded-full text-sm font-semibold whitespace-nowrap"
+            class="absolute bottom-0 left-1/2 transform -translate-x-1/2 translate-y-1/2 px-3 py-1 rounded-full text-xs sm:text-sm font-semibold whitespace-nowrap"
           >
             {{ capitalize(profile?.job_information?.status) }}
           </span>
         </div>
-        <div class="flex-1">
-          <div class="flex items-center gap-4 mb-2">
-            <h1 class="text-brand-dark text-3xl font-extrabold">
+        <div class="flex-1 min-w-0">
+          <div class="flex items-center gap-3 mb-2 flex-wrap">
+            <h1 class="text-brand-dark text-2xl sm:text-3xl font-extrabold break-words">
               {{ profile?.user?.name }}
             </h1>
           </div>
-          <p class="text-brand-light text-lg mb-3">
+          <p class="text-brand-light text-base sm:text-lg mb-3">
             {{ capitalize(profile?.job_information?.job_title) }}
           </p>
-          <div class="flex items-center gap-6 text-base text-gray-600">
+          <div class="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm sm:text-base text-gray-600">
             <div class="flex items-center gap-2">
               <Building class="w-4 h-4" />
               <span>{{

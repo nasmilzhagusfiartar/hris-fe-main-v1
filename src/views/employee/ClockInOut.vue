@@ -451,27 +451,27 @@ onUnmounted(() => {
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
       <!-- Clock Section -->
       <div
-        class="bg-white border border-[#DCDEDD] rounded-[20px] hover:border-[#0C51D9] hover:border-2 transition-all duration-300 p-8 text-center"
+        class="bg-white border border-[#DCDEDD] rounded-[20px] hover:border-[#0C51D9] hover:border-2 transition-all duration-300 p-5 sm:p-8 text-center"
       >
         <div class="mb-6">
           <div class="flex items-center justify-center gap-3 mb-4">
             <div
-              class="w-16 h-16 bg-blue-50 rounded-[16px] flex items-center justify-center"
+              class="w-12 h-12 sm:w-16 sm:h-16 bg-blue-50 rounded-[16px] flex items-center justify-center shrink-0"
             >
-              <Clock class="w-8 h-8 text-blue-600" />
+              <Clock class="w-6 h-6 sm:w-8 sm:h-8 text-blue-600" />
             </div>
-            <div>
-              <h3 class="text-brand-dark text-2xl font-bold">Current Time</h3>
-              <p class="text-brand-light text-base">Jakarta, Indonesia</p>
+            <div class="text-left">
+              <h3 class="text-brand-dark text-xl sm:text-2xl font-bold">Current Time</h3>
+              <p class="text-brand-light text-sm sm:text-base">Jakarta, Indonesia</p>
             </div>
           </div>
 
           <!-- Live Clock Display -->
           <div
-            class="bg-gradient-to-br from-primary-500 to-primary-600 rounded-[20px] p-8 text-white mb-4"
+            class="bg-gradient-to-br from-primary-500 to-primary-600 rounded-[20px] p-5 sm:p-8 text-white mb-4 overflow-hidden"
           >
-            <div class="text-6xl font-extrabold mb-2">{{ currentTime }}</div>
-            <div class="text-xl font-medium opacity-90">{{ currentDate }}</div>
+            <div class="text-4xl sm:text-5xl lg:text-6xl font-extrabold mb-2 tabular-nums tracking-tight">{{ currentTime }}</div>
+            <div class="text-base sm:text-xl font-medium opacity-90">{{ currentDate }}</div>
           </div>
 
           <!-- Time Zone Info -->

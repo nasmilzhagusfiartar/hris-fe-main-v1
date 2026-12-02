@@ -1,41 +1,41 @@
 <template>
-  <div class="p-6 max-w-7xl mx-auto space-y-8">
+  <div class="p-3 sm:p-6 max-w-7xl mx-auto space-y-6 sm:space-y-8">
     <div class="flex items-center justify-between border-b border-gray-200 pb-4">
-      <h2 class="text-3xl font-bold text-gray-900">
+      <h2 class="text-2xl sm:text-3xl font-bold text-gray-900">
         {{ hasFullBrandProtectionAccess ? "Brand Protection" : "Email Breach" }}
       </h2>
     </div>
 
     <!-- TABS (Only shown for Admin & Security with full Brand Protection access) -->
-    <div v-if="hasFullBrandProtectionAccess" class="flex flex-wrap gap-4 mb-6">
+    <div v-if="hasFullBrandProtectionAccess" class="flex overflow-x-auto touch-scroll-table whitespace-nowrap gap-2.5 sm:gap-4 mb-6 pb-1 -mx-1 px-1">
       <button 
         @click="currentTab = 'domain'" 
         :class="currentTab === 'domain' ? 'bg-blue-600 text-white' : 'bg-white text-gray-700 border border-gray-300 hover:bg-gray-50'" 
-        class="px-6 py-2.5 rounded-full font-semibold transition-colors shadow-sm">
+        class="shrink-0 px-4 sm:px-6 py-2.5 min-h-[42px] rounded-full text-sm sm:text-base font-semibold transition-colors shadow-sm">
         Domain Intelligence
       </button>
       <button 
         @click="currentTab = 'ssl'" 
         :class="currentTab === 'ssl' ? 'bg-blue-600 text-white' : 'bg-white text-gray-700 border border-gray-300 hover:bg-gray-50'" 
-        class="px-6 py-2.5 rounded-full font-semibold transition-colors shadow-sm">
+        class="shrink-0 px-4 sm:px-6 py-2.5 min-h-[42px] rounded-full text-sm sm:text-base font-semibold transition-colors shadow-sm">
         SSL Monitor
       </button>
       <button 
         @click="currentTab = 'dns'" 
         :class="currentTab === 'dns' ? 'bg-blue-600 text-white' : 'bg-white text-gray-700 border border-gray-300 hover:bg-gray-50'" 
-        class="px-6 py-2.5 rounded-full font-semibold transition-colors shadow-sm">
+        class="shrink-0 px-4 sm:px-6 py-2.5 min-h-[42px] rounded-full text-sm sm:text-base font-semibold transition-colors shadow-sm">
         DNS Monitor
       </button>
       <button 
         @click="currentTab = 'email'" 
         :class="currentTab === 'email' ? 'bg-blue-600 text-white' : 'bg-white text-gray-700 border border-gray-300 hover:bg-gray-50'" 
-        class="px-6 py-2.5 rounded-full font-semibold transition-colors shadow-sm flex items-center gap-2">
+        class="shrink-0 px-4 sm:px-6 py-2.5 min-h-[42px] rounded-full text-sm sm:text-base font-semibold transition-colors shadow-sm flex items-center gap-2">
         Email Breach <ShieldAlertIcon class="w-4 h-4" />
       </button>
       <button 
         @click="currentTab = 'typosquatting'" 
         :class="currentTab === 'typosquatting' ? 'bg-blue-600 text-white' : 'bg-white text-gray-700 border border-gray-300 hover:bg-gray-50'" 
-        class="px-6 py-2.5 rounded-full font-semibold transition-colors shadow-sm flex items-center gap-2">
+        class="shrink-0 px-4 sm:px-6 py-2.5 min-h-[42px] rounded-full text-sm sm:text-base font-semibold transition-colors shadow-sm flex items-center gap-2">
         Typosquatting <GlobeIcon class="w-4 h-4" />
       </button>
     </div>
@@ -46,8 +46,8 @@
       <!-- Owned Domains -->
       <div>
         <h3 class="text-xl font-bold text-gray-900 mb-4">Main Owned Domains</h3>
-        <div class="bg-white border border-gray-300 rounded-lg shadow-sm overflow-hidden">
-          <table class="w-full text-left border-collapse">
+        <div class="bg-white border border-gray-300 rounded-lg shadow-sm overflow-x-auto touch-scroll-table">
+          <table class="w-full min-w-[680px] text-left border-collapse">
             <thead>
               <tr class="bg-gray-100 text-gray-700">
                 <th class="p-4 border-b border-gray-300 font-semibold">Domain</th>
@@ -90,8 +90,8 @@
             <option value="Gambling">Gambling</option>
           </select>
         </div>
-        <div class="bg-white border border-gray-300 rounded-lg shadow-sm overflow-hidden">
-          <table class="w-full text-left border-collapse">
+        <div class="bg-white border border-gray-300 rounded-lg shadow-sm overflow-x-auto touch-scroll-table">
+          <table class="w-full min-w-[680px] text-left border-collapse">
             <thead>
               <tr class="bg-gray-100 text-gray-700">
                 <th class="p-4 border-b border-gray-300 font-semibold">Subdomain / Threat</th>
@@ -129,8 +129,8 @@
     <!-- TAB 2: SSL MONITOR -->
     <div v-if="hasFullBrandProtectionAccess" v-show="currentTab === 'ssl'">
       <h3 class="text-xl font-bold text-gray-900 mb-4">SSL Certificate Monitor (VirusTotal Sync)</h3>
-      <div class="bg-white border border-gray-300 rounded-lg shadow-sm overflow-hidden">
-        <table class="w-full text-left border-collapse">
+      <div class="bg-white border border-gray-300 rounded-lg shadow-sm overflow-x-auto touch-scroll-table">
+        <table class="w-full min-w-[720px] text-left border-collapse">
           <thead>
             <tr class="bg-gray-100 text-gray-700">
               <th class="p-4 border-b border-gray-300 font-semibold">Domain</th>
@@ -705,8 +705,8 @@
     </div>
 
     <!-- DOMAIN MODAL (4 SECTIONS) -->
-    <div v-if="selectedDomain" @click.self="selectedDomain = null" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-gray-900/60">
-      <div class="bg-white rounded-xl shadow-2xl w-full max-w-5xl border border-gray-300 overflow-hidden flex flex-col max-h-[90vh]">
+    <div v-if="selectedDomain" @click.self="selectedDomain = null" class="fixed inset-0 z-[60] flex items-center justify-center p-0 sm:p-4 bg-gray-900/60">
+      <div class="bg-white rounded-none sm:rounded-xl shadow-2xl w-full sm:max-w-5xl border border-gray-300 overflow-hidden flex flex-col h-full sm:h-auto sm:max-h-[90vh]">
         <div class="flex items-center justify-between bg-gray-100 border-b border-gray-300 px-6 py-4">
           <h3 class="text-xl font-bold text-gray-900 flex items-center gap-2">
             {{ selectedDomain.name }}

@@ -223,9 +223,9 @@ const setHighestEducation = (index: number) => {
 </script>
 
 <template>
-  <div class="flex gap-6 items-start">
+  <div class="flex flex-col lg:flex-row gap-6 items-start">
     <!-- Profile Photo Card -->
-    <div class="w-80">
+    <div class="w-full lg:w-80 shrink-0">
       <div class="bg-white border border-[#DCDEDD] rounded-[20px] p-6">
         <div class="flex items-center gap-3 mb-6">
           <div
@@ -294,7 +294,7 @@ const setHighestEducation = (index: number) => {
     </div>
 
     <!-- Form Section -->
-    <div class="flex-1">
+    <div class="flex-1 w-full min-w-0">
       <!-- Account Credentials Section -->
       <div class="bg-white border border-[#DCDEDD] rounded-[20px] p-6 mb-6">
         <div class="flex items-center gap-3 mb-6">
@@ -483,7 +483,7 @@ const setHighestEducation = (index: number) => {
           <!-- Gender (Full Width) -->
           <div class="md:col-span-2 mb-4">
             <label class="block text-brand-dark text-base font-semibold mb-1">Gender *</label>
-            <div class="flex gap-4">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
               <!-- Male Option -->
               <label
                 class="group card flex items-center justify-between w-full min-h-[60px] rounded-[16px] border border-[#DCDEDD] p-4 has-[:checked]:ring-2 has-[:checked]:ring-[#0C51D9] has-[:checked]:ring-offset-2 transition-all duration-300 cursor-pointer"
@@ -618,7 +618,7 @@ const setHighestEducation = (index: number) => {
         v-if="canManageEducation"
         class="bg-white border border-[#DCDEDD] rounded-[20px] p-6 mt-6"
       >
-        <div class="flex items-center justify-between gap-3 mb-6">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-6">
           <div class="flex items-center gap-3">
             <div
               class="w-12 h-12 bg-indigo-50 rounded-[12px] flex items-center justify-center"
@@ -943,7 +943,7 @@ const setHighestEducation = (index: number) => {
 
       <!-- Family Members Section (Accordion) -->
       <div class="bg-white border border-[#DCDEDD] rounded-[20px] p-6 mt-6">
-        <div class="flex items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center justify-between gap-3">
           <button
             type="button"
             @click="openSections.family = !openSections.family"
@@ -1016,7 +1016,7 @@ const setHighestEducation = (index: number) => {
 
       <!-- Certifications Section (Accordion) -->
       <div class="bg-white border border-[#DCDEDD] rounded-[20px] p-6 mt-6">
-        <div class="flex items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center justify-between gap-3">
           <button
             type="button"
             @click="openSections.certifications = !openSections.certifications"

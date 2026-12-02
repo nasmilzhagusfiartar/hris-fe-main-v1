@@ -264,16 +264,17 @@ const viewDetails = (id) => {
       </div>
       <div v-else class="space-y-4">
         <div v-for="payroll in payrolls" :key="payroll.id"
-          class="flex items-center gap-4 p-4 border border-[#DCDEDD] rounded-[16px] hover:border-[#0C51D9] hover:border-2 transition-all duration-300">
-          <div class="w-16 h-16 relative flex items-center justify-center rounded-[12px] overflow-hidden">
+          class="flex flex-col sm:flex-row sm:items-center gap-4 p-4 border border-[#DCDEDD] rounded-[16px] hover:border-[#0C51D9] hover:border-2 transition-all duration-300">
+          <div class="flex items-center gap-3 sm:gap-4 flex-1 min-w-0">
+          <div class="w-14 h-14 sm:w-16 sm:h-16 relative flex items-center justify-center rounded-[12px] overflow-hidden shrink-0">
             <!-- Background -->
             <div class="w-full h-full absolute bg-gradient-to-br from-primary-500 to-primary-600 rounded-[12px]"></div>
             <!-- Icon -->
-            <Calendar class="w-8 h-8 text-white relative z-10" />
+            <Calendar class="w-7 h-7 sm:w-8 sm:h-8 text-white relative z-10" />
           </div>
-          <div class="flex-1">
+          <div class="flex-1 min-w-0">
             <div class="flex items-center gap-2 mb-1 flex-wrap">
-              <p class="text-brand-dark text-lg font-bold">
+              <p class="text-brand-dark text-base sm:text-lg font-bold">
                 {{ formatPeriodRange(payroll) }}
               </p>
               <span class="text-xs font-medium text-gray-500">
@@ -281,7 +282,7 @@ const viewDetails = (id) => {
               </span>
             </div>
             <div class="flex items-center gap-2">
-              <Users class="w-4 h-4 text-gray-600" />
+              <Users class="w-4 h-4 text-gray-600 shrink-0" />
               <p class="text-brand-dark text-sm font-normal">
                 {{ payroll.employee_count || 0 }} {{ t("payroll.employeesLabel") }}
               </p>
@@ -290,7 +291,9 @@ const viewDetails = (id) => {
               {{ t("payroll.payDate") }}: {{ formatProcessedDate(payroll.payment_date || payroll.pay_date || payroll.created_at) }}
             </p>
           </div>
-          <div class="flex flex-col justify-center items-center">
+          </div>
+          <div class="flex items-center justify-between sm:justify-end gap-4 pt-2 sm:pt-0 border-t sm:border-t-0 border-gray-100">
+          <div class="flex flex-col justify-center items-start sm:items-center">
             <span :class="[
               'px-2 py-1 rounded-md text-xs font-semibold',
               getStatusColor(payroll.status),
@@ -298,16 +301,17 @@ const viewDetails = (id) => {
               {{ payroll.status }}
             </span>
           </div>
-          <div class="flex-1 flex flex-col justify-center items-center">
-            <div class="text-left">
-              <p class="text-brand-dark text-lg font-bold">
+          <div class="flex flex-col justify-center items-end sm:items-center">
+            <div class="text-right sm:text-left">
+              <p class="text-brand-dark text-base sm:text-lg font-bold">
                 {{ formatRupiahCompact(payroll.total_amount) }}
               </p>
-              <p class="text-brand-light text-sm font-normal">Total payroll</p>
+              <p class="text-brand-light text-xs sm:text-sm font-normal">Total payroll</p>
             </div>
           </div>
+          </div>
           <button @click="viewDetails(payroll.id)"
-            class="btn-details border border-[#DCDEDD] rounded-xl hover:ring-2 hover:ring-[#0C51D9] hover:text-[#0C51D9] transition-all duration-300 py-[14px] px-5 flex items-center justify-center">
+            class="btn-details w-full sm:w-auto border border-[#DCDEDD] rounded-xl hover:ring-2 hover:ring-[#0C51D9] hover:text-[#0C51D9] transition-all duration-300 py-3 sm:py-[14px] px-5 flex items-center justify-center shrink-0">
             <span class="text-brand-dark text-base font-medium">Details</span>
           </button>
         </div>

@@ -80,9 +80,9 @@ const formatMonth = (month) => {
 </script>
 
 <template>
-  <div class="flex gap-5 items-start">
+  <div class="flex flex-col lg:flex-row gap-5 items-start">
     <!-- Form Section -->
-    <div class="flex-1">
+    <div class="flex-1 w-full min-w-0">
       <form @submit.prevent="handleSubmit" class="space-y-6">
         <!-- Payroll Period Section -->
         <div class="bg-white border border-[#DCDEDD] rounded-[20px] p-6">
@@ -143,8 +143,8 @@ const formatMonth = (month) => {
     </div>
 
     <!-- Right Sidebar -->
-    <div class="w-100 flex-shrink-0">
-      <div class="bg-white border border-[#DCDEDD] rounded-[20px] p-6 sticky top-6">
+    <div class="w-full lg:w-96 flex-shrink-0">
+      <div class="bg-white border border-[#DCDEDD] rounded-[20px] p-5 sm:p-6 lg:sticky lg:top-6">
         <div class="flex items-center gap-3 mb-6">
           <div
             class="w-12 h-12 bg-blue-50 rounded-[12px] flex items-center justify-center"

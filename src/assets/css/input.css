@@ -11,6 +11,10 @@ body {
     max-width: 100%;
 }
 
+.touch-scroll-table {
+    -webkit-overflow-scrolling: touch;
+}
+
 .blue-gradient {
     background: linear-gradient(265.5deg, #0C51D9 5.45%, #6F96E3 52%, #0C51D9 100.36%);
 }

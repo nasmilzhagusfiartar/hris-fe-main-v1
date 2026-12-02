@@ -209,7 +209,7 @@ watch(
 
 <template>
   <div class="flex flex-col lg:flex-row gap-5 items-start lg:pr-5">
-    <div class="flex-1 space-y-6">
+    <div class="flex-1 w-full min-w-0 space-y-6">
       <!-- Job Information Section -->
       <div class="bg-white border border-[#DCDEDD] rounded-[20px] p-6">
         <div class="flex items-center gap-3 mb-6">
