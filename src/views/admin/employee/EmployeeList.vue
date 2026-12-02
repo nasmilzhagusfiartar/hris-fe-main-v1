@@ -41,7 +41,7 @@ const serverOptions = ref({
 
 const filters = ref({
   search: "",
-  department: "",
+  department_id: "",
   store_id: "",
   type: "",
   work_location: "",
@@ -59,7 +59,7 @@ const storeOptions = computed(() =>
 const activeFilterCount = computed(() => {
   let count = 0;
   if (filters.value.search?.trim()) count++;
-  if (filters.value.department) count++;
+  if (filters.value.department_id) count++;
   if (filters.value.store_id) count++;
   if (filters.value.type) count++;
   if (filters.value.work_location) count++;
@@ -71,7 +71,7 @@ const activeFilterCount = computed(() => {
 const resetFilters = () => {
   filters.value = {
     search: "",
-    department: "",
+    department_id: "",
     store_id: "",
     type: "",
     work_location: "",
@@ -151,7 +151,7 @@ const handlePerPageChange = (perPage) => {
 
       <div class="lg:col-span-2">
         <FilterSelect
-          v-model="filters.department"
+          v-model="filters.department_id"
           :options="departments"
           :placeholder="t('employee.allDepartments')"
           aria-label="Filter by department"

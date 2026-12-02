@@ -56,7 +56,7 @@ const exportingPayrollPdf = ref(false);
 const payrollFilters = ref({
   payroll_id: "",
   store_id: "",
-  department: "",
+  department_id: "",
   status: "",
 });
 
@@ -608,7 +608,7 @@ const exportPdf = async () => {
             aria-label="Filter lokasi"
           />
           <FilterSelect
-            v-model="payrollFilters.department"
+            v-model="payrollFilters.department_id"
             :options="departments"
             placeholder="All Departments"
             aria-label="Filter department"

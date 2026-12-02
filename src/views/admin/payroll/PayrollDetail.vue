@@ -3,7 +3,9 @@ import { ref, onMounted, computed, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRoute, useRouter } from "vue-router";
 import { usePayrollStore } from "@/stores/payroll";
+import { useOptionStore } from "@/stores/option";
 import { useToastStore } from "@/stores/toast";
+import { storeToRefs } from "pinia";
 import {
   ArrowLeft,
   Users,
@@ -28,6 +30,8 @@ const { t, locale } = useI18n();
 const route = useRoute();
 const router = useRouter();
 const payrollStore = usePayrollStore();
+const optionStore = useOptionStore();
+const { departments } = storeToRefs(optionStore);
 const toast = useToastStore();
 
 const expandedRowId = ref(null);
@@ -89,6 +93,7 @@ const loadingStatistics = ref(true);
 const loadingDetails = ref(false);
 const searchQuery = ref("");
 const departmentFilter = ref("");
+const positionFilter = ref("");
 const showMarkAsPaidModal = ref(false);
 const paymentDate = ref(new Date().toISOString().split("T")[0]);
 const markingAsPaid = ref(false);
@@ -125,7 +130,10 @@ const fetchPayrollDetails = async (page = 1) => {
       filterParams.search = searchQuery.value;
     }
     if (departmentFilter.value) {
-      filterParams.position = departmentFilter.value;
+      filterParams.department_id = departmentFilter.value;
+    }
+    if (positionFilter.value) {
+      filterParams.position = positionFilter.value;
     }
 
     const response = await payrollStore.fetchPayrollDetails(
@@ -142,7 +150,10 @@ const fetchPayrollDetails = async (page = 1) => {
         name: detail.employee?.user?.name || "N/A",
         employee_id: detail.employee?.code || detail.employee?.id,
         position: detail.employee?.job_information?.job_title || "N/A",
-        department: detail.employee?.job_information?.team?.name || "N/A",
+        department:
+          detail.employee?.job_information?.department_name ||
+          detail.employee?.job_information?.team?.name ||
+          "N/A",
         profile_photo: detail.employee?.user?.profile_photo || null,
         total_work_days: detail.working_days > 0 ? detail.working_days : 22,
         attended_days: detail.attended_days || 0,
@@ -197,9 +208,12 @@ const handlePerPageChange = (perPage) => {
 };
 
 onMounted(async () => {
-  await fetchPayrollSummary();
-  await fetchPayrollStatistics();
-  await fetchPayrollDetails(1);
+  await Promise.all([
+    fetchPayrollSummary(),
+    fetchPayrollStatistics(),
+    fetchPayrollDetails(1),
+    optionStore.fetchDepartments().catch(() => {}),
+  ]);
 });
 
 // Server-side filtering is now handled by the API
@@ -214,8 +228,8 @@ watch(
   }, 300)
 );
 
-// Watch for department filter changes
-watch(departmentFilter, () => {
+// Watch for department & position filter changes
+watch([departmentFilter, positionFilter], () => {
   pagination.value.current_page = 1;
   fetchPayrollDetails(1);
 });
@@ -375,9 +389,17 @@ const handleMarkAsPaid = async () => {
             class="w-full sm:w-64"
           />
 
-          <div class="w-full sm:w-52">
+          <div class="w-full sm:w-48">
             <FilterSelect
               v-model="departmentFilter"
+              :options="departments"
+              placeholder="All Departments"
+              aria-label="Filter by department"
+            />
+          </div>
+          <div class="w-full sm:w-48">
+            <FilterSelect
+              v-model="positionFilter"
               :options="
                 Array.from(
                   new Set(

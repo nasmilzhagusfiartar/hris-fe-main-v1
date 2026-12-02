@@ -19,6 +19,8 @@ import {
 } from "lucide-vue-next";
 import { axiosInstance } from "@/plugins/axios";
 import { useAuthStore } from "@/stores/auth";
+import { useOptionStore } from "@/stores/option";
+import { storeToRefs } from "pinia";
 import { can } from "@/helpers/permissionHelper";
 import { getImageUrl, handleImageError } from "@/helpers/imageHelper";
 
@@ -38,12 +40,14 @@ interface SearchResultItem {
 const { t } = useI18n();
 const router = useRouter();
 const authStore = useAuthStore();
+const optionStore = useOptionStore();
+const { departments } = storeToRefs(optionStore);
 
 const searchContainerRef = ref<HTMLElement | null>(null);
 const searchInputRef = ref<HTMLInputElement | null>(null);
 
 const searchQuery = ref("");
-const selectedDepartment = ref("All Departments");
+const selectedDepartment = ref("");
 const selectedStatus = ref("All Status");
 
 const isOpen = ref(false);
@@ -299,10 +303,9 @@ const executeSearch = async () => {
     const response = await axiosInstance.get("/search", {
       params: {
         q,
-        department:
-          selectedDepartment.value !== "All Departments"
-            ? selectedDepartment.value
-            : undefined,
+        department_id: selectedDepartment.value
+          ? Number(selectedDepartment.value)
+          : undefined,
         status:
           selectedStatus.value !== "All Status"
             ? selectedStatus.value
@@ -441,6 +444,7 @@ const getCategoryIcon = (category: string) => {
 onMounted(() => {
   document.addEventListener("mousedown", handleClickOutside);
   document.addEventListener("keydown", handleGlobalShortcut);
+  optionStore.fetchDepartments().catch(() => {});
 });
 
 onUnmounted(() => {
@@ -527,13 +531,14 @@ onUnmounted(() => {
             class="w-full sm:w-auto pl-10 pr-8 py-3 border border-[#DCDEDD] rounded-[16px] text-sm font-medium text-brand-dark hover:border-[#0C51D9] focus:border-[#0C51D9] focus:outline-none transition-all duration-200 bg-white appearance-none cursor-pointer"
             style="padding-left: 2.5rem; padding-right: 2rem;"
           >
-            <option value="All Departments">{{ t("search.allDepartments") }}</option>
-            <option value="development">Development</option>
-            <option value="design">Design</option>
-            <option value="marketing">Marketing</option>
-            <option value="sales">Sales</option>
-            <option value="support">Support</option>
-            <option value="management">Management</option>
+            <option value="">{{ t("search.allDepartments") }}</option>
+            <option
+              v-for="dept in departments"
+              :key="dept.value"
+              :value="dept.value"
+            >
+              {{ dept.label }}
+            </option>
           </select>
           <div
             class="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none"
