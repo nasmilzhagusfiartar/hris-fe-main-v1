@@ -57,7 +57,12 @@ export const useReportStore = defineStore("report", {
             this.error = null;
 
             try {
-                const response = await axiosInstance.get('/reports/payroll', { params });
+                const cleanParams = Object.fromEntries(
+                    Object.entries(params || {}).filter(
+                        ([, v]) => v !== "" && v !== null && v !== undefined
+                    )
+                );
+                const response = await axiosInstance.get('/reports/payroll', { params: cleanParams });
 
                 this.payrollReport = response.data.data;
                 return this.payrollReport;
@@ -66,6 +71,28 @@ export const useReportStore = defineStore("report", {
             } finally {
                 this.loading = false;
             }
+        },
+
+        // GET /reports/payroll/export?format=xlsx|pdf
+        async exportPayrollReport(params = {}, format = 'xlsx') {
+            const cleanParams = Object.fromEntries(
+                Object.entries({ ...params, format }).filter(
+                    ([, v]) => v !== "" && v !== null && v !== undefined
+                )
+            );
+            const response = await axiosInstance.get('/reports/payroll/export', {
+                params: cleanParams,
+                responseType: 'blob',
+            });
+
+            const disposition = response.headers?.['content-disposition'] || '';
+            const match = disposition.match(/filename="?([^";]+)"?/i);
+            const filename = match?.[1] || `payroll-report.${format}`;
+
+            return {
+                blob: response.data,
+                filename,
+            };
         },
 
         // GET /reports/employees

@@ -14,6 +14,9 @@ import {
   Clock,
 } from "lucide-vue-next";
 import { useReportStore } from "@/stores/report";
+import { useStoreStore } from "@/stores/store";
+import { useOptionStore } from "@/stores/option";
+import { useToastStore } from "@/stores/toast";
 import { storeToRefs } from "pinia";
 import { formatRupiah, formatRupiahCompact } from "@/utils/formatUtils";
 import { getTimeAgo } from "@/utils/dateUtils";
@@ -22,6 +25,12 @@ import FilterSelect from "@/components/common/FilterSelect.vue";
 import { can } from "@/helpers/permissionHelper";
 
 const reportStore = useReportStore();
+const storeStore = useStoreStore();
+const optionStore = useOptionStore();
+const toast = useToastStore();
+
+const { stores } = storeToRefs(storeStore);
+const { departments } = storeToRefs(optionStore);
 const {
   overview,
   attendanceReport,
@@ -41,19 +50,86 @@ const activeTab = ref(
 );
 const period = ref("last_6_months");
 const exporting = ref(false);
+const exportingPayrollExcel = ref(false);
+const exportingPayrollPdf = ref(false);
 
-const canViewPayrollReport = computed(() => can("payroll-list"));
+const payrollFilters = ref({
+  payroll_id: "",
+  store_id: "",
+  department: "",
+  status: "",
+});
 
-const tabs = computed(() =>
-  [
-    { key: "overview", label: "Overview", icon: TrendingUp },
-    { key: "attendance", label: "Attendance", icon: CalendarCheck },
-    ...(canViewPayrollReport.value
-      ? [{ key: "payroll", label: "Payroll", icon: Wallet }]
-      : []),
-    { key: "employees", label: "Employees", icon: Users },
-  ]
+const canViewPayrollReport = computed(() => can("payroll-report-view"));
+const canExportPayrollReport = computed(() => can("payroll-report-export"));
+
+const payrollPeriodOptions = computed(() =>
+  (payrollReport.value?.available_periods || []).map((p) => ({
+    value: String(p.id),
+    label: p.label,
+  }))
 );
+
+const storeOptions = computed(() =>
+  (stores.value || []).map((s) => ({
+    value: String(s.id),
+    label: s.name,
+  }))
+);
+
+const payrollStatusOptions = [
+  { value: "paid", label: "Paid" },
+  { value: "processing", label: "Processing" },
+  { value: "pending", label: "Pending" },
+];
+
+const loadPayrollRecap = async () => {
+  if (!canViewPayrollReport.value) return;
+  await reportStore.fetchPayrollReport({
+    period: period.value,
+    ...payrollFilters.value,
+  });
+};
+
+const handleExportPayroll = async (format) => {
+  if (!canExportPayrollReport.value) return;
+  const isPdf = format === "pdf";
+  if (isPdf) exportingPayrollPdf.value = true;
+  else exportingPayrollExcel.value = true;
+
+  try {
+    const { blob, filename } = await reportStore.exportPayrollReport(
+      { period: period.value, ...payrollFilters.value },
+      format
+    );
+    const url = window.URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.setAttribute("download", filename);
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.URL.revokeObjectURL(url);
+    toast.success(`Rekap gaji (${format.toUpperCase()}) berhasil diunduh.`);
+  } catch (err) {
+    toast.error(
+      err?.response?.data?.message ||
+        `Gagal mengunduh rekap gaji (${format.toUpperCase()}).`
+    );
+  } finally {
+    if (isPdf) exportingPayrollPdf.value = false;
+    else exportingPayrollExcel.value = false;
+  }
+};
+
+const tabs = computed(() => [
+  { key: "overview", label: "Overview", icon: TrendingUp },
+  { key: "attendance", label: "Attendance", icon: CalendarCheck },
+  ...(canViewPayrollReport.value
+    ? [{ key: "payroll", label: "Payroll", icon: Wallet }]
+    : []),
+  { key: "employees", label: "Employees", icon: Users },
+]);
 
 const loadAll = async () => {
   const tasks = [
@@ -61,9 +137,11 @@ const loadAll = async () => {
     reportStore.fetchAttendanceReport({ period: period.value }),
     reportStore.fetchEmployeeReport({ period: period.value }),
     reportStore.fetchActivityLog(),
+    storeStore.fetchStores({ is_active: 1 }).catch(() => {}),
+    optionStore.fetchDepartments().catch(() => {}),
   ];
   if (canViewPayrollReport.value) {
-    tasks.push(reportStore.fetchPayrollReport({ period: period.value }));
+    tasks.push(loadPayrollRecap());
   }
   await Promise.all(tasks);
 };
@@ -78,9 +156,19 @@ onMounted(() => {
 watch(period, () => {
   reportStore.fetchAttendanceReport({ period: period.value });
   if (canViewPayrollReport.value) {
-    reportStore.fetchPayrollReport({ period: period.value });
+    loadPayrollRecap();
   }
 });
+
+watch(
+  payrollFilters,
+  () => {
+    if (canViewPayrollReport.value) {
+      loadPayrollRecap();
+    }
+  },
+  { deep: true }
+);
 
 // ----- Chart options -----
 const attendanceTrendOptions = computed(() => ({
@@ -467,27 +555,255 @@ const exportPdf = async () => {
       </div>
     </div>
 
-    <!-- Payroll Tab -->
-    <div v-if="activeTab === 'payroll'" class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-      <div class="bg-white border border-[#DCDEDD] rounded-[16px] p-6 lg:col-span-2">
-        <h3 class="text-brand-dark text-lg font-bold mb-4">Payroll Trend</h3>
-        <VueApexCharts
-          v-if="!loading"
-          type="area"
-          height="280"
-          :options="payrollTrendOptions"
-          :series="payrollTrendSeries"
-        />
+    <!-- Payroll Tab (Read-Only Recap for HR, Finance, Admin, Super Admin) -->
+    <div v-if="activeTab === 'payroll' && canViewPayrollReport" class="space-y-6">
+      <!-- Filter & Download Bar -->
+      <div class="bg-white border border-[#DCDEDD] rounded-[16px] p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 class="text-brand-dark text-lg font-bold">
+              Rekap Gaji Karyawan (Read-Only)
+            </h3>
+            <p class="text-brand-light text-xs mt-0.5">
+              Periode aktif:
+              <strong class="text-brand-dark">{{ payrollReport?.active_period?.label || "-" }}</strong>
+              • Karyawan vendor dikecualikan • Tanpa nomor rekening
+            </p>
+          </div>
+
+          <div v-if="canExportPayrollReport" class="flex flex-wrap items-center gap-2.5">
+            <button
+              type="button"
+              :disabled="exportingPayrollExcel"
+              @click="handleExportPayroll('xlsx')"
+              class="inline-flex items-center gap-2 px-4 py-2.5 rounded-[12px] border border-emerald-600 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 text-sm font-semibold transition-colors disabled:opacity-50 cursor-pointer"
+            >
+              <FileSpreadsheet class="w-4 h-4" />
+              <span>{{ exportingPayrollExcel ? "Mengunduh Excel..." : "Download Excel" }}</span>
+            </button>
+
+            <button
+              type="button"
+              :disabled="exportingPayrollPdf"
+              @click="handleExportPayroll('pdf')"
+              class="inline-flex items-center gap-2 px-4 py-2.5 rounded-[12px] border border-[#2151A0] blue-gradient blue-btn-shadow text-white hover:brightness-110 text-sm font-semibold transition-all disabled:opacity-50 cursor-pointer"
+            >
+              <Download class="w-4 h-4" />
+              <span>{{ exportingPayrollPdf ? "Mengunduh PDF..." : "Download PDF" }}</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <FilterSelect
+            v-model="payrollFilters.payroll_id"
+            :options="payrollPeriodOptions"
+            placeholder="Periode Terbaru (16–15)"
+            aria-label="Filter periode payroll"
+          />
+          <FilterSelect
+            v-model="payrollFilters.store_id"
+            :options="storeOptions"
+            placeholder="All Locations"
+            aria-label="Filter lokasi"
+          />
+          <FilterSelect
+            v-model="payrollFilters.department"
+            :options="departments"
+            placeholder="All Departments"
+            aria-label="Filter department"
+          />
+          <FilterSelect
+            v-model="payrollFilters.status"
+            :options="payrollStatusOptions"
+            placeholder="All Status"
+            aria-label="Filter status payroll"
+          />
+        </div>
       </div>
-      <div class="bg-white border border-[#DCDEDD] rounded-[16px] p-6 lg:col-span-2">
-        <h3 class="text-brand-dark text-lg font-bold mb-4">Payroll Distribution by Department</h3>
-        <VueApexCharts
-          v-if="!loading"
-          type="donut"
-          height="320"
-          :options="payrollByDeptOptions"
-          :series="payrollByDeptSeries"
-        />
+
+      <!-- 5 Summary Cards -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+        <div class="bg-white border border-[#DCDEDD] rounded-[16px] p-4">
+          <p class="text-xs font-semibold text-gray-500 uppercase">Karyawan Dibayar</p>
+          <p class="text-2xl font-extrabold text-brand-dark mt-1.5">
+            {{ payrollReport?.summary?.total_employees_paid ?? 0 }}
+          </p>
+          <p class="text-xs text-gray-500 mt-1">Karyawan internal</p>
+        </div>
+        <div class="bg-white border border-[#DCDEDD] rounded-[16px] p-4">
+          <p class="text-xs font-semibold text-gray-500 uppercase">Total Gaji Pokok</p>
+          <p class="text-xl font-extrabold text-brand-dark mt-1.5">
+            {{ formatRupiah(payrollReport?.summary?.total_base_salary || 0) }}
+          </p>
+          <p class="text-xs text-gray-500 mt-1">Sebelum potongan</p>
+        </div>
+        <div class="bg-white border border-[#DCDEDD] rounded-[16px] p-4">
+          <p class="text-xs font-semibold text-gray-500 uppercase">Total Potongan</p>
+          <p class="text-xl font-extrabold text-red-600 mt-1.5">
+            {{ formatRupiah(payrollReport?.summary?.total_deductions || 0) }}
+          </p>
+          <p class="text-xs text-gray-500 mt-1">Absensi &amp; prorata</p>
+        </div>
+        <div class="bg-white border border-[#DCDEDD] rounded-[16px] p-4">
+          <p class="text-xs font-semibold text-gray-500 uppercase">Total Gaji Bersih</p>
+          <p class="text-xl font-extrabold text-emerald-700 mt-1.5">
+            {{ formatRupiah(payrollReport?.summary?.total_net_salary || 0) }}
+          </p>
+          <p class="text-xs text-gray-500 mt-1">Net dibayarkan</p>
+        </div>
+        <div class="bg-white border border-[#DCDEDD] rounded-[16px] p-4">
+          <p class="text-xs font-semibold text-gray-500 uppercase">Rata-rata Bersih</p>
+          <p class="text-xl font-extrabold text-[#0C51D9] mt-1.5">
+            {{ formatRupiah(payrollReport?.summary?.average_net_salary || 0) }}
+          </p>
+          <p class="text-xs text-gray-500 mt-1">Per karyawan</p>
+        </div>
+      </div>
+
+      <!-- Detail Per Employee Table -->
+      <div class="bg-white border border-[#DCDEDD] rounded-[16px] p-6">
+        <h3 class="text-brand-dark text-lg font-bold mb-4">
+          Detail Gaji Per Karyawan ({{ payrollReport?.employees?.length || 0 }})
+        </h3>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-sm">
+            <thead>
+              <tr class="bg-gray-50 border-b border-gray-200 text-xs font-bold text-gray-600 uppercase">
+                <th class="py-3 px-3">Kode</th>
+                <th class="py-3 px-3">Nama</th>
+                <th class="py-3 px-3">Lokasi</th>
+                <th class="py-3 px-3">Department</th>
+                <th class="py-3 px-3">Jabatan</th>
+                <th class="py-3 px-3 text-right">Gaji Pokok</th>
+                <th class="py-3 px-3 text-center">HK</th>
+                <th class="py-3 px-3 text-center">Hadir</th>
+                <th class="py-3 px-3 text-center">Absen</th>
+                <th class="py-3 px-3 text-right">Potongan</th>
+                <th class="py-3 px-3 text-right">Gaji Bersih</th>
+                <th class="py-3 px-3 text-center">Status</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-gray-100">
+              <tr v-if="!payrollReport?.employees?.length">
+                <td colspan="12" class="py-8 text-center text-gray-500">
+                  Belum ada data rekap gaji untuk periode/filter yang dipilih.
+                </td>
+              </tr>
+              <tr
+                v-for="emp in payrollReport?.employees || []"
+                :key="emp.id"
+                class="hover:bg-blue-50/30 transition-colors"
+              >
+                <td class="py-3 px-3 font-mono text-xs text-gray-600">{{ emp.code }}</td>
+                <td class="py-3 px-3 font-semibold text-gray-900">{{ emp.name }}</td>
+                <td class="py-3 px-3 text-gray-700">{{ emp.location }}</td>
+                <td class="py-3 px-3 text-gray-700">{{ emp.department }}</td>
+                <td class="py-3 px-3 text-gray-600">{{ emp.job_title }}</td>
+                <td class="py-3 px-3 text-right">{{ formatRupiah(emp.base_salary) }}</td>
+                <td class="py-3 px-3 text-center">{{ emp.working_days }}</td>
+                <td class="py-3 px-3 text-center text-emerald-700 font-semibold">{{ emp.attended_days }}</td>
+                <td class="py-3 px-3 text-center text-red-600 font-semibold">{{ emp.absent_days }}</td>
+                <td class="py-3 px-3 text-right text-red-600">{{ formatRupiah(emp.deductions) }}</td>
+                <td class="py-3 px-3 text-right font-bold text-gray-900">{{ formatRupiah(emp.net_salary) }}</td>
+                <td class="py-3 px-3 text-center">
+                  <span
+                    class="px-2.5 py-0.5 rounded-full text-xs font-semibold capitalize"
+                    :class="
+                      emp.status === 'paid'
+                        ? 'bg-emerald-100 text-emerald-700'
+                        : 'bg-amber-100 text-amber-700'
+                    "
+                  >
+                    {{ emp.status }}
+                  </span>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Recap by Location & by Department -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="bg-white border border-[#DCDEDD] rounded-[16px] p-6">
+          <h3 class="text-brand-dark text-lg font-bold mb-4">Rekap Per Lokasi</h3>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-sm">
+              <thead>
+                <tr class="bg-gray-50 border-b border-gray-200 text-xs font-bold text-gray-600 uppercase">
+                  <th class="py-2.5 px-3">Lokasi</th>
+                  <th class="py-2.5 px-3 text-center">Karyawan</th>
+                  <th class="py-2.5 px-3 text-right">Total Bersih</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-gray-100">
+                <tr v-if="!payrollReport?.by_location?.length">
+                  <td colspan="3" class="py-6 text-center text-gray-500">Tidak ada data lokasi.</td>
+                </tr>
+                <tr v-for="loc in payrollReport?.by_location || []" :key="loc.location">
+                  <td class="py-2.5 px-3 font-semibold text-gray-900">{{ loc.location }}</td>
+                  <td class="py-2.5 px-3 text-center">{{ loc.employees_count }}</td>
+                  <td class="py-2.5 px-3 text-right font-bold text-gray-900">
+                    {{ formatRupiah(loc.total_net_salary) }}
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="bg-white border border-[#DCDEDD] rounded-[16px] p-6">
+          <h3 class="text-brand-dark text-lg font-bold mb-4">Rekap Per Department</h3>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-sm">
+              <thead>
+                <tr class="bg-gray-50 border-b border-gray-200 text-xs font-bold text-gray-600 uppercase">
+                  <th class="py-2.5 px-3">Department</th>
+                  <th class="py-2.5 px-3 text-center">Karyawan</th>
+                  <th class="py-2.5 px-3 text-right">Total Bersih</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-gray-100">
+                <tr v-if="!payrollReport?.by_department?.length">
+                  <td colspan="3" class="py-6 text-center text-gray-500">Tidak ada data department.</td>
+                </tr>
+                <tr v-for="dept in payrollReport?.by_department || []" :key="dept.department">
+                  <td class="py-2.5 px-3 font-semibold text-gray-900">{{ dept.department }}</td>
+                  <td class="py-2.5 px-3 text-center">{{ dept.employees_count ?? "-" }}</td>
+                  <td class="py-2.5 px-3 text-right font-bold text-gray-900">
+                    {{ formatRupiah(dept.total_net_salary ?? dept.amount ?? 0) }}
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Charts -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="bg-white border border-[#DCDEDD] rounded-[16px] p-6">
+          <h3 class="text-brand-dark text-lg font-bold mb-4">Payroll Trend</h3>
+          <VueApexCharts
+            v-if="!loading && payrollReport?.trend"
+            type="area"
+            height="260"
+            :options="payrollTrendOptions"
+            :series="payrollTrendSeries"
+          />
+        </div>
+        <div class="bg-white border border-[#DCDEDD] rounded-[16px] p-6">
+          <h3 class="text-brand-dark text-lg font-bold mb-4">Distribution by Department</h3>
+          <VueApexCharts
+            v-if="!loading && payrollReport?.by_department?.length"
+            type="donut"
+            height="280"
+            :options="payrollByDeptOptions"
+            :series="payrollByDeptSeries"
+          />
+          <p v-else class="text-sm text-gray-500 py-10 text-center">No distribution data available.</p>
+        </div>
       </div>
     </div>
 

@@ -98,6 +98,7 @@ const activityOptions = [
   { value: "employee_exported", label: "Employee PDF Exported" },
   { value: "sensitive_data_viewed", label: "Sensitive Data Viewed" },
   { value: "project_member_removed", label: "Project Member Removed" },
+  { value: "payroll_report_exported", label: "Payroll Report Exported" },
   { value: "create", label: "Create" },
   { value: "update", label: "Update" },
   { value: "delete", label: "Delete" },
