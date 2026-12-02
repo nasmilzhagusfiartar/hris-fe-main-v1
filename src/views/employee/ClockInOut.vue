@@ -26,11 +26,8 @@ const toast = useToastStore();
 const { loading, todayAttendance } = storeToRefs(attendanceStore);
 const { checkIn, checkOut, fetchTodayAttendance } = attendanceStore;
 
-// Role check
-const isEmployee = computed(() => {
-  const roles = authStore.user?.roles || [];
-  return roles.map(r => typeof r === "string" ? r : r.name).includes("employee");
-});
+// Employee profile check (any role with an employee profile can clock in/out)
+const hasEmployeeProfile = computed(() => Boolean(authStore.user?.employee_profile));
 
 // State
 const currentTime = ref("");
@@ -397,16 +394,16 @@ onUnmounted(() => {
 
 <template>
   <div class="p-5">
-    <!-- Non-Employee Notice Banner -->
+    <!-- Non-Employee Profile Notice Banner -->
     <div
-      v-if="!isEmployee"
+      v-if="!hasEmployeeProfile"
       class="mb-6 p-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 flex items-start gap-3 shadow-sm"
     >
       <Info class="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
       <div>
-        <h4 class="font-bold text-sm">Preview Mode (Non-Employee Account)</h4>
+        <h4 class="font-bold text-sm">Preview Mode (No Employee Profile Linked)</h4>
         <p class="text-xs text-amber-700 mt-1 leading-relaxed">
-          You are currently signed in as an Administrator/Manager account (<strong>{{ authStore.user?.name || authStore.user?.email }}</strong>). Daily attendance is restricted to accounts with an employee profile (e.g., <code class="bg-amber-100 px-1 py-0.5 rounded font-semibold text-amber-900">employee@gmail.com</code>).
+          You are currently signed in as <strong>{{ authStore.user?.name || authStore.user?.email }}</strong> without a linked employee profile. Daily attendance is available for accounts linked to an active employee profile.
         </p>
       </div>
     </div>

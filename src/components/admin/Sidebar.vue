@@ -46,6 +46,7 @@ const isFinance = computed(() => userRoles.value.includes("finance"));
 const isVendor = computed(() => Boolean(authStore.user?.is_vendor));
 const isStoreHead = computed(() => Boolean(authStore.user?.is_store_head));
 const headedStoreId = computed(() => authStore.user?.headed_store_id || null);
+const hasEmployeeProfile = computed(() => Boolean(authStore.user?.employee_profile));
 
 const hasFullCtiAccess = computed(() => {
   return (
@@ -78,14 +79,15 @@ const hasManagementAccess = computed(() => {
 });
 
 const hasSelfServiceAccess = computed(() => {
+  if (isSuperAdmin.value && !hasEmployeeProfile.value) return false;
   if (isEmployee.value || isSecurity.value) return true;
   return canOneOf([
     "attendance-my-attendances",
     "attendance-check-in",
     "attendance-check-out",
     "profile-menu",
+    "profile-view",
     "team-view",
-    "payslip-view",
   ]);
 });
 
@@ -516,7 +518,7 @@ const portalSubtitle = computed(() => {
 
           <!-- My Payslips (hidden for vendor sales employees) -->
           <RouterLink
-            v-if="!isVendor && (can('payslip-view') || isEmployee)"
+            v-if="!isVendor && (can('profile-view') || isEmployee)"
             :to="{ name: 'employee.payslips' }"
             class="nav-link border border-[#DCDEDD] rounded-[20px] hover:border-[#0C51D9] hover:border-2 focus:bg-white transition-all duration-300"
             :class="{
@@ -569,7 +571,7 @@ const portalSubtitle = computed(() => {
 
           <!-- My Profile -->
           <RouterLink
-            v-if="can('profile-menu') || isEmployee"
+            v-if="can('profile-menu') || can('profile-view') || isEmployee"
             :to="{ name: 'employee.profile' }"
             class="nav-link border border-[#DCDEDD] rounded-[20px] hover:border-[#0C51D9] hover:border-2 focus:bg-white transition-all duration-300"
             :class="{

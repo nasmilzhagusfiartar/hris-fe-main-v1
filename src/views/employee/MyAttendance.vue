@@ -16,10 +16,15 @@ import {
 import { useAttendanceStore } from "@/stores/attendance";
 import { useLeaveRequestStore } from "@/stores/leaveRequest";
 import { useOptionStore } from "@/stores/option";
+import { useAuthStore } from "@/stores/auth";
 import { useToastStore } from "@/stores/toast";
+import { can } from "@/helpers/permissionHelper";
 import { storeToRefs } from "pinia";
 
+const authStore = useAuthStore();
 const toast = useToastStore();
+const isVendor = computed(() => Boolean(authStore.user?.is_vendor));
+const canCreateLeave = computed(() => !isVendor.value && can("leave-request-create"));
 
 // Utils
 import {
@@ -169,15 +174,17 @@ const route = useRoute();
 
 // Lifecycle
 onMounted(async () => {
-  if (route.query.action === "request-leave") {
+  if (route.query.action === "request-leave" && canCreateLeave.value) {
     openLeaveRequestModal();
   }
-  await Promise.all([
-    fetchAttendances(),
-    fetchStatistics(),
-    fetchMyLeaveRequests(),
-    fetchLeaveTypes()
-  ]);
+  const tasks = [];
+  if (can("attendance-my-attendances")) {
+    tasks.push(fetchAttendances(), fetchStatistics());
+  }
+  if (!isVendor.value && can("leave-request-my-requests")) {
+    tasks.push(fetchMyLeaveRequests(), fetchLeaveTypes());
+  }
+  await Promise.all(tasks);
 });
 </script>
 
@@ -213,7 +220,7 @@ onMounted(async () => {
       </div>
 
       <!-- Overlapped Action Buttons -->
-      <div class="absolute bottom-4 right-6 flex items-center gap-[10px] z-20">
+      <div v-if="canCreateLeave" class="absolute bottom-4 right-6 flex items-center gap-[10px] z-20">
         <button
           @click="openLeaveRequestModal"
           class="btn-primary rounded-[8px] border border-[#2151A0] hover:brightness-110 focus:ring-2 focus:ring-[#0C51D9] transition-all duration-300 blue-gradient blue-btn-shadow px-4 py-3 flex items-center gap-2 shadow-lg"

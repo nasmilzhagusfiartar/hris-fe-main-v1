@@ -39,7 +39,7 @@ export default [
         component: MyPayslips,
         meta: {
             requiresAuth: true,
-            permission: 'payroll-view',
+            permission: 'profile-view',
         },
     },
     {
@@ -48,7 +48,7 @@ export default [
         component: PayslipDetail,
         meta: {
             requiresAuth: true,
-            permission: 'payroll-view',
+            permission: 'profile-view',
         },
     },
 ];
