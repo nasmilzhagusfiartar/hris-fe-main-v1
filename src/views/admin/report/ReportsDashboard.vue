@@ -19,6 +19,7 @@ import { useOptionStore } from "@/stores/option";
 import { useToastStore } from "@/stores/toast";
 import { storeToRefs } from "pinia";
 import { formatRupiah, formatRupiahCompact } from "@/utils/formatUtils";
+import { downloadFile } from "@/utils/downloadFile";
 import { getTimeAgo } from "@/utils/dateUtils";
 import Alert from "@/components/common/Alert.vue";
 import FilterSelect from "@/components/common/FilterSelect.vue";
@@ -98,22 +99,18 @@ const handleExportPayroll = async (format) => {
   else exportingPayrollExcel.value = true;
 
   try {
-    const { blob, filename } = await reportStore.exportPayrollReport(
-      { period: period.value, ...payrollFilters.value },
-      format
-    );
-    const url = window.URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.setAttribute("download", filename);
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    window.URL.revokeObjectURL(url);
+    const ext = isPdf ? "pdf" : "xlsx";
+    await downloadFile("/reports/payroll/export", {
+      params: { period: period.value, ...payrollFilters.value, format: ext },
+      defaultFilename: `payroll-report.${ext}`,
+      mimeType: isPdf
+        ? "application/pdf"
+        : "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    });
     toast.success(`Rekap gaji (${format.toUpperCase()}) berhasil diunduh.`);
   } catch (err) {
     toast.error(
-      err?.response?.data?.message ||
+      err?.message ||
         `Gagal mengunduh rekap gaji (${format.toUpperCase()}).`
     );
   } finally {
@@ -248,59 +245,72 @@ const employeeByTypeOptions = computed(() => ({
 
 const employeeByTypeSeries = computed(() => employeeReport.value?.by_employment_type.map((d) => d.total) || []);
 
-// ----- Export -----
-const exportCsv = () => {
-  let rows = [];
-  if (activeTab.value === "attendance" && attendanceReport.value) {
-    rows = [["Department", "Attendance Rate (%)"], ...attendanceReport.value.by_department.map((d) => [d.department, d.rate])];
-  } else if (activeTab.value === "payroll" && payrollReport.value) {
-    rows = [["Department", "Total Amount (IDR)"], ...payrollReport.value.by_department.map((d) => [d.department, d.amount])];
-  } else if (activeTab.value === "employees" && employeeReport.value) {
-    rows = [["Department", "Total Employees"], ...employeeReport.value.by_department.map((d) => [d.department, d.total])];
-  } else {
-    rows = [["Metric", "Value"]];
-    if (overview.value) {
-      Object.entries(overview.value).forEach(([key, value]) => rows.push([key, value]));
-    }
-  }
+// ----- Backend Export (PDF & Excel) -----
+const exportingExcel = ref(false);
 
-  const csvContent = rows.map((r) => r.join(",")).join("\n");
-  const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
-  const link = document.createElement("a");
-  link.href = URL.createObjectURL(blob);
-  link.download = `report-${activeTab.value}-${new Date().toISOString().slice(0, 10)}.csv`;
-  link.click();
-  URL.revokeObjectURL(link.href);
+const buildActiveReportExportConfig = (format) => {
+  const ext = format === "xlsx" ? "xlsx" : "pdf";
+  const tab = activeTab.value;
+
+  if (tab === "payroll") {
+    return {
+      url: "/reports/payroll/export",
+      params: { format: ext, period: period.value, ...payrollFilters.value },
+      defaultFilename: `report-payroll.${ext}`,
+    };
+  }
+  if (tab === "attendance") {
+    return {
+      url: "/reports/attendance/export",
+      params: { format: ext, period: period.value },
+      defaultFilename: `report-attendance.${ext}`,
+    };
+  }
+  if (tab === "employees") {
+    return {
+      url: "/reports/employees/export",
+      params: { format: ext, period: period.value },
+      defaultFilename: `report-employees.${ext}`,
+    };
+  }
+  return {
+    url: "/reports/overview/export",
+    params: { format: ext, period: period.value },
+    defaultFilename: `report-overview.${ext}`,
+  };
+};
+
+const exportExcel = async () => {
+  if (exportingExcel.value) return;
+  exportingExcel.value = true;
+  try {
+    const cfg = buildActiveReportExportConfig("xlsx");
+    await downloadFile(cfg.url, {
+      params: cfg.params,
+      defaultFilename: cfg.defaultFilename,
+      mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    });
+    toast.success(`Laporan ${activeTab.value} (Excel) berhasil diunduh.`);
+  } catch (err) {
+    toast.error(err?.message || "Gagal mengexport laporan Excel.");
+  } finally {
+    exportingExcel.value = false;
+  }
 };
 
 const exportPdf = async () => {
+  if (exporting.value) return;
   exporting.value = true;
   try {
-    const { default: jsPDF } = await import("jspdf");
-    await import("jspdf-autotable");
-
-    const doc = new jsPDF();
-    doc.setFontSize(16);
-    doc.text(`HIP HRIS Report - ${activeTab.value.toUpperCase()}`, 14, 18);
-    doc.setFontSize(10);
-    doc.text(`Generated on ${new Date().toLocaleDateString("id-ID")}`, 14, 25);
-
-    let head = [["Department", "Value"]];
-    let body = [];
-
-    if (activeTab.value === "attendance" && attendanceReport.value) {
-      body = attendanceReport.value.by_department.map((d) => [d.department, `${d.rate}%`]);
-    } else if (activeTab.value === "payroll" && payrollReport.value) {
-      body = payrollReport.value.by_department.map((d) => [d.department, formatRupiah(d.amount)]);
-    } else if (activeTab.value === "employees" && employeeReport.value) {
-      body = employeeReport.value.by_department.map((d) => [d.department, d.total]);
-    } else if (overview.value) {
-      head = [["Metric", "Value"]];
-      body = Object.entries(overview.value).map(([key, value]) => [key.replaceAll("_", " "), value]);
-    }
-
-    doc.autoTable({ startY: 32, head, body, headStyles: { fillColor: [12, 81, 217] } });
-    doc.save(`report-${activeTab.value}-${new Date().toISOString().slice(0, 10)}.pdf`);
+    const cfg = buildActiveReportExportConfig("pdf");
+    await downloadFile(cfg.url, {
+      params: cfg.params,
+      defaultFilename: cfg.defaultFilename,
+      mimeType: "application/pdf",
+    });
+    toast.success(`Laporan ${activeTab.value} (PDF) berhasil diunduh.`);
+  } catch (err) {
+    toast.error(err?.message || "Gagal mengexport laporan PDF.");
   } finally {
     exporting.value = false;
   }
@@ -332,11 +342,12 @@ const exportPdf = async () => {
         </div>
 
         <button
-          @click="exportCsv"
-          class="flex items-center gap-2 px-4 py-2.5 border border-[#DCDEDD] rounded-[12px] text-sm font-medium text-brand-dark hover:border-[#0C51D9] hover:border-2 transition-all duration-300"
+          @click="exportExcel"
+          :disabled="exportingExcel"
+          class="flex items-center gap-2 px-4 py-2.5 border border-[#DCDEDD] rounded-[12px] text-sm font-medium text-brand-dark hover:border-[#0C51D9] hover:border-2 transition-all duration-300 disabled:opacity-60"
         >
           <FileSpreadsheet class="w-4 h-4" />
-          CSV
+          {{ exportingExcel ? "Exporting..." : "Export Excel" }}
         </button>
 
         <button

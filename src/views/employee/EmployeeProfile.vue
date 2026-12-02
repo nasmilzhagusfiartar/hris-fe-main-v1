@@ -12,6 +12,7 @@ import {
   capitalize,
 } from "@/utils/formatUtils.js";
 import { getImageUrl, handleImageError } from "@/helpers/imageHelper";
+import { downloadFile } from "@/utils/downloadFile";
 import {
   Download,
   Loader2,
@@ -46,38 +47,13 @@ const downloadMyProfilePdf = async () => {
   if (exportingMyPdf.value || !profile.value?.id) return;
   exportingMyPdf.value = true;
   try {
-    const response = await axiosInstance.get("/my-profile/export-pdf", {
-      responseType: "blob",
+    await downloadFile("/my-profile/export-pdf", {
+      defaultFilename: `employee-${profile.value?.code || "profile"}.pdf`,
+      mimeType: "application/pdf",
     });
-    const disposition = response.headers?.["content-disposition"];
-    const match = disposition?.match(/filename="?([^";]+)"?/i);
-    const filename = match?.[1] || `employee-${profile.value?.code || "profile"}.pdf`;
-
-    const blob = new Blob([response.data], { type: "application/pdf" });
-    const url = window.URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.setAttribute("download", filename);
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    window.URL.revokeObjectURL(url);
-
     toast.success("Your profile PDF has been downloaded.");
   } catch (err: any) {
-    let message = "Failed to download profile PDF.";
-    if (err?.response?.data instanceof Blob) {
-      try {
-        const text = await err.response.data.text();
-        const parsed = JSON.parse(text);
-        if (parsed?.message) message = parsed.message;
-      } catch {
-        // fallback message
-      }
-    } else if (err?.response?.data?.message) {
-      message = err.response.data.message;
-    }
-    toast.error(message);
+    toast.error(err?.message || "Failed to download profile PDF.");
   } finally {
     exportingMyPdf.value = false;
   }

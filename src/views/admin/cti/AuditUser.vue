@@ -7,6 +7,7 @@ import { useToastStore } from "@/stores/toast";
 import { axiosInstance } from "@/plugins/axios";
 import { getImageUrl, handleImageError } from "@/helpers/imageHelper";
 import { getTimezoneLabel } from "@/utils/dateUtils";
+import { downloadFile } from "@/utils/downloadFile";
 import SearchInput from "@/components/common/SearchInput.vue";
 import FilterSelect from "@/components/common/FilterSelect.vue";
 import Pagination from "@/components/common/Pagination.vue";
@@ -389,55 +390,29 @@ const exportReport = async (format = "pdf") => {
   exportingFormat.value = format;
 
   try {
-    const params = { format };
-    if (activityFilter.value) params.activity_type = activityFilter.value;
-    if (searchQuery.value.trim() !== "") params.search = searchQuery.value.trim();
-    if (startDate.value) params.start_date = startDate.value;
-    if (endDate.value) params.end_date = endDate.value;
-
-    const response = await axiosInstance.get("/cti/audit-logs/export", {
-      params,
-      responseType: "blob",
-    });
-
-    const contentDisposition = response.headers?.["content-disposition"] || "";
-    const match = contentDisposition.match(/filename="?([^";]+)"?/i);
     const ext = format === "xlsx" ? "xlsx" : "pdf";
-    const filename = match?.[1] || `audit-log-report.${ext}`;
-
-    const blob = new Blob([response.data], {
-      type:
-        response.headers?.["content-type"] ||
-        (ext === "xlsx"
+    await downloadFile("/cti/audit-logs/export", {
+      params: {
+        format: ext,
+        activity_type: activityFilter.value || undefined,
+        search: searchQuery.value.trim() || undefined,
+        start_date: startDate.value || undefined,
+        end_date: endDate.value || undefined,
+      },
+      defaultFilename: `audit-log-report.${ext}`,
+      mimeType:
+        ext === "xlsx"
           ? "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-          : "application/pdf"),
+          : "application/pdf",
     });
-    const url = window.URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = filename;
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    window.URL.revokeObjectURL(url);
 
     toastStore.success(
       `Laporan audit (${ext.toUpperCase()}) berhasil diunduh.`
     );
   } catch (err) {
-    let message = `Gagal mengexport laporan audit (${format.toUpperCase()}).`;
-    if (err?.response?.data instanceof Blob) {
-      try {
-        const text = await err.response.data.text();
-        const parsed = JSON.parse(text);
-        if (parsed?.message) message = parsed.message;
-      } catch {
-        // Fallback to default message
-      }
-    } else if (err?.response?.data?.message) {
-      message = err.response.data.message;
-    }
-    toastStore.error(message);
+    toastStore.error(
+      err?.message || `Gagal mengexport laporan audit (${format.toUpperCase()}).`
+    );
   } finally {
     exportingFormat.value = null;
   }

@@ -17,6 +17,7 @@ import {
   ArrowDownRight,
 } from "lucide-vue-next";
 import Pagination from "@/components/common/Pagination.vue";
+import { downloadFile } from "@/utils/downloadFile";
 
 const { t, locale } = useI18n();
 const router = useRouter();
@@ -68,13 +69,10 @@ const handlePerPageChange = (perPage) => {
 
 const handleDownload = async (id) => {
   try {
-    const blob = await downloadPayslip(id);
-    const url = window.URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `payslip-${id}.pdf`;
-    link.click();
-    window.URL.revokeObjectURL(url);
+    await downloadFile(`/my-payslips/${id}/download`, {
+      defaultFilename: `payslip-${id}.pdf`,
+      mimeType: "application/pdf",
+    });
   } catch (error) {
     console.error("Error downloading payslip:", error);
   }

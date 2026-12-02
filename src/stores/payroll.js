@@ -1,6 +1,7 @@
 import { defineStore } from "pinia";
 import { axiosInstance } from '@/plugins/axios';
 import { handleError } from "@/helpers/errorHelper";
+import { downloadFile } from "@/utils/downloadFile";
 
 export const usePayrollStore = defineStore("payroll", {
     state: () => ({
@@ -212,36 +213,14 @@ export const usePayrollStore = defineStore("payroll", {
 
         async exportExcel(id) {
             this.loading = true;
-
             try {
-                const response = await axiosInstance.get(`/payrolls/${id}/export-excel`, {
-                    responseType: 'blob'
+                await downloadFile(`/payrolls/${id}/export-excel`, {
+                    defaultFilename: `payroll-${id}.xlsx`,
+                    mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
                 });
-
-                // Create blob link to download
-                const url = window.URL.createObjectURL(new Blob([response.data]));
-                const link = document.createElement('a');
-                link.href = url;
-
-                // Get filename from response headers or use default
-                const contentDisposition = response.headers['content-disposition'];
-                let filename = 'Payroll_Export.xlsx';
-                if (contentDisposition) {
-                    const filenameMatch = contentDisposition.match(/filename="(.+)"/);
-                    if (filenameMatch && filenameMatch.length === 2) {
-                        filename = filenameMatch[1];
-                    }
-                }
-
-                link.setAttribute('download', filename);
-                document.body.appendChild(link);
-                link.click();
-                link.remove();
-                window.URL.revokeObjectURL(url);
-
                 this.success = 'Excel file downloaded successfully';
             } catch (error) {
-                this.error = handleError(error);
+                this.error = error?.message || handleError(error);
                 throw error;
             } finally {
                 this.loading = false;

@@ -40,13 +40,11 @@ onMounted(async () => {
 
 const handleDownload = async () => {
   try {
-    const blob = await payrollStore.downloadPayslip(route.params.id);
-    const url = window.URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `payslip-${route.params.id}.pdf`;
-    link.click();
-    window.URL.revokeObjectURL(url);
+    const { downloadFile } = await import("@/utils/downloadFile");
+    await downloadFile(`/my-payslips/${route.params.id}/download`, {
+      defaultFilename: `payslip-${route.params.id}.pdf`,
+      mimeType: "application/pdf",
+    });
   } catch (error) {
     console.error("Error downloading payslip:", error);
   }
