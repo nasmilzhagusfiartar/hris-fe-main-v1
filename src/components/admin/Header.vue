@@ -22,6 +22,7 @@ import { useClickOutside } from "@/composables/useClickOutside";
 import { getTimeAgo } from "@/utils/dateUtils";
 import { formatRoleLabel } from "@/plugins/i18n";
 import ConfirmationModal from "@/components/common/ConfirmationModal.vue";
+import ThemeToggle from "@/components/common/ThemeToggle.vue";
 
 const { t, te } = useI18n();
 
@@ -181,8 +182,9 @@ onUnmounted(() => {
       </div>
 
       <div class="flex items-center gap-2 sm:gap-4 shrink-0">
-        <!-- Action Buttons: Notifications & Settings (Chat Removed) -->
-        <div class="flex items-center gap-2.5 sm:gap-3">
+        <!-- Action Buttons: Theme, Notifications & Settings -->
+        <div class="flex items-center gap-2 sm:gap-3">
+          <ThemeToggle />
           <!-- Notification Bell -->
           <div ref="notificationDropdownRef" class="relative">
             <button

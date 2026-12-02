@@ -3,10 +3,41 @@
 @tailwind utilities;
 
 
+:root {
+    --color-bg-canvas: #F7F8FA;
+    --color-bg-surface: #FFFFFF;
+    --color-bg-surface-muted: #F9FAFB;
+    --color-bg-surface-hover: #F3F4F6;
+    --color-border: #DCDEDD;
+    --color-border-subtle: #E5E7EB;
+    --color-text-primary: #0C1C3C;
+    --color-text-secondary: #6B7280;
+    --color-brand: #0C51D9;
+    --color-success: #059669;
+    --color-warning: #D97706;
+    --color-danger: #DC2626;
+}
+
+.dark {
+    --color-bg-canvas: #0B1120;
+    --color-bg-surface: #111827;
+    --color-bg-surface-muted: #1E293B;
+    --color-bg-surface-hover: #243045;
+    --color-border: #2B3954;
+    --color-border-subtle: #1F2A40;
+    --color-text-primary: #F1F5F9;
+    --color-text-secondary: #94A3B8;
+    --color-brand: #3B82F6;
+    --color-success: #34D399;
+    --color-warning: #FBBF24;
+    --color-danger: #F87171;
+}
+
 html,
 body {
     font-family: "Plus Jakarta Sans", sans-serif;
-    color: #0C1C3C;
+    background-color: var(--color-bg-canvas);
+    color: var(--color-text-primary);
     overflow-x: hidden;
     max-width: 100%;
 }
@@ -167,4 +198,246 @@ body {
 .badge-247 {
     background-color: #EBF8FF;
     color: #1E40AF;
+}
+
+/* =====================================================================
+   DARK MODE DESIGN TOKEN OVERRIDES (WCAG AA Contrast, Light Untouched)
+   ===================================================================== */
+.dark body,
+.dark #app,
+.dark .main-content {
+    background-color: var(--color-bg-canvas);
+    color: var(--color-text-primary);
+}
+
+.dark .text-brand-dark,
+.dark .section-title {
+    color: var(--color-text-primary) !important;
+}
+
+.dark .text-brand-light {
+    color: var(--color-text-secondary) !important;
+}
+
+.dark .text-success {
+    color: var(--color-success);
+}
+
+.dark .text-danger {
+    color: var(--color-danger);
+}
+
+/* Surfaces & Cards */
+.dark .bg-white,
+.dark .bg-white\/80,
+.dark .page-header,
+.dark #sidebar {
+    background-color: var(--color-bg-surface) !important;
+    color: var(--color-text-primary);
+}
+
+.dark .bg-gray-50,
+.dark .bg-gray-50\/50,
+.dark .bg-gray-50\/70,
+.dark .bg-gray-50\/80,
+.dark .bg-slate-50 {
+    background-color: var(--color-bg-surface-muted) !important;
+}
+
+.dark .bg-gray-100,
+.dark .bg-gray-200 {
+    background-color: #1E293B !important;
+}
+
+/* Borders */
+.dark .border-\[\#DCDEDD\],
+.dark .border-gray-100,
+.dark .border-gray-200,
+.dark .border-gray-200\/50,
+.dark .border-gray-300,
+.dark .divide-gray-100 > :not([hidden]) ~ :not([hidden]),
+.dark .divide-gray-200 > :not([hidden]) ~ :not([hidden]) {
+    border-color: var(--color-border) !important;
+}
+
+/* Text contrast (WCAG AA) */
+.dark .text-gray-900,
+.dark .text-gray-800,
+.dark .text-slate-900 {
+    color: #F8FAFC !important;
+}
+
+.dark .text-gray-700,
+.dark .text-slate-700 {
+    color: #E2E8F0 !important;
+}
+
+.dark .text-gray-600,
+.dark .text-gray-500,
+.dark .text-slate-600,
+.dark .text-slate-500 {
+    color: #94A3B8 !important;
+}
+
+.dark .text-gray-400 {
+    color: #94A3B8 !important;
+}
+
+/* Sidebar Navigation */
+.dark .nav-link {
+    background-color: var(--color-bg-surface-muted);
+    color: var(--color-text-primary);
+}
+
+.dark .nav-link:hover {
+    background-color: var(--color-bg-surface-hover);
+}
+
+.dark .nav-link-active {
+    background: linear-gradient(266deg, #0C51D9 0%, #1D4ED8 100%) !important;
+    border-color: #3B82F6 !important;
+    color: #FFFFFF !important;
+}
+
+/* Form Inputs, Selects & Textareas */
+.dark input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+.dark select,
+.dark textarea {
+    background-color: #0F172A !important;
+    color: #F1F5F9 !important;
+    border-color: var(--color-border) !important;
+}
+
+.dark input::placeholder,
+.dark textarea::placeholder {
+    color: #64748B !important;
+}
+
+.dark input:disabled,
+.dark select:disabled,
+.dark textarea:disabled,
+.dark input[readonly] {
+    background-color: #1E293B !important;
+    color: #94A3B8 !important;
+}
+
+/* Hover States */
+.dark .hover\:bg-gray-50:hover,
+.dark .hover\:bg-gray-100:hover,
+.dark .hover\:bg-blue-50\/40:hover,
+.dark .hover\:bg-blue-50\/50:hover {
+    background-color: var(--color-bg-surface-hover) !important;
+}
+
+/* Soft Tinted Accent Backgrounds (Badges, Icon Boxes, Kanban Columns, Info Boxes) */
+.dark .bg-blue-50,
+.dark .bg-blue-50\/40,
+.dark .bg-blue-50\/20,
+.dark .bg-indigo-50 {
+    background-color: rgba(37, 99, 235, 0.16) !important;
+}
+.dark .bg-blue-100,
+.dark .bg-blue-200 {
+    background-color: rgba(37, 99, 235, 0.28) !important;
+}
+.dark .text-blue-900,
+.dark .text-blue-800,
+.dark .text-blue-700 {
+    color: #93C5FD !important;
+}
+
+.dark .bg-green-50,
+.dark .bg-emerald-50 {
+    background-color: rgba(16, 185, 129, 0.15) !important;
+}
+.dark .bg-green-100,
+.dark .bg-emerald-100,
+.dark .bg-green-200 {
+    background-color: rgba(16, 185, 129, 0.25) !important;
+}
+.dark .text-green-900,
+.dark .text-green-800,
+.dark .text-green-700,
+.dark .text-emerald-900,
+.dark .text-emerald-800,
+.dark .text-emerald-700 {
+    color: #6EE7B7 !important;
+}
+
+.dark .bg-amber-50,
+.dark .bg-yellow-50,
+.dark .bg-orange-50 {
+    background-color: rgba(245, 158, 11, 0.16) !important;
+}
+.dark .bg-amber-100,
+.dark .bg-yellow-100,
+.dark .bg-yellow-200 {
+    background-color: rgba(245, 158, 11, 0.26) !important;
+}
+.dark .text-amber-900,
+.dark .text-amber-800,
+.dark .text-amber-700,
+.dark .text-yellow-800,
+.dark .text-yellow-700 {
+    color: #FCD34D !important;
+}
+
+.dark .bg-red-50 {
+    background-color: rgba(239, 68, 68, 0.16) !important;
+}
+.dark .bg-red-100 {
+    background-color: rgba(239, 68, 68, 0.26) !important;
+}
+.dark .text-red-900,
+.dark .text-red-800,
+.dark .text-red-700 {
+    color: #FCA5A5 !important;
+}
+
+.dark .bg-purple-50 {
+    background-color: rgba(147, 51, 234, 0.18) !important;
+}
+.dark .bg-purple-100 {
+    background-color: rgba(147, 51, 234, 0.28) !important;
+}
+.dark .text-purple-900,
+.dark .text-purple-800,
+.dark .text-purple-700 {
+    color: #D8B4FE !important;
+}
+
+/* ApexCharts Dark Mode Support */
+.dark .apexcharts-text,
+.dark .apexcharts-legend-text,
+.dark .apexcharts-datalabel-label,
+.dark .apexcharts-datalabel-value {
+    fill: #CBD5E1 !important;
+    color: #CBD5E1 !important;
+}
+
+.dark .apexcharts-gridline,
+.dark .apexcharts-xaxis line,
+.dark .apexcharts-yaxis line {
+    stroke: #2B3954 !important;
+}
+
+.dark .apexcharts-tooltip {
+    background: #0F172A !important;
+    border-color: #334155 !important;
+    color: #F8FAFC !important;
+}
+
+.dark .apexcharts-tooltip-title {
+    background: #1E293B !important;
+    border-color: #334155 !important;
+    color: #F8FAFC !important;
+}
+
+/* Print remains strictly light */
+@media print {
+    html.dark,
+    html.dark body {
+        background-color: #FFFFFF !important;
+        color: #111827 !important;
+    }
 }

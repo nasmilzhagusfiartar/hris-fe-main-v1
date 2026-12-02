@@ -3,6 +3,7 @@ import { useAuthStore } from "@/stores/auth";
 import { ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import Alert from "@/components/common/Alert.vue";
+import ThemeToggle from "@/components/common/ThemeToggle.vue";
 import Input from "@/components/common/form/Input.vue";
 import PasswordInput from "@/components/common/form/PasswordInput.vue";
 import {
@@ -123,6 +124,7 @@ const handleBackToLogin = () => {
             <p class="text-brand-dark text-xs font-normal">{{ t("auth.brandSubtitle") }}</p>
           </div>
         </div>
+        <ThemeToggle />
       </div>
 
       <!-- STEP 1: EMAIL & PASSWORD LOGIN -->
