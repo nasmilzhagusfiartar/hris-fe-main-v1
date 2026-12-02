@@ -16,7 +16,7 @@ import {
   ArrowUpRight,
   ArrowDownRight,
 } from "lucide-vue-next";
-import Pagination from "@/components/admin/team/Pagination.vue";
+import Pagination from "@/components/common/Pagination.vue";
 
 const { t, locale } = useI18n();
 const router = useRouter();

@@ -1,7 +1,7 @@
 <script setup>
 import Statistic from "@/components/admin/team/Statistic.vue";
 import CardList from "@/components/admin/team/CardList.vue";
-import Pagination from "@/components/admin/team/Pagination.vue";
+import Pagination from "@/components/common/Pagination.vue";
 import SearchInput from "@/components/common/SearchInput.vue";
 import FilterSelect from "@/components/common/FilterSelect.vue";
 import { useTeamStore } from "@/stores/team";

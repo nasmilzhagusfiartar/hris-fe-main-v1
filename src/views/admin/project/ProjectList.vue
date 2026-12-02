@@ -8,7 +8,7 @@ import { useStoreStore } from "@/stores/store";
 import { storeToRefs } from "pinia";
 import { Plus, Briefcase, SearchX, RotateCcw } from "lucide-vue-next";
 import { ref, computed, onMounted, watch } from "vue";
-import Pagination from "@/components/admin/team/Pagination.vue";
+import Pagination from "@/components/common/Pagination.vue";
 import { debounce } from "lodash";
 import { can } from "@/helpers/permissionHelper";
 import Alert from "@/components/common/Alert.vue";

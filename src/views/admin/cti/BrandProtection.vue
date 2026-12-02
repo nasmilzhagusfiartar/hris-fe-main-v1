@@ -879,7 +879,7 @@ import { useToastStore } from '@/stores/toast';
 import { useDismissibleModal } from '@/composables/useDismissibleModal';
 import { can } from '@/helpers/permissionHelper';
 import { formatDateTimeWithTz } from '@/utils/dateUtils';
-import Pagination from '@/components/admin/team/Pagination.vue';
+import Pagination from '@/components/common/Pagination.vue';
 import SearchInput from '@/components/common/SearchInput.vue';
 
 const route = useRoute();

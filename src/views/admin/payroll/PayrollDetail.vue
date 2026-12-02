@@ -18,7 +18,7 @@ import {
   ChevronUp,
 } from "lucide-vue-next";
 import { debounce } from "lodash";
-import Pagination from "@/components/admin/payroll/Pagination.vue";
+import Pagination from "@/components/common/Pagination.vue";
 import SearchInput from "@/components/common/SearchInput.vue";
 import FilterSelect from "@/components/common/FilterSelect.vue";
 import { formatRupiah, formatRupiahCompact } from "@/utils/formatUtils";

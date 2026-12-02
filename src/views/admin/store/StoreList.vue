@@ -27,7 +27,7 @@ import { useToastStore } from "@/stores/toast";
 import { can } from "@/helpers/permissionHelper";
 import { translateApiMessage } from "@/utils/apiMessage";
 import { useDismissibleModal } from "@/composables/useDismissibleModal";
-import Pagination from "@/components/admin/team/Pagination.vue";
+import Pagination from "@/components/common/Pagination.vue";
 import SearchInput from "@/components/common/SearchInput.vue";
 import FilterSelect from "@/components/common/FilterSelect.vue";
 
@@ -38,10 +38,14 @@ const teamStore = useTeamStore();
 const employeeStore = useEmployeeStore();
 const toast = useToastStore();
 const { stores, meta, loading } = storeToRefs(storeStore);
-const { teams: allTeams, loading: loadingTeams } = storeToRefs(teamStore);
+const { teams: allTeams, meta: teamMeta, loading: loadingTeams } = storeToRefs(teamStore);
 const { employees: headCandidates } = storeToRefs(employeeStore);
 
 const activeTab = ref("locations");
+const teamServerOptions = ref({
+  page: 1,
+  row_per_page: 15,
+});
 const teamFilters = ref({
   search: "",
   store_id: "",
@@ -49,17 +53,30 @@ const teamFilters = ref({
 });
 
 const loadAllTeams = async () => {
-  await teamStore.fetchTeams({
+  await teamStore.fetchTeamsPaginated({
+    ...teamServerOptions.value,
     search: teamFilters.value.search || undefined,
     store_id: teamFilters.value.store_id || undefined,
     status: teamFilters.value.status || undefined,
   });
 };
 
+const handleTeamPageChange = (page) => {
+  teamServerOptions.value.page = page;
+  loadAllTeams();
+};
+
+const handleTeamPerPageChange = (perPage) => {
+  teamServerOptions.value.row_per_page = perPage;
+  teamServerOptions.value.page = 1;
+  loadAllTeams();
+};
+
 watch(
   teamFilters,
   debounce(() => {
     if (activeTab.value === "teams") {
+      teamServerOptions.value.page = 1;
       loadAllTeams();
     }
   }, 300),
@@ -530,6 +547,7 @@ onMounted(async () => {
         <Pagination
           :meta="meta"
           :loading="loading"
+          item-label="locations"
           @page-change="handlePageChange"
           @per-page-change="handlePerPageChange"
         />
@@ -639,6 +657,15 @@ onMounted(async () => {
               </tr>
             </tbody>
           </table>
+        </div>
+        <div v-if="teamMeta && teamMeta.total > 0" class="p-4 border-t border-gray-200">
+          <Pagination
+            :meta="teamMeta"
+            :loading="loadingTeams"
+            item-label="teams"
+            @page-change="handleTeamPageChange"
+            @per-page-change="handleTeamPerPageChange"
+          />
         </div>
       </div>
     </template>
