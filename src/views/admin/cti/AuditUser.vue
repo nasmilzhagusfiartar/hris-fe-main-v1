@@ -3,11 +3,13 @@ import { ref, computed, watch, onMounted, onBeforeUnmount } from "vue";
 import { useRoute } from "vue-router";
 import { useI18n } from "vue-i18n";
 import { useAuthStore } from "@/stores/auth";
+import { useToastStore } from "@/stores/toast";
 import { axiosInstance } from "@/plugins/axios";
 import { getImageUrl, handleImageError } from "@/helpers/imageHelper";
 import { getTimezoneLabel } from "@/utils/dateUtils";
 import SearchInput from "@/components/common/SearchInput.vue";
 import FilterSelect from "@/components/common/FilterSelect.vue";
+import Pagination from "@/components/common/Pagination.vue";
 import {
   ShieldCheck,
   Monitor,
@@ -25,9 +27,9 @@ import {
   X,
   RefreshCw,
   AlertTriangle,
-  Printer,
-  ChevronLeft,
-  ChevronRight,
+  FileText,
+  FileSpreadsheet,
+  Loader2,
   LogIn,
   LogOut,
   PlusCircle,
@@ -42,6 +44,7 @@ import {
 const { t } = useI18n();
 const route = useRoute();
 const authStore = useAuthStore();
+const toastStore = useToastStore();
 const activeTimezoneLabel = computed(() => getTimezoneLabel());
 
 // Audit Logs State
@@ -99,6 +102,12 @@ const activityOptions = [
   { value: "sensitive_data_viewed", label: "Sensitive Data Viewed" },
   { value: "project_member_removed", label: "Project Member Removed" },
   { value: "payroll_report_exported", label: "Payroll Report Exported" },
+  { value: "audit_log_exported", label: "Audit Log Exported" },
+  { value: "department_created", label: "Department Created" },
+  { value: "department_updated", label: "Department Updated" },
+  { value: "department_activated", label: "Department Activated" },
+  { value: "department_deactivated", label: "Department Deactivated" },
+  { value: "department_deleted", label: "Department Deleted" },
   { value: "create", label: "Create" },
   { value: "update", label: "Update" },
   { value: "delete", label: "Delete" },
@@ -373,8 +382,65 @@ const handleKeydown = (e) => {
   }
 };
 
-const printReport = () => {
-  window.print();
+const exportingFormat = ref(null);
+
+const exportReport = async (format = "pdf") => {
+  if (exportingFormat.value) return;
+  exportingFormat.value = format;
+
+  try {
+    const params = { format };
+    if (activityFilter.value) params.activity_type = activityFilter.value;
+    if (searchQuery.value.trim() !== "") params.search = searchQuery.value.trim();
+    if (startDate.value) params.start_date = startDate.value;
+    if (endDate.value) params.end_date = endDate.value;
+
+    const response = await axiosInstance.get("/cti/audit-logs/export", {
+      params,
+      responseType: "blob",
+    });
+
+    const contentDisposition = response.headers?.["content-disposition"] || "";
+    const match = contentDisposition.match(/filename="?([^";]+)"?/i);
+    const ext = format === "xlsx" ? "xlsx" : "pdf";
+    const filename = match?.[1] || `audit-log-report.${ext}`;
+
+    const blob = new Blob([response.data], {
+      type:
+        response.headers?.["content-type"] ||
+        (ext === "xlsx"
+          ? "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+          : "application/pdf"),
+    });
+    const url = window.URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.URL.revokeObjectURL(url);
+
+    toastStore.success(
+      `Laporan audit (${ext.toUpperCase()}) berhasil diunduh.`
+    );
+  } catch (err) {
+    let message = `Gagal mengexport laporan audit (${format.toUpperCase()}).`;
+    if (err?.response?.data instanceof Blob) {
+      try {
+        const text = await err.response.data.text();
+        const parsed = JSON.parse(text);
+        if (parsed?.message) message = parsed.message;
+      } catch {
+        // Fallback to default message
+      }
+    } else if (err?.response?.data?.message) {
+      message = err.response.data.message;
+    }
+    toastStore.error(message);
+  } finally {
+    exportingFormat.value = null;
+  }
 };
 
 onMounted(() => {
@@ -410,12 +476,12 @@ onBeforeUnmount(() => {
         </div>
       </div>
 
-      <div class="flex items-center gap-2.5 self-start sm:self-auto">
+      <div class="flex flex-wrap items-center gap-2.5 self-start sm:self-auto">
         <button
           type="button"
           @click="fetchAuditLogs(currentPage)"
           :disabled="loading"
-          class="inline-flex items-center gap-2 px-3.5 py-2.5 border border-[#DCDEDD] rounded-[12px] text-sm font-semibold text-brand-dark bg-white hover:border-[#0C51D9] hover:bg-gray-50 transition-all disabled:opacity-50"
+          class="inline-flex items-center gap-2 px-3.5 py-2.5 min-h-[40px] border border-[#DCDEDD] rounded-[12px] text-sm font-semibold text-brand-dark bg-white hover:border-[#0C51D9] hover:bg-gray-50 transition-all disabled:opacity-50"
           :aria-label="t('common.refresh')"
         >
           <RefreshCw class="w-4 h-4" :class="{ 'animate-spin': loading }" />
@@ -424,11 +490,24 @@ onBeforeUnmount(() => {
 
         <button
           type="button"
-          @click="printReport"
-          class="inline-flex items-center gap-2 px-4 py-2.5 rounded-[12px] text-sm font-semibold text-white bg-[#0C51D9] hover:bg-blue-700 transition-all shadow-sm"
+          @click="exportReport('pdf')"
+          :disabled="Boolean(exportingFormat) || loading"
+          class="inline-flex items-center gap-2 px-4 py-2.5 min-h-[40px] rounded-[12px] text-sm font-semibold text-white bg-[#0C51D9] hover:bg-blue-700 transition-all shadow-sm disabled:opacity-60"
         >
-          <Printer class="w-4 h-4" />
-          <span>{{ t("cti.printReport") }}</span>
+          <Loader2 v-if="exportingFormat === 'pdf'" class="w-4 h-4 animate-spin" />
+          <FileText v-else class="w-4 h-4" />
+          <span>Export PDF</span>
+        </button>
+
+        <button
+          type="button"
+          @click="exportReport('xlsx')"
+          :disabled="Boolean(exportingFormat) || loading"
+          class="inline-flex items-center gap-2 px-4 py-2.5 min-h-[40px] rounded-[12px] text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700 transition-all shadow-sm disabled:opacity-60"
+        >
+          <Loader2 v-if="exportingFormat === 'xlsx'" class="w-4 h-4 animate-spin" />
+          <FileSpreadsheet v-else class="w-4 h-4" />
+          <span>Export Excel</span>
         </button>
       </div>
     </div>
@@ -1059,70 +1138,14 @@ onBeforeUnmount(() => {
         </div>
 
         <!-- Server-Side Pagination Footer -->
-        <div
-          class="mt-5 pt-4 border-t border-gray-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4"
-        >
-          <div class="flex items-center gap-3 text-xs text-gray-600">
-            <span>
-              Showing
-              <strong class="text-gray-900">{{ meta.from || 0 }}</strong> –
-              <strong class="text-gray-900">{{ meta.to || 0 }}</strong> of
-              <strong class="text-gray-900">{{ meta.total || 0 }}</strong> logs
-            </span>
-
-            <div class="flex items-center gap-1.5">
-              <label for="audit-per-page" class="text-gray-500">Rows:</label>
-              <select
-                id="audit-per-page"
-                v-model.number="perPage"
-                class="px-2 py-1 border border-gray-300 rounded-md text-xs bg-white focus:outline-none focus:border-[#0C51D9]"
-              >
-                <option :value="10">10</option>
-                <option :value="15">15</option>
-                <option :value="25">25</option>
-                <option :value="50">50</option>
-              </select>
-            </div>
-          </div>
-
-          <!-- Page Buttons -->
-          <div class="flex items-center gap-1.5 self-end sm:self-auto">
-            <button
-              type="button"
-              @click="goToPage(meta.current_page - 1)"
-              :disabled="meta.current_page <= 1 || loading"
-              class="inline-flex items-center gap-1 px-3 py-1.5 rounded-[8px] border border-[#DCDEDD] text-xs font-semibold text-gray-700 bg-white hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed"
-            >
-              <ChevronLeft class="w-4 h-4" />
-              <span>Prev</span>
-            </button>
-
-            <button
-              v-for="page in visiblePages"
-              :key="page"
-              type="button"
-              @click="goToPage(page)"
-              class="min-w-[34px] h-[34px] px-2.5 rounded-[8px] text-xs font-bold border transition-colors"
-              :class="
-                page === meta.current_page
-                  ? 'bg-[#0C51D9] text-white border-[#0C51D9]'
-                  : 'bg-white text-gray-700 border-[#DCDEDD] hover:border-[#0C51D9]'
-              "
-            >
-              {{ page }}
-            </button>
-
-            <button
-              type="button"
-              @click="goToPage(meta.current_page + 1)"
-              :disabled="meta.current_page >= meta.last_page || loading"
-              class="inline-flex items-center gap-1 px-3 py-1.5 rounded-[8px] border border-[#DCDEDD] text-xs font-semibold text-gray-700 bg-white hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed"
-            >
-              <span>Next</span>
-              <ChevronRight class="w-4 h-4" />
-            </button>
-          </div>
-        </div>
+        <Pagination
+          :meta="meta"
+          :loading="loading"
+          item-label="logs"
+          :per-page-options="[10, 15, 25, 50]"
+          @page-change="goToPage"
+          @per-page-change="(val) => (perPage = val)"
+        />
       </div>
     </div>
 
