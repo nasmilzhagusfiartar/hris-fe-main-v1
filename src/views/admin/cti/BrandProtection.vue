@@ -39,6 +39,7 @@
         Typosquatting <GlobeIcon class="w-4 h-4" />
       </button>
       <button 
+        v-if="canManageDomains"
         @click="currentTab = 'monitored'" 
         :class="currentTab === 'monitored' ? 'bg-blue-600 text-white' : 'bg-white text-gray-700 border border-gray-300 hover:bg-gray-50'" 
         class="shrink-0 px-4 sm:px-6 py-2.5 min-h-[42px] rounded-full text-sm sm:text-base font-semibold transition-colors shadow-sm flex items-center gap-2">
@@ -711,8 +712,8 @@
       </div>
     </div>
 
-    <!-- TAB 6: MONITORED DOMAINS -->
-    <div v-if="hasFullBrandProtectionAccess" v-show="currentTab === 'monitored'" class="space-y-6">
+    <!-- TAB 6: MONITORED DOMAINS (Strictly cti.domain.manage: super-admin & security only) -->
+    <div v-if="canManageDomains" v-show="currentTab === 'monitored'" class="space-y-6">
       <div class="bg-white border border-gray-300 rounded-xl p-4 sm:p-6 shadow-sm space-y-5">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-gray-200 pb-4">
           <div>
@@ -866,7 +867,7 @@
 
     <!-- MONITORED DOMAIN ADD/EDIT MODAL -->
     <div
-      v-if="showDomainModal"
+      v-if="canManageDomains && showDomainModal"
       @click.self="closeDomainModal"
       class="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-gray-900/60"
     >
@@ -1270,6 +1271,7 @@ const handleCheckAllEmployees = async () => {
 };
 
 // === MONITORED DOMAINS STATE & CRUD ===
+const monitoredDomainOptions = ref([]);
 const monitoredDomains = ref([]);
 const loadingMonitoredDomains = ref(false);
 const showDomainModal = ref(false);
@@ -1286,7 +1288,7 @@ const domainForm = ref({
 });
 
 const domainsList = computed(() =>
-  monitoredDomains.value.filter((d) => d.is_active).map((d) => d.domain)
+  monitoredDomainOptions.value.map((d) => d.domain)
 );
 
 const syncMonitorArraysFromDomains = () => {
@@ -1320,12 +1322,31 @@ const syncMonitorArraysFromDomains = () => {
   );
 };
 
-const fetchMonitoredDomains = async () => {
+const fetchMonitoredDomainOptions = async () => {
   if (!hasFullBrandProtectionAccess.value) return;
+  try {
+    const res = await axiosInstance.get('/cti/monitored-domains/options');
+    monitoredDomainOptions.value = Array.isArray(res.data?.data) ? res.data.data : [];
+    syncMonitorArraysFromDomains();
+  } catch (err) {
+    toast.error(err?.response?.data?.message || 'Gagal memuat daftar domain monitoring.');
+  }
+};
+
+const fetchMonitoredDomains = async () => {
+  if (!canManageDomains.value) return;
   loadingMonitoredDomains.value = true;
   try {
     const res = await axiosInstance.get('/cti/monitored-domains');
     monitoredDomains.value = Array.isArray(res.data?.data) ? res.data.data : [];
+    monitoredDomainOptions.value = monitoredDomains.value
+      .filter((d) => d.is_active)
+      .map((d) => ({
+        id: d.id,
+        domain: d.domain,
+        label: d.label,
+        is_primary: d.is_primary,
+      }));
     syncMonitorArraysFromDomains();
   } catch (err) {
     toast.error(err?.response?.data?.message || 'Gagal memuat daftar monitored domains.');
@@ -1772,17 +1793,15 @@ const runUrlscan = async (result) => {
   }
 };
 
-// Real discovered domains from monitored_domains API (no hardcoded list)
+// Real discovered domains from monitored_domains/options API (no hardcoded list)
 const ownedDomains = computed(() =>
-  monitoredDomains.value
-    .filter((d) => d.is_active)
-    .map((d) => ({
-      name: d.domain,
-      category: d.is_primary ? 'Primary' : 'Owned',
-      source: d.label || 'Configured',
-      status: 'MONITORED',
-      found: 'System',
-    }))
+  monitoredDomainOptions.value.map((d) => ({
+    name: d.domain,
+    category: d.is_primary ? 'Primary' : 'Owned',
+    source: d.label || 'Configured',
+    status: 'MONITORED',
+    found: 'System',
+  }))
 );
 
 const impersonationDomains = computed(() => {
@@ -1946,11 +1965,15 @@ const triggerAutomatedCrawl = () => {
 };
 
 onMounted(async () => {
+  const allowedTabs = canManageDomains.value
+    ? ['domain', 'ssl', 'dns', 'email', 'typosquatting', 'monitored']
+    : ['domain', 'ssl', 'dns', 'email', 'typosquatting'];
+
   if (!hasFullBrandProtectionAccess.value) {
     currentTab.value = 'email';
   } else if (
     typeof route.query.tab === 'string' &&
-    ['domain', 'ssl', 'dns', 'email', 'typosquatting', 'monitored'].includes(route.query.tab)
+    allowedTabs.includes(route.query.tab)
   ) {
     currentTab.value = route.query.tab;
   }
@@ -1959,7 +1982,11 @@ onMounted(async () => {
   }
 
   if (hasFullBrandProtectionAccess.value) {
-    await fetchMonitoredDomains();
+    if (canManageDomains.value) {
+      await fetchMonitoredDomains();
+    } else {
+      await fetchMonitoredDomainOptions();
+    }
     triggerAutomatedCrawl();
     crawlInterval = setInterval(triggerAutomatedCrawl, 3600000);
     if (selectedBrandDomain.value) {
@@ -1972,10 +1999,13 @@ onMounted(async () => {
 watch(
   () => route.query.tab,
   (newTab) => {
+    const allowedTabs = canManageDomains.value
+      ? ['domain', 'ssl', 'dns', 'email', 'typosquatting', 'monitored']
+      : ['domain', 'ssl', 'dns', 'email', 'typosquatting'];
     if (
       hasFullBrandProtectionAccess.value &&
       typeof newTab === 'string' &&
-      ['domain', 'ssl', 'dns', 'email', 'typosquatting'].includes(newTab)
+      allowedTabs.includes(newTab)
     ) {
       currentTab.value = newTab;
     }
