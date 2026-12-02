@@ -523,7 +523,11 @@ const handleSubmit = async () => {
       formData.append("team_id", step2Data.value.team_id);
     }
     if (step2Data.value.department) {
-      formData.append("department", step2Data.value.department);
+      if (/^\d+$/.test(String(step2Data.value.department))) {
+        formData.append("department_id", String(step2Data.value.department));
+      } else {
+        formData.append("department", step2Data.value.department);
+      }
     }
     if (step2Data.value.store_id) {
       formData.append("store_id", step2Data.value.store_id);

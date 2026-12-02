@@ -434,7 +434,7 @@ watch(
               :label="t('employee.department')"
               :placeholder="t('employee.selectDepartment')"
               :options="departments"
-              :error="errors?.department?.join(', ')"
+              :error="errors?.department_id?.join(', ') || errors?.department?.join(', ')"
             >
               <template #icon>
                 <Building2 class="h-5 w-5 text-gray-400" />

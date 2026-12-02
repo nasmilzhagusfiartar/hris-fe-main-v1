@@ -69,6 +69,7 @@ const hasManagementAccess = computed(() => {
   if (isAdmin.value || isManager.value || isHr.value || isFinance.value) return true;
   return canOneOf([
     "team-menu",
+    "department-list",
     "employee-menu",
     "attendance-menu",
     "project-menu",
@@ -233,6 +234,32 @@ const portalSubtitle = computed(() => {
               }"
             >
               {{ t("nav.stores") }}
+            </span>
+          </RouterLink>
+
+          <!-- Departments (Super Admin, Admin, HR) -->
+          <RouterLink
+            v-if="can('department-list')"
+            :to="{ name: 'admin.departments' }"
+            class="nav-link border border-[#DCDEDD] rounded-[20px] hover:border-[#0C51D9] hover:border-2 focus:bg-white transition-all duration-300"
+            :class="{
+              'nav-link-active': $route.name === 'admin.departments',
+            }"
+            @click="onNavigate"
+          >
+            <BuildingIcon
+              class="w-5 h-5 text-gray-600"
+              :class="{
+                'text-white': $route.name === 'admin.departments',
+              }"
+            />
+            <span
+              class="text-brand-dark text-base font-medium"
+              :class="{
+                'text-brand-white': $route.name === 'admin.departments',
+              }"
+            >
+              Departments
             </span>
           </RouterLink>
 

@@ -174,7 +174,9 @@ const loadEmployeeData = async () => {
       // Step 2 - Job Information & Bank Information
       step2Data.value.job_title = employee.job_information?.job_title || "";
       step2Data.value.team_id = employee.job_information?.team_id || "";
-      step2Data.value.department = employee.job_information?.department || "";
+      step2Data.value.department = employee.job_information?.department_id
+        ? String(employee.job_information.department_id)
+        : employee.job_information?.department || "";
       step2Data.value.store_id = employee.job_information?.store_id
         ? String(employee.job_information.store_id)
         : "";
@@ -314,7 +316,11 @@ const handleSubmit = async (skipInactiveConfirm = false) => {
       formData.append("team_id", step2Data.value.team_id);
     }
     if (step2Data.value.department) {
-      formData.append("department", step2Data.value.department);
+      if (/^\d+$/.test(String(step2Data.value.department))) {
+        formData.append("department_id", String(step2Data.value.department));
+      } else {
+        formData.append("department", step2Data.value.department);
+      }
     }
     if (step2Data.value.store_id) {
       formData.append("store_id", step2Data.value.store_id);
