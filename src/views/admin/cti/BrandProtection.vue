@@ -38,6 +38,13 @@
         class="shrink-0 px-4 sm:px-6 py-2.5 min-h-[42px] rounded-full text-sm sm:text-base font-semibold transition-colors shadow-sm flex items-center gap-2">
         Typosquatting <GlobeIcon class="w-4 h-4" />
       </button>
+      <button 
+        @click="currentTab = 'monitored'" 
+        :class="currentTab === 'monitored' ? 'bg-blue-600 text-white' : 'bg-white text-gray-700 border border-gray-300 hover:bg-gray-50'" 
+        class="shrink-0 px-4 sm:px-6 py-2.5 min-h-[42px] rounded-full text-sm sm:text-base font-semibold transition-colors shadow-sm flex items-center gap-2">
+        Monitored Domains
+        <span class="px-1.5 py-0.5 text-xs rounded-full bg-black/10">{{ monitoredDomains.length }}</span>
+      </button>
     </div>
 
     <!-- TAB 1: DOMAIN INTELLIGENCE -->
@@ -704,6 +711,240 @@
       </div>
     </div>
 
+    <!-- TAB 6: MONITORED DOMAINS -->
+    <div v-if="hasFullBrandProtectionAccess" v-show="currentTab === 'monitored'" class="space-y-6">
+      <div class="bg-white border border-gray-300 rounded-xl p-4 sm:p-6 shadow-sm space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-gray-200 pb-4">
+          <div>
+            <h3 class="text-xl sm:text-2xl font-bold text-gray-900">Monitored Domains</h3>
+            <p class="text-gray-500 text-sm mt-1">
+              Kelola daftar domain brand yang dipantau untuk Domain Intelligence, SSL, DNS, dan scan typosquatting otomatis (maks. 20 domain aktif).
+            </p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2.5">
+            <button
+              type="button"
+              @click="fetchMonitoredDomains"
+              :disabled="loadingMonitoredDomains"
+              class="px-3.5 py-2.5 min-h-[42px] rounded-xl border border-gray-300 bg-white text-gray-700 text-sm font-semibold hover:bg-gray-50 flex items-center gap-2"
+            >
+              <RefreshCwIcon class="w-4 h-4" :class="{ 'animate-spin': loadingMonitoredDomains }" />
+              <span>Refresh</span>
+            </button>
+            <button
+              v-if="canManageDomains"
+              type="button"
+              @click="openAddDomainModal"
+              class="px-4 py-2.5 min-h-[42px] rounded-xl bg-blue-600 text-white text-sm font-semibold hover:bg-blue-700 shadow-sm flex items-center gap-2"
+            >
+              <span>+ Add Domain</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Newly Added Domain: Offer Scan Now -->
+        <div
+          v-if="recentlyAddedDomain"
+          class="bg-emerald-50 border border-emerald-200 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+        >
+          <div class="text-sm text-emerald-900">
+            <strong>{{ recentlyAddedDomain }}</strong> berhasil ditambahkan ke daftar monitoring. Ingin langsung menjalankan scan typosquatting?
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              @click="scanDomainNow(recentlyAddedDomain)"
+              class="px-4 py-2 rounded-lg bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700"
+            >
+              Scan Now
+            </button>
+            <button
+              type="button"
+              @click="recentlyAddedDomain = null"
+              class="px-3 py-2 rounded-lg border border-emerald-300 text-emerald-800 text-xs font-semibold hover:bg-emerald-100"
+            >
+              Tutup
+            </button>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto touch-scroll-table border border-gray-200 rounded-xl">
+          <table class="w-full min-w-[740px] text-left border-collapse text-sm">
+            <thead>
+              <tr class="bg-gray-100 text-gray-700">
+                <th class="p-3.5 border-b border-gray-200 font-semibold">Domain</th>
+                <th class="p-3.5 border-b border-gray-200 font-semibold">Brand / Label</th>
+                <th class="p-3.5 border-b border-gray-200 font-semibold">Status</th>
+                <th class="p-3.5 border-b border-gray-200 font-semibold">Last Scan</th>
+                <th class="p-3.5 border-b border-gray-200 font-semibold text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-if="loadingMonitoredDomains">
+                <td colspan="5" class="p-6 text-center text-gray-500">Loading monitored domains...</td>
+              </tr>
+              <tr v-else-if="monitoredDomains.length === 0">
+                <td colspan="5" class="p-8 text-center text-gray-500">Belum ada domain yang dimonitor.</td>
+              </tr>
+              <tr
+                v-else
+                v-for="item in monitoredDomains"
+                :key="item.id"
+                class="hover:bg-blue-50/40 border-b border-gray-100 last:border-b-0"
+              >
+                <td class="p-3.5 font-semibold text-gray-900">
+                  <div class="flex items-center gap-2">
+                    <span>{{ item.domain }}</span>
+                    <span
+                      v-if="item.is_primary"
+                      class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-blue-100 text-blue-800"
+                    >
+                      Primary
+                    </span>
+                  </div>
+                  <p v-if="item.notes" class="text-xs text-gray-500 font-normal mt-0.5">{{ item.notes }}</p>
+                </td>
+                <td class="p-3.5 text-gray-700">{{ item.label }}</td>
+                <td class="p-3.5">
+                  <span
+                    class="inline-flex px-2.5 py-1 rounded-full text-xs font-bold"
+                    :class="item.is_active ? 'bg-emerald-100 text-emerald-800' : 'bg-gray-200 text-gray-600'"
+                  >
+                    {{ item.is_active ? 'Active' : 'Inactive' }}
+                  </span>
+                </td>
+                <td class="p-3.5 text-xs text-gray-600">
+                  <template v-if="item.latest_scan">
+                    <div class="font-semibold text-gray-800 uppercase">{{ item.latest_scan.status }}</div>
+                    <div>{{ formatDateTimeWithTz(item.latest_scan.completed_at || item.latest_scan.created_at) }}</div>
+                  </template>
+                  <span v-else class="text-gray-400">Belum pernah di-scan</span>
+                </td>
+                <td class="p-3.5 text-right">
+                  <div class="inline-flex flex-wrap justify-end items-center gap-1.5">
+                    <button
+                      v-if="item.is_active"
+                      type="button"
+                      @click="scanDomainNow(item.domain)"
+                      class="px-2.5 py-1.5 rounded-lg bg-blue-50 text-blue-700 hover:bg-blue-100 text-xs font-semibold"
+                    >
+                      Scan Now
+                    </button>
+                    <template v-if="canManageDomains">
+                      <button
+                        type="button"
+                        @click="openEditDomainModal(item)"
+                        class="px-2.5 py-1.5 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-50 text-xs font-semibold"
+                      >
+                        Edit
+                      </button>
+                      <button
+                        type="button"
+                        @click="handleToggleDomainActive(item)"
+                        class="px-2.5 py-1.5 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-50 text-xs font-semibold"
+                      >
+                        {{ item.is_active ? 'Deactivate' : 'Activate' }}
+                      </button>
+                      <button
+                        type="button"
+                        @click="confirmDeleteDomain(item)"
+                        :disabled="item.has_running_scan"
+                        :title="item.has_running_scan ? 'Scan sedang berjalan' : 'Hapus domain'"
+                        class="px-2.5 py-1.5 rounded-lg border border-red-200 bg-red-50 text-red-700 hover:bg-red-100 text-xs font-semibold disabled:opacity-40"
+                      >
+                        Delete
+                      </button>
+                    </template>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- MONITORED DOMAIN ADD/EDIT MODAL -->
+    <div
+      v-if="showDomainModal"
+      @click.self="closeDomainModal"
+      class="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-gray-900/60"
+    >
+      <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto border border-gray-200">
+        <div class="flex items-center justify-between px-6 py-4 border-b border-gray-200">
+          <h3 class="text-lg font-bold text-gray-900">
+            {{ editingDomain ? 'Edit Monitored Domain' : 'Add Monitored Domain' }}
+          </h3>
+          <button type="button" @click="closeDomainModal" class="p-1.5 rounded-lg hover:bg-gray-100 text-gray-500">
+            <XIcon class="w-5 h-5" />
+          </button>
+        </div>
+        <form @submit.prevent="submitDomainForm" class="p-6 space-y-4">
+          <div v-if="domainFormError" class="p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-700 font-medium">
+            {{ domainFormError }}
+          </div>
+          <div>
+            <label class="block text-sm font-semibold text-gray-700 mb-1">Domain *</label>
+            <input
+              v-model="domainForm.domain"
+              type="text"
+              required
+              placeholder="contoh: herointiputra.com"
+              class="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-sm focus:border-blue-600 focus:outline-none"
+            />
+            <p class="text-xs text-gray-500 mt-1">
+              Masukkan domain publik tanpa http/https, path, port, atau spasi. IP &amp; domain lokal ditolak.
+            </p>
+          </div>
+          <div>
+            <label class="block text-sm font-semibold text-gray-700 mb-1">Brand / Label *</label>
+            <input
+              v-model="domainForm.label"
+              type="text"
+              required
+              placeholder="contoh: PT Hero Intiputra"
+              class="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-sm focus:border-blue-600 focus:outline-none"
+            />
+          </div>
+          <div>
+            <label class="block text-sm font-semibold text-gray-700 mb-1">Notes</label>
+            <textarea
+              v-model="domainForm.notes"
+              rows="2"
+              placeholder="Catatan opsional"
+              class="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-sm focus:border-blue-600 focus:outline-none"
+            ></textarea>
+          </div>
+          <div class="flex items-center gap-6 pt-1">
+            <label class="inline-flex items-center gap-2 text-sm text-gray-700 cursor-pointer">
+              <input v-model="domainForm.is_primary" type="checkbox" class="rounded border-gray-300 text-blue-600" />
+              <span>Primary Domain</span>
+            </label>
+            <label class="inline-flex items-center gap-2 text-sm text-gray-700 cursor-pointer">
+              <input v-model="domainForm.is_active" type="checkbox" class="rounded border-gray-300 text-blue-600" />
+              <span>Active Monitoring</span>
+            </label>
+          </div>
+          <div class="flex justify-end gap-2.5 pt-3 border-t border-gray-100">
+            <button
+              type="button"
+              @click="closeDomainModal"
+              class="px-4 py-2.5 rounded-xl border border-gray-300 text-sm font-semibold text-gray-700 hover:bg-gray-50"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              :disabled="savingDomain"
+              class="px-5 py-2.5 rounded-xl bg-blue-600 text-white text-sm font-semibold hover:bg-blue-700 disabled:opacity-50"
+            >
+              {{ savingDomain ? 'Saving...' : (editingDomain ? 'Update Domain' : 'Add Domain') }}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
     <!-- DOMAIN MODAL (4 SECTIONS) -->
     <div v-if="selectedDomain" @click.self="selectedDomain = null" class="fixed inset-0 z-[60] flex items-center justify-center p-0 sm:p-4 bg-gray-900/60">
       <div class="bg-white rounded-none sm:rounded-xl shadow-2xl w-full sm:max-w-5xl border border-gray-300 overflow-hidden flex flex-col h-full sm:h-auto sm:max-h-[90vh]">
@@ -877,6 +1118,7 @@ import { useCtiStore } from '@/stores/cti';
 import { useAuthStore } from '@/stores/auth';
 import { useToastStore } from '@/stores/toast';
 import { useDismissibleModal } from '@/composables/useDismissibleModal';
+import { axiosInstance } from '@/plugins/axios';
 import { can } from '@/helpers/permissionHelper';
 import { formatDateTimeWithTz } from '@/utils/dateUtils';
 import Pagination from '@/components/common/Pagination.vue';
@@ -906,6 +1148,10 @@ const canCheckAnyEmail = computed(() => {
     can('cti.email-breach.check-any') ||
     hasFullBrandProtectionAccess.value
   );
+});
+
+const canManageDomains = computed(() => {
+  return can('cti.domain.manage') || userRoles.value.includes('super-admin');
 });
 
 const showMfaRecommendation = computed(() => {
@@ -1023,11 +1269,173 @@ const handleCheckAllEmployees = async () => {
   }
 };
 
+// === MONITORED DOMAINS STATE & CRUD ===
+const monitoredDomains = ref([]);
+const loadingMonitoredDomains = ref(false);
+const showDomainModal = ref(false);
+const editingDomain = ref(null);
+const savingDomain = ref(false);
+const domainFormError = ref('');
+const recentlyAddedDomain = ref(null);
+const domainForm = ref({
+  domain: '',
+  label: '',
+  notes: '',
+  is_primary: false,
+  is_active: true,
+});
+
+const domainsList = computed(() =>
+  monitoredDomains.value.filter((d) => d.is_active).map((d) => d.domain)
+);
+
+const syncMonitorArraysFromDomains = () => {
+  const activeNames = domainsList.value;
+  if (!selectedBrandDomain.value || !activeNames.includes(selectedBrandDomain.value)) {
+    selectedBrandDomain.value = activeNames[0] || '';
+  }
+  const existingSsl = new Map(sslMonitorData.value.map((s) => [s.domain, s]));
+  sslMonitorData.value = activeNames.map(
+    (d) =>
+      existingSsl.get(d) || {
+        domain: d,
+        issuer: '',
+        subject: '',
+        status: 'PENDING',
+        expired: '',
+        not_before: '',
+        sisaWaktu: '',
+        terakhirCek: '-',
+        error: null,
+      }
+  );
+  const existingDns = new Map(dnsMonitorData.value.map((s) => [s.domain, s]));
+  dnsMonitorData.value = activeNames.map(
+    (d) =>
+      existingDns.get(d) || {
+        domain: d,
+        records: { A: [], AAAA: [], MX: [], NS: [], TXT: [] },
+        error: null,
+      }
+  );
+};
+
+const fetchMonitoredDomains = async () => {
+  if (!hasFullBrandProtectionAccess.value) return;
+  loadingMonitoredDomains.value = true;
+  try {
+    const res = await axiosInstance.get('/cti/monitored-domains');
+    monitoredDomains.value = Array.isArray(res.data?.data) ? res.data.data : [];
+    syncMonitorArraysFromDomains();
+  } catch (err) {
+    toast.error(err?.response?.data?.message || 'Gagal memuat daftar monitored domains.');
+  } finally {
+    loadingMonitoredDomains.value = false;
+  }
+};
+
+const openAddDomainModal = () => {
+  editingDomain.value = null;
+  domainFormError.value = '';
+  domainForm.value = {
+    domain: '',
+    label: '',
+    notes: '',
+    is_primary: false,
+    is_active: true,
+  };
+  showDomainModal.value = true;
+};
+
+const openEditDomainModal = (item) => {
+  editingDomain.value = item;
+  domainFormError.value = '';
+  domainForm.value = {
+    domain: item.domain,
+    label: item.label,
+    notes: item.notes || '',
+    is_primary: Boolean(item.is_primary),
+    is_active: Boolean(item.is_active),
+  };
+  showDomainModal.value = true;
+};
+
+const closeDomainModal = () => {
+  showDomainModal.value = false;
+  editingDomain.value = null;
+  domainFormError.value = '';
+};
+
+const submitDomainForm = async () => {
+  if (savingDomain.value) return;
+  savingDomain.value = true;
+  domainFormError.value = '';
+  try {
+    if (editingDomain.value) {
+      await axiosInstance.put(`/cti/monitored-domains/${editingDomain.value.id}`, domainForm.value);
+      toast.success('Monitored domain berhasil diperbarui.');
+    } else {
+      const res = await axiosInstance.post('/cti/monitored-domains', domainForm.value);
+      const createdDomain = res.data?.data?.domain;
+      toast.success(`Domain ${createdDomain || domainForm.value.domain} berhasil ditambahkan.`);
+      if (createdDomain && domainForm.value.is_active) {
+        recentlyAddedDomain.value = createdDomain;
+      }
+    }
+    closeDomainModal();
+    await fetchMonitoredDomains();
+    triggerAutomatedCrawl();
+  } catch (err) {
+    const errors = err?.response?.data?.errors;
+    if (errors) {
+      domainFormError.value = Object.values(errors).flat().join(' ');
+    } else {
+      domainFormError.value = err?.response?.data?.message || 'Gagal menyimpan monitored domain.';
+    }
+  } finally {
+    savingDomain.value = false;
+  }
+};
+
+const handleToggleDomainActive = async (item) => {
+  try {
+    await axiosInstance.patch(`/cti/monitored-domains/${item.id}/toggle-active`);
+    toast.success(`Domain ${item.domain} ${item.is_active ? 'dinonaktifkan' : 'diaktifkan'}.`);
+    await fetchMonitoredDomains();
+  } catch (err) {
+    const errors = err?.response?.data?.errors;
+    const msg = errors
+      ? Object.values(errors).flat().join(' ')
+      : (err?.response?.data?.message || 'Gagal mengubah status domain.');
+    toast.error(msg);
+  }
+};
+
+const confirmDeleteDomain = async (item) => {
+  if (item.has_running_scan) {
+    toast.warning('Domain sedang dalam proses scan dan tidak dapat dihapus.');
+    return;
+  }
+  try {
+    await axiosInstance.delete(`/cti/monitored-domains/${item.id}`);
+    toast.success(`Domain ${item.domain} dihapus dari monitoring aktif (riwayat scan tetap tersimpan).`);
+    await fetchMonitoredDomains();
+  } catch (err) {
+    toast.error(err?.response?.data?.message || 'Gagal menghapus domain.');
+  }
+};
+
+const scanDomainNow = async (domainName) => {
+  recentlyAddedDomain.value = null;
+  selectedBrandDomain.value = domainName;
+  currentTab.value = 'typosquatting';
+  await startBrandScan();
+};
+
 // === TAB 5: TYPOSQUATTING STATE & HANDLERS ===
 const BRAND_SCAN_POLL_INTERVAL_MS = 5000;
 const BRAND_SCAN_POLL_TIMEOUT_MS = 15 * 60 * 1000; // 15 minutes
-const domainsList = ['herointiputra.com', 'hip.co.id', 'toyscity.id'];
-const selectedBrandDomain = ref(domainsList[0]);
+const selectedBrandDomain = ref('');
 const brandScanStatus = ref(null);
 const isScanningBrand = ref(false);
 const loadingLatestBrandScan = ref(false);
@@ -1364,10 +1772,18 @@ const runUrlscan = async (result) => {
   }
 };
 
-// Real discovered domains from latest brand scan (no hardcoded subdomain list)
-const ownedDomains = ref(domainsList.map(d => ({
-  name: d, category: 'Owned', source: 'Configured', status: 'MONITORED', found: 'System'
-})));
+// Real discovered domains from monitored_domains API (no hardcoded list)
+const ownedDomains = computed(() =>
+  monitoredDomains.value
+    .filter((d) => d.is_active)
+    .map((d) => ({
+      name: d.domain,
+      category: d.is_primary ? 'Primary' : 'Owned',
+      source: d.label || 'Configured',
+      status: 'MONITORED',
+      found: 'System',
+    }))
+);
 
 const impersonationDomains = computed(() => {
   const results = brandScanStatus.value?.results || [];
@@ -1384,13 +1800,9 @@ const filteredImpersonations = computed(() => {
   return impersonationDomains.value.filter(d => d.category === filterCategory.value);
 });
 
-const sslMonitorData = ref(domainsList.map(d => ({
-  domain: d, issuer: '', subject: '', status: 'PENDING', expired: '', not_before: '', sisaWaktu: '', terakhirCek: '-', error: null
-})));
+const sslMonitorData = ref([]);
 
-const dnsMonitorData = ref(domainsList.map(d => ({
-  domain: d, records: { A: [], AAAA: [], MX: [], NS: [], TXT: [] }, error: null
-})));
+const dnsMonitorData = ref([]);
 
 const selectedDomain = ref(null);
 const selectedSsl = ref(null);
@@ -1533,12 +1945,12 @@ const triggerAutomatedCrawl = () => {
   loadDnsData();
 };
 
-onMounted(() => {
+onMounted(async () => {
   if (!hasFullBrandProtectionAccess.value) {
     currentTab.value = 'email';
   } else if (
     typeof route.query.tab === 'string' &&
-    ['domain', 'ssl', 'dns', 'email', 'typosquatting'].includes(route.query.tab)
+    ['domain', 'ssl', 'dns', 'email', 'typosquatting', 'monitored'].includes(route.query.tab)
   ) {
     currentTab.value = route.query.tab;
   }
@@ -1547,9 +1959,12 @@ onMounted(() => {
   }
 
   if (hasFullBrandProtectionAccess.value) {
+    await fetchMonitoredDomains();
     triggerAutomatedCrawl();
     crawlInterval = setInterval(triggerAutomatedCrawl, 3600000);
-    loadLatestBrandScan(selectedBrandDomain.value);
+    if (selectedBrandDomain.value) {
+      loadLatestBrandScan(selectedBrandDomain.value);
+    }
   }
   fetchBreachHistory();
 });
