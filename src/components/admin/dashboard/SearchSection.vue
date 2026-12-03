@@ -23,6 +23,7 @@ import { useOptionStore } from "@/stores/option";
 import { storeToRefs } from "pinia";
 import { can } from "@/helpers/permissionHelper";
 import { getImageUrl, handleImageError } from "@/helpers/imageHelper";
+import FilterSelect from "@/components/common/FilterSelect.vue";
 
 interface SearchResultItem {
   category: string;
@@ -48,7 +49,13 @@ const searchInputRef = ref<HTMLInputElement | null>(null);
 
 const searchQuery = ref("");
 const selectedDepartment = ref("");
-const selectedStatus = ref("All Status");
+const selectedStatus = ref("");
+
+const statusOptions = [
+  { value: "active", label: "Active" },
+  { value: "inactive", label: "Inactive" },
+  { value: "pending", label: "Pending" },
+];
 
 const isOpen = ref(false);
 const loading = ref(false);
@@ -307,7 +314,7 @@ const executeSearch = async () => {
           ? Number(selectedDepartment.value)
           : undefined,
         status:
-          selectedStatus.value !== "All Status"
+          selectedStatus.value && selectedStatus.value !== "All Status"
             ? selectedStatus.value
             : undefined,
       },
@@ -518,59 +525,23 @@ onUnmounted(() => {
         class="flex flex-col sm:flex-row sm:items-center gap-3 w-full lg:w-auto"
       >
         <!-- Department Filter -->
-        <div class="relative w-full sm:w-auto">
-          <div
-            class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none"
-            style="left: 14px; pointer-events: none;"
-          >
-            <BuildingIcon class="h-4 w-4 text-gray-400 shrink-0" />
-          </div>
-          <select
+        <div class="w-full sm:w-48">
+          <FilterSelect
             v-model="selectedDepartment"
+            :options="departments"
+            :placeholder="t('search.allDepartments')"
             aria-label="Filter by department"
-            class="w-full sm:w-auto pl-10 pr-8 py-3 border border-[#DCDEDD] rounded-[16px] text-sm font-medium text-brand-dark hover:border-[#0C51D9] focus:border-[#0C51D9] focus:outline-none transition-all duration-200 bg-white appearance-none cursor-pointer"
-            style="padding-left: 2.5rem; padding-right: 2rem;"
-          >
-            <option value="">{{ t("search.allDepartments") }}</option>
-            <option
-              v-for="dept in departments"
-              :key="dept.value"
-              :value="dept.value"
-            >
-              {{ dept.label }}
-            </option>
-          </select>
-          <div
-            class="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none"
-          >
-            <ChevronDownIcon class="h-4 w-4 text-gray-400" />
-          </div>
+          />
         </div>
 
         <!-- Status Filter -->
-        <div class="relative w-full sm:w-auto">
-          <div
-            class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none"
-            style="left: 14px; pointer-events: none;"
-          >
-            <CheckCircleIcon class="h-4 w-4 text-gray-400 shrink-0" />
-          </div>
-          <select
+        <div class="w-full sm:w-40">
+          <FilterSelect
             v-model="selectedStatus"
+            :options="statusOptions"
+            :placeholder="t('search.allStatus')"
             aria-label="Filter status"
-            class="w-full sm:w-auto pl-10 pr-8 py-3 border border-[#DCDEDD] rounded-[16px] text-sm font-medium text-brand-dark hover:border-[#0C51D9] focus:border-[#0C51D9] focus:outline-none transition-all duration-200 bg-white appearance-none cursor-pointer"
-            style="padding-left: 2.5rem; padding-right: 2rem;"
-          >
-            <option value="All Status">{{ t("search.allStatus") }}</option>
-            <option value="active">Active</option>
-            <option value="inactive">Inactive</option>
-            <option value="pending">Pending</option>
-          </select>
-          <div
-            class="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none"
-          >
-            <ChevronDownIcon class="h-4 w-4 text-gray-400" />
-          </div>
+          />
         </div>
 
         <!-- Search Button -->

@@ -17,6 +17,8 @@ import {
   ArrowDownRight,
 } from "lucide-vue-next";
 import Pagination from "@/components/common/Pagination.vue";
+import SearchInput from "@/components/common/SearchInput.vue";
+import FilterSelect from "@/components/common/FilterSelect.vue";
 import { downloadFile } from "@/utils/downloadFile";
 
 const { t, locale } = useI18n();
@@ -201,35 +203,26 @@ const totalDeductions = computed(() => {
 
     <!-- Search Section -->
     <div class="bg-white border border-[#DCDEDD] rounded-[20px] mb-6 p-4">
-      <div class="flex flex-col md:flex-row gap-4">
-        <div class="flex-1 relative">
-          <div
-            class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none"
-          >
-            <Search class="h-5 w-5 text-gray-400" />
-          </div>
-          <input
-            type="text"
-            class="w-full pl-12 pr-4 py-3 border border-[#DCDEDD] rounded-[16px] hover:border-[#0C51D9] hover:border-2 focus:border-[#0C51D9] focus:border-2 transition-all duration-300"
-            placeholder="Search payslips by month or year..."
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
+        <div class="md:col-span-9">
+          <SearchInput
             v-model="filters.search"
+            placeholder="Search payslips by month or year..."
+            aria-label="Search payslips"
           />
         </div>
-
-        <select
-          v-model.number="filters.year"
-          class="px-4 py-3 border border-[#DCDEDD] rounded-[16px] hover:border-[#0C51D9] hover:border-2 focus:border-[#0C51D9] focus:border-2 transition-all duration-300"
-        >
-          <option :value="new Date().getFullYear()">
-            {{ new Date().getFullYear() }}
-          </option>
-          <option :value="new Date().getFullYear() - 1">
-            {{ new Date().getFullYear() - 1 }}
-          </option>
-          <option :value="new Date().getFullYear() - 2">
-            {{ new Date().getFullYear() - 2 }}
-          </option>
-        </select>
+        <div class="md:col-span-3">
+          <FilterSelect
+            v-model="filters.year"
+            :options="[
+              { value: new Date().getFullYear(), label: String(new Date().getFullYear()) },
+              { value: new Date().getFullYear() - 1, label: String(new Date().getFullYear() - 1) },
+              { value: new Date().getFullYear() - 2, label: String(new Date().getFullYear() - 2) },
+            ]"
+            placeholder="All Years"
+            aria-label="Filter payslips by year"
+          />
+        </div>
       </div>
     </div>
 

@@ -176,14 +176,6 @@ export const quickActionsConfig = [
     badgeColor: "bg-blue-600 text-white",
   },
   {
-    key: "hr-attendance-recap",
-    label: "Attendance Summary",
-    ariaLabel: "View employee attendance summary",
-    icon: ClockIcon,
-    route: { name: "admin.attendances" },
-    permission: "quick-action.hr.attendance-recap",
-  },
-  {
     key: "hr-report-view",
     label: "Reports",
     ariaLabel: "View HRIS reports",

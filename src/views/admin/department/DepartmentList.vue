@@ -52,6 +52,8 @@ const form = ref({
 
 const showDeleteModal = ref(false);
 const deleteTarget = ref(null);
+const showToggleModal = ref(false);
+const toggleTarget = ref(null);
 
 useDismissibleModal(
   () => showModal.value,
@@ -131,7 +133,14 @@ const handleSave = async () => {
   }
 };
 
-const handleToggleActive = async (dept) => {
+const openToggleConfirm = (dept) => {
+  toggleTarget.value = dept;
+  showToggleModal.value = true;
+};
+
+const confirmToggleActive = async () => {
+  const dept = toggleTarget.value;
+  if (!dept) return;
   try {
     await deptStore.toggleActive(dept.id);
     toast.success(
@@ -139,9 +148,12 @@ const handleToggleActive = async (dept) => {
         ? `Department "${dept.name}" deactivated.`
         : `Department "${dept.name}" activated.`
     );
+    showToggleModal.value = false;
+    toggleTarget.value = null;
     await Promise.all([loadDepartments(), optionStore.fetchDepartments()]);
   } catch (err) {
     toast.error(err?.response?.data?.message || "Failed to update status.");
+    showToggleModal.value = false;
   }
 };
 
@@ -270,7 +282,8 @@ onMounted(loadDepartments);
               <tr
                 v-for="dept in departments"
                 :key="dept.id"
-                class="hover:bg-blue-50/30 transition-colors"
+                :class="dept.is_active ? 'hover:bg-blue-50/30' : 'bg-gray-50/80 opacity-65 hover:opacity-90'"
+                class="transition-all"
               >
                 <td class="p-4 font-mono text-xs text-gray-500">
                   #{{ dept.sort_order }}
@@ -320,11 +333,16 @@ onMounted(loadDepartments);
                     <button
                       v-if="can('department-edit')"
                       type="button"
-                      @click="handleToggleActive(dept)"
-                      :title="dept.is_active ? 'Deactivate' : 'Activate'"
-                      class="p-2 rounded-lg border border-[#DCDEDD] hover:border-amber-500 text-gray-700 hover:text-amber-600 cursor-pointer min-w-[38px] min-h-[38px] inline-flex items-center justify-center"
+                      @click="openToggleConfirm(dept)"
+                      :class="
+                        dept.is_active
+                          ? 'border-amber-200 bg-amber-50/60 text-amber-700 hover:bg-amber-100 hover:border-amber-400'
+                          : 'border-emerald-200 bg-emerald-50/60 text-emerald-700 hover:bg-emerald-100 hover:border-emerald-400'
+                      "
+                      class="px-3 py-1.5 rounded-lg border text-xs font-semibold cursor-pointer min-h-[38px] inline-flex items-center gap-1.5 transition-colors"
                     >
-                      <Power class="w-4 h-4" />
+                      <Power class="w-3.5 h-3.5" />
+                      <span>{{ dept.is_active ? "Deactivate" : "Activate" }}</span>
                     </button>
                     <button
                       v-if="can('department-delete')"
@@ -344,7 +362,12 @@ onMounted(loadDepartments);
 
         <!-- Mobile Card List (<768px) -->
         <div class="md:hidden divide-y divide-gray-100">
-          <div v-for="dept in departments" :key="dept.id" class="p-4 space-y-3">
+          <div
+            v-for="dept in departments"
+            :key="dept.id"
+            :class="dept.is_active ? '' : 'bg-gray-50/80 opacity-70'"
+            class="p-4 space-y-3 transition-opacity"
+          >
             <div class="flex items-start justify-between gap-2">
               <div>
                 <div class="flex items-center gap-2">
@@ -387,10 +410,16 @@ onMounted(loadDepartments);
                 <button
                   v-if="can('department-edit')"
                   type="button"
-                  @click="handleToggleActive(dept)"
-                  class="min-w-[40px] min-h-[40px] rounded-lg border border-[#DCDEDD] text-amber-600 inline-flex items-center justify-center"
+                  @click="openToggleConfirm(dept)"
+                  :class="
+                    dept.is_active
+                      ? 'border-amber-200 bg-amber-50/60 text-amber-700'
+                      : 'border-emerald-200 bg-emerald-50/60 text-emerald-700'
+                  "
+                  class="min-h-[40px] px-3 rounded-lg border text-xs font-semibold inline-flex items-center gap-1.5"
                 >
-                  <Power class="w-4 h-4" />
+                  <Power class="w-3.5 h-3.5" />
+                  <span>{{ dept.is_active ? "Deactivate" : "Activate" }}</span>
                 </button>
                 <button
                   v-if="can('department-delete')"
@@ -525,6 +554,21 @@ onMounted(loadDepartments);
         </form>
       </div>
     </div>
+
+    <ConfirmationModal
+      :show="showToggleModal"
+      :title="toggleTarget?.is_active ? 'Deactivate Department' : 'Activate Department'"
+      :message="
+        toggleTarget?.is_active
+          ? `Are you sure you want to deactivate '${toggleTarget?.name || ''}'? Inactive departments will be hidden from new employee forms.`
+          : `Are you sure you want to activate '${toggleTarget?.name || ''}'?`
+      "
+      :confirmText="toggleTarget?.is_active ? 'Deactivate' : 'Activate'"
+      cancelText="Cancel"
+      :type="toggleTarget?.is_active ? 'warning' : 'info'"
+      @confirm="confirmToggleActive"
+      @cancel="showToggleModal = false"
+    />
 
     <ConfirmationModal
       :show="showDeleteModal"
