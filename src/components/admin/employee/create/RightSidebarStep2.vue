@@ -9,7 +9,7 @@ const step2Tips = [
 </script>
 
 <template>
-  <div class="w-full lg:w-80 flex-shrink-0 lg:sticky lg:top-6">
+  <div class="w-full xl:w-72 flex-shrink-0 xl:sticky xl:top-6">
     <FormTips
       title-key="tips.employeeStep2.title"
       subtitle-key="tips.employeeStep2.subtitle"

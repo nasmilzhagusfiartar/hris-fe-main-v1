@@ -156,8 +156,8 @@ watch(() => route.params.id, () => {
         </div>
       </header>
 
-      <!-- Mobile & Tablet Compact Stepper Bar -->
-      <div class="lg:hidden bg-white border-b border-[#DCDEDD] px-3 sm:px-5 py-2.5 shrink-0">
+      <!-- Mobile, Tablet & Small Laptop (<1280px) Compact Horizontal Stepper Bar -->
+      <div class="xl:hidden bg-white border-b border-[#DCDEDD] px-3 sm:px-5 py-2.5 shrink-0">
         <div class="flex items-center justify-between gap-2 mb-1.5">
           <div class="flex items-center gap-1.5">
             <span

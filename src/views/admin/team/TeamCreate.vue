@@ -464,9 +464,6 @@ watch(
                     <div
                       class="flex size-[18px] rounded-full shadow-sm border border-[#DCDEDD] group-has-[:checked]:border-[5px] group-has-[:checked]:border-[#0C51D9] transition-all duration-300"
                     ></div>
-                    <p
-                      class="text-xs font-semibold after:content-['Select'] group-has-[:checked]:after:content-['Selected']"
-                    ></p>
                   </div>
                 </label>
                 <!-- Forming Option -->
@@ -498,9 +495,6 @@ watch(
                     <div
                       class="flex size-[18px] rounded-full shadow-sm border border-[#DCDEDD] group-has-[:checked]:border-[5px] group-has-[:checked]:border-[#0C51D9] transition-all duration-300"
                     ></div>
-                    <p
-                      class="text-xs font-semibold after:content-['Select'] group-has-[:checked]:after:content-['Selected']"
-                    ></p>
                   </div>
                 </label>
                 <!-- Planning Option -->
@@ -532,9 +526,6 @@ watch(
                     <div
                       class="flex size-[18px] rounded-full shadow-sm border border-[#DCDEDD] group-has-[:checked]:border-[5px] group-has-[:checked]:border-[#0C51D9] transition-all duration-300"
                     ></div>
-                    <p
-                      class="text-xs font-semibold after:content-['Select'] group-has-[:checked]:after:content-['Selected']"
-                    ></p>
                   </div>
                 </label>
                 <!-- Dormant Option -->
@@ -566,9 +557,6 @@ watch(
                     <div
                       class="flex size-[18px] rounded-full shadow-sm border border-[#DCDEDD] group-has-[:checked]:border-[5px] group-has-[:checked]:border-[#0C51D9] transition-all duration-300"
                     ></div>
-                    <p
-                      class="text-xs font-semibold after:content-['Select'] group-has-[:checked]:after:content-['Selected']"
-                    ></p>
                   </div>
                 </label>
               </div>

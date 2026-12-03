@@ -9,7 +9,7 @@ const getBackendOrigin = () => {
   }
 };
 
-const VALID_IMAGE_EXT_RE = /\.(jpg|jpeg|png|webp|gif|svg|avif)(\?.*)?$/i;
+const VALID_IMAGE_EXT_RE = /\.(jpg|jpeg|png|webp)(\?.*)?$/i;
 
 export const getInitials = (name = "User") => {
   const clean = String(name || "User").trim();

@@ -268,53 +268,53 @@ const setHighestEducation = (index: number) => {
 </script>
 
 <template>
-  <div class="flex flex-col lg:flex-row gap-6 items-start">
-    <!-- Profile Photo Card -->
-    <div class="w-full lg:w-80 shrink-0">
-      <div class="bg-white border border-[#DCDEDD] rounded-[20px] p-6">
-        <div class="flex items-center gap-3 mb-6">
+  <div class="flex flex-col xl:flex-row gap-6 items-start">
+    <!-- Profile Photo Card (Horizontal compact card on <1280px, vertical sidebar card on >=1280px) -->
+    <div class="w-full xl:w-72 shrink-0">
+      <div class="bg-white border border-[#DCDEDD] rounded-[20px] p-5 sm:p-6">
+        <div class="flex items-center gap-3 mb-4 xl:mb-6">
           <div
-            class="w-12 h-12 bg-purple-50 rounded-[12px] flex items-center justify-center"
+            class="w-10 h-10 xl:w-12 xl:h-12 bg-purple-50 rounded-[12px] flex items-center justify-center shrink-0"
           >
-            <Camera class="w-6 h-6 text-purple-600" />
+            <Camera class="w-5 h-5 xl:w-6 xl:h-6 text-purple-600" />
           </div>
-          <div>
-            <h3 class="text-brand-dark text-xl font-bold">Profile Photo</h3>
-            <p class="text-brand-light text-sm font-normal">Upload employee photo</p>
+          <div class="min-w-0">
+            <h3 class="text-brand-dark text-lg xl:text-xl font-bold truncate">Profile Photo</h3>
+            <p class="text-brand-light text-xs xl:text-sm font-normal">Upload employee photo</p>
           </div>
         </div>
 
-        <div class="flex flex-col items-center">
+        <div class="flex flex-col sm:flex-row xl:flex-col items-center gap-4 xl:gap-0">
           <!-- Photo Placeholder -->
           <div
             v-if="!form.profile_photo_url"
-            class="w-48 h-48 bg-gray-100 border-2 border-dashed border-[#DCDEDD] rounded-full flex items-center justify-center mb-4"
+            class="w-24 h-24 sm:w-28 sm:h-28 xl:w-44 xl:h-44 bg-gray-100 border-2 border-dashed border-[#DCDEDD] rounded-full flex items-center justify-center shrink-0 xl:mb-4"
           >
-            <Camera class="w-16 h-16 text-gray-400" />
+            <Camera class="w-10 h-10 xl:w-14 xl:h-14 text-gray-400" />
           </div>
 
           <!-- Selected Photo Container -->
-          <div v-else class="mb-4">
-            <div class="relative w-48 h-48">
+          <div v-else class="shrink-0 xl:mb-4">
+            <div class="relative w-24 h-24 sm:w-28 sm:h-28 xl:w-44 xl:h-44">
               <img
                 :src="form.profile_photo_url"
                 alt="Profile"
-                class="w-48 h-48 rounded-full object-cover border-2 border-[#DCDEDD]"
+                class="w-full h-full rounded-full object-cover border-2 border-[#DCDEDD]"
               />
               <button
                 type="button"
                 @click="deletePhoto"
-                class="absolute -top-2 -right-2 w-8 h-8 bg-red-500 text-white rounded-full hover:bg-red-600 transition-colors flex items-center justify-center"
+                class="absolute -top-1 -right-1 w-7 h-7 xl:w-8 xl:h-8 bg-red-500 text-white rounded-full hover:bg-red-600 transition-colors flex items-center justify-center"
               >
                 <X class="w-4 h-4" />
               </button>
             </div>
           </div>
 
-          <div class="flex flex-col gap-3 items-center">
+          <div class="flex flex-col gap-2.5 items-center sm:items-start xl:items-center min-w-0">
             <input
               type="file"
-              accept="image/*"
+              accept="image/jpeg,image/png,image/webp"
               class="hidden"
               ref="profilePhotoInput"
               @change="handlePhotoSelect"
@@ -322,15 +322,16 @@ const setHighestEducation = (index: number) => {
             <button
               type="button"
               @click="profilePhotoInput?.click()"
-              class="border border-[#DCDEDD] rounded-[8px] hover:border-[#0C51D9] hover:border-2 hover:bg-gray-50 transition-all duration-300 px-6 py-3 flex items-center gap-2"
+              class="border border-[#DCDEDD] rounded-[8px] hover:border-[#0C51D9] hover:border-2 hover:bg-gray-50 transition-all duration-300 px-5 py-2.5 flex items-center gap-2 cursor-pointer"
             >
-              <FolderOpen class="w-4 h-4 text-gray-600" />
-              <span class="text-brand-dark text-base font-semibold">Browse Photo</span>
+              <FolderOpen class="w-4 h-4 text-gray-600 shrink-0" />
+              <span class="text-brand-dark text-sm xl:text-base font-semibold whitespace-nowrap">Browse Photo</span>
             </button>
-            <p class="text-brand-light text-xs text-center">
-              JPG, PNG up to 2MB<br />Recommended: 400x400px
+            <p class="text-brand-light text-xs text-center sm:text-left xl:text-center">
+              JPG, PNG, WEBP up to 2MB<br class="hidden xl:inline" />
+              <span class="xl:hidden"> &bull; </span>Recommended: 400x400px
             </p>
-            <p v-if="errors?.profile_photo" class="text-red-500 text-xs text-center font-medium mt-1">
+            <p v-if="errors?.profile_photo" class="text-red-500 text-xs text-center sm:text-left xl:text-center font-medium mt-1">
               {{ Array.isArray(errors.profile_photo) ? errors.profile_photo.join(', ') : errors.profile_photo }}
             </p>
           </div>
@@ -525,74 +526,58 @@ const setHighestEducation = (index: number) => {
             </Input>
           </div>
 
-          <!-- Gender (Full Width) -->
+          <!-- Gender (Full Width, clean radio indicator without overlapping pill) -->
           <div class="md:col-span-2 mb-4">
-            <label class="block text-brand-dark text-base font-semibold mb-1">Gender *</label>
+            <label class="block text-brand-dark text-base font-semibold mb-2">Gender *</label>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
               <!-- Male Option -->
               <label
-                class="group card flex items-center justify-between w-full min-h-[60px] rounded-[16px] border border-[#DCDEDD] p-4 has-[:checked]:ring-2 has-[:checked]:ring-[#0C51D9] has-[:checked]:ring-offset-2 transition-all duration-300 cursor-pointer"
+                class="group relative flex items-center justify-between gap-3 w-full min-h-[58px] rounded-[16px] border border-[#DCDEDD] bg-white px-4 py-3 has-[:checked]:border-[#0C51D9] has-[:checked]:ring-2 has-[:checked]:ring-[#0C51D9]/20 has-[:checked]:bg-blue-50/40 transition-all duration-200 cursor-pointer"
               >
-                <div class="flex items-center gap-3">
+                <div class="flex items-center gap-3 min-w-0">
                   <div
-                    class="w-10 h-10 bg-blue-50 rounded-[12px] flex items-center justify-center"
+                    class="w-10 h-10 bg-blue-50 rounded-[12px] flex items-center justify-center shrink-0"
                   >
                     <User class="w-5 h-5 text-blue-600" />
                   </div>
-                  <div class="flex flex-col">
-                    <p class="text-brand-dark text-base font-semibold">Male</p>
-                  </div>
+                  <span class="text-brand-dark text-base font-semibold truncate">Male</span>
                 </div>
-                <div
-                  class="relative flex items-center justify-center w-fit h-8 shrink-0 rounded-xl border border-[#DCDEDD] py-2 px-3 gap-2"
-                >
-                  <input
-                    type="radio"
-                    name="gender"
-                    value="male"
-                    class="hidden"
-                    v-model="form.gender"
-                  />
-                  <div
-                    class="flex size-[18px] rounded-full shadow-sm border border-[#DCDEDD] group-has-[:checked]:border-[5px] group-has-[:checked]:border-[#0C51D9] transition-all duration-300"
-                  ></div>
-                  <p
-                    class="text-xs font-semibold after:content-['Select'] group-has-[:checked]:after:content-['Selected']"
-                  ></p>
-                </div>
+                <input
+                  type="radio"
+                  name="gender"
+                  value="male"
+                  class="sr-only"
+                  v-model="form.gender"
+                />
+                <span
+                  aria-hidden="true"
+                  class="w-5 h-5 rounded-full shrink-0 border-2 border-[#CBD5E1] group-has-[:checked]:border-[6px] group-has-[:checked]:border-[#0C51D9] transition-all duration-200"
+                ></span>
               </label>
 
               <!-- Female Option -->
               <label
-                class="group card flex items-center justify-between w-full min-h-[60px] rounded-[16px] border border-[#DCDEDD] p-4 has-[:checked]:ring-2 has-[:checked]:ring-[#0C51D9] has-[:checked]:ring-offset-2 transition-all duration-300 cursor-pointer"
+                class="group relative flex items-center justify-between gap-3 w-full min-h-[58px] rounded-[16px] border border-[#DCDEDD] bg-white px-4 py-3 has-[:checked]:border-[#0C51D9] has-[:checked]:ring-2 has-[:checked]:ring-[#0C51D9]/20 has-[:checked]:bg-blue-50/40 transition-all duration-200 cursor-pointer"
               >
-                <div class="flex items-center gap-3">
+                <div class="flex items-center gap-3 min-w-0">
                   <div
-                    class="w-10 h-10 bg-pink-50 rounded-[12px] flex items-center justify-center"
+                    class="w-10 h-10 bg-pink-50 rounded-[12px] flex items-center justify-center shrink-0"
                   >
                     <User class="w-5 h-5 text-pink-600" />
                   </div>
-                  <div class="flex flex-col">
-                    <p class="text-brand-dark text-base font-semibold">Female</p>
-                  </div>
+                  <span class="text-brand-dark text-base font-semibold truncate">Female</span>
                 </div>
-                <div
-                  class="relative flex items-center justify-center w-fit h-8 shrink-0 rounded-xl border border-[#DCDEDD] py-2 px-3 gap-2"
-                >
-                  <input
-                    type="radio"
-                    name="gender"
-                    value="female"
-                    class="hidden"
-                    v-model="form.gender"
-                  />
-                  <div
-                    class="flex size-[18px] rounded-full shadow-sm border border-[#DCDEDD] group-has-[:checked]:border-[5px] group-has-[:checked]:border-[#0C51D9] transition-all duration-300"
-                  ></div>
-                  <p
-                    class="text-xs font-semibold after:content-['Select'] group-has-[:checked]:after:content-['Selected']"
-                  ></p>
-                </div>
+                <input
+                  type="radio"
+                  name="gender"
+                  value="female"
+                  class="sr-only"
+                  v-model="form.gender"
+                />
+                <span
+                  aria-hidden="true"
+                  class="w-5 h-5 rounded-full shrink-0 border-2 border-[#CBD5E1] group-has-[:checked]:border-[6px] group-has-[:checked]:border-[#0C51D9] transition-all duration-200"
+                ></span>
               </label>
             </div>
             <p v-if="errors?.gender" class="text-red-500 text-xs mt-2 font-medium">

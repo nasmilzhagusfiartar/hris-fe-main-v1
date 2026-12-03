@@ -71,15 +71,17 @@ const borderColor = computed(() =>
   props.error ? "border-[#DC2626] border-2" : "border-[#DCDEDD]"
 );
 
-const inputStyle = {
-  display: "flex",
+const inputStyle = computed(() => ({
+  display: props.type === "date" ? "block" : "flex",
   padding: "12px",
   paddingLeft: "40px",
+  paddingRight: "12px",
+  minWidth: props.type === "date" ? "175px" : "0px",
   justifyContent: "flex-start",
   alignItems: "center",
   gap: "10px",
   background: "#ffffff",
-};
+}));
 
 const errorStyle = {
   color: "#dc2626",

@@ -621,9 +621,9 @@ onBeforeUnmount(() => {
           </div>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-end">
+        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-12 gap-3 items-end">
           <!-- Search User / Email / IP -->
-          <div class="sm:col-span-2 lg:col-span-4">
+          <div class="sm:col-span-2 xl:col-span-4">
             <label class="block text-xs font-semibold text-gray-600 mb-1">
               Search User / Email / IP Address
             </label>
@@ -635,7 +635,7 @@ onBeforeUnmount(() => {
           </div>
 
           <!-- Filter Activity Type -->
-          <div class="lg:col-span-3">
+          <div class="sm:col-span-2 xl:col-span-3">
             <label class="block text-xs font-semibold text-gray-600 mb-1">
               Activity Type
             </label>
@@ -648,7 +648,7 @@ onBeforeUnmount(() => {
           </div>
 
           <!-- Date Range: Start Date -->
-          <div class="lg:col-span-2">
+          <div class="xl:col-span-2">
             <label class="block text-xs font-semibold text-gray-600 mb-1">
               Start Date
             </label>
@@ -657,13 +657,13 @@ onBeforeUnmount(() => {
                 v-model="startDate"
                 type="date"
                 :max="endDate || undefined"
-                class="w-full px-3 py-2 text-sm border border-[#DCDEDD] rounded-[12px] bg-white focus:outline-none focus:border-[#0C51D9] focus:ring-2 focus:ring-blue-100 transition-all"
+                class="w-full min-w-[155px] px-3 py-2 text-sm border border-[#DCDEDD] rounded-[12px] bg-white focus:outline-none focus:border-[#0C51D9] focus:ring-2 focus:ring-blue-100 transition-all"
               />
             </div>
           </div>
 
           <!-- Date Range: End Date -->
-          <div class="lg:col-span-2">
+          <div class="xl:col-span-2">
             <label class="block text-xs font-semibold text-gray-600 mb-1">
               End Date
             </label>
@@ -672,13 +672,13 @@ onBeforeUnmount(() => {
                 v-model="endDate"
                 type="date"
                 :min="startDate || undefined"
-                class="w-full px-3 py-2 text-sm border border-[#DCDEDD] rounded-[12px] bg-white focus:outline-none focus:border-[#0C51D9] focus:ring-2 focus:ring-blue-100 transition-all"
+                class="w-full min-w-[155px] px-3 py-2 text-sm border border-[#DCDEDD] rounded-[12px] bg-white focus:outline-none focus:border-[#0C51D9] focus:ring-2 focus:ring-blue-100 transition-all"
               />
             </div>
           </div>
 
           <!-- Reset Filter Button -->
-          <div class="lg:col-span-1 flex">
+          <div class="sm:col-span-2 xl:col-span-1 flex">
             <button
               type="button"
               @click="resetFilters"

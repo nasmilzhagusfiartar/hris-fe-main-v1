@@ -11,8 +11,8 @@ const props = withDefaults(defineProps<Props>(), {
 </script>
 
 <template>
-  <!-- Vertical Step Progress (Desktop only; mobile/tablet uses compact top stepper) -->
-  <aside class="hidden lg:flex w-80 shrink-0 bg-white border-r border-[#DCDEDD] flex-col overflow-y-auto">
+  <!-- Vertical Step Progress (XL Desktop >=1280px only; <1280px uses compact horizontal top stepper) -->
+  <aside class="hidden xl:flex w-72 shrink-0 bg-white border-r border-[#DCDEDD] flex-col overflow-y-auto">
     <!-- Logo Section -->
     <div class="px-6 py-4 border-b border-[#DCDEDD]">
       <div class="flex items-center gap-4">
