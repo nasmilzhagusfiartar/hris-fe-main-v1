@@ -62,6 +62,15 @@ export const useStoreStore = defineStore("store", {
       }
     },
 
+    async fetchStoreVendors(id) {
+      try {
+        const response = await axiosInstance.get(`/stores/${id}/vendors`);
+        return response.data.data || { vendors: [], total_vendors: 0, total_vendor_employees: 0 };
+      } catch (error) {
+        return { vendors: [], total_vendors: 0, total_vendor_employees: 0 };
+      }
+    },
+
     async createStore(payload) {
       this.loading = true;
       this.error = null;

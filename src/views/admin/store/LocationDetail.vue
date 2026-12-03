@@ -46,6 +46,9 @@ const { employees } = storeToRefs(employeeStore);
 const location = ref(null);
 const locationProjects = ref([]);
 const loadingProjects = ref(false);
+const locationVendors = ref([]);
+const totalVendorEmployees = ref(0);
+const loadingVendors = ref(false);
 const activeTab = ref("teams");
 const loading = ref(true);
 const forbidden = ref(false);
@@ -88,6 +91,21 @@ const loadLocationProjects = async (storeId) => {
   }
 };
 
+const loadLocationVendors = async (storeId) => {
+  if (!storeId) return;
+  loadingVendors.value = true;
+  try {
+    const res = await storeStore.fetchStoreVendors(storeId);
+    locationVendors.value = Array.isArray(res?.vendors) ? res.vendors : [];
+    totalVendorEmployees.value = Number(res?.total_vendor_employees || 0);
+  } catch {
+    locationVendors.value = [];
+    totalVendorEmployees.value = 0;
+  } finally {
+    loadingVendors.value = false;
+  }
+};
+
 const loadLocation = async () => {
   loading.value = true;
   forbidden.value = false;
@@ -96,7 +114,10 @@ const loadLocation = async () => {
     location.value = data;
     selectedHeadUserId.value = data?.head_user_id ? String(data.head_user_id) : "";
     if (data?.id) {
-      await loadLocationProjects(data.id);
+      await Promise.all([
+        loadLocationProjects(data.id),
+        loadLocationVendors(data.id),
+      ]);
     }
   } catch (err) {
     if (err?.response?.status === 403) {
@@ -342,6 +363,18 @@ onMounted(loadLocation);
             >
               Projects &amp; Events ({{ locationProjects.length }})
             </button>
+            <button
+              type="button"
+              @click="activeTab = 'vendors'"
+              :class="
+                activeTab === 'vendors'
+                  ? 'bg-[#0C51D9] text-white'
+                  : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+              "
+              class="px-4 py-2 rounded-xl text-sm font-semibold transition-colors cursor-pointer"
+            >
+              Vendors ({{ locationVendors.length }})
+            </button>
           </div>
 
           <div class="flex items-center gap-2">
@@ -407,6 +440,61 @@ onMounted(loadLocation);
           </div>
           <p v-else class="text-sm text-gray-500 italic py-6 text-center">
             No teams created in this location yet.
+          </p>
+        </template>
+
+        <!-- Vendors Tab Content -->
+        <template v-else-if="activeTab === 'vendors'">
+          <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-lg font-bold text-brand-dark">
+                Vendors in {{ location.name }}
+              </h3>
+              <p class="text-sm text-gray-500">
+                Active vendor / brand sales counters assigned to this location ({{ totalVendorEmployees }} staff across {{ locationVendors.length }} vendors)
+              </p>
+            </div>
+          </div>
+
+          <div v-if="loadingVendors" class="py-8 text-center text-sm text-gray-500">
+            Loading vendors...
+          </div>
+
+          <div
+            v-else-if="locationVendors.length > 0"
+            class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"
+          >
+            <div
+              v-for="vendor in locationVendors"
+              :key="vendor.vendor_name"
+              class="p-5 rounded-2xl border border-[#DCDEDD] bg-white space-y-3"
+            >
+              <div class="flex items-center justify-between gap-2 pb-3 border-b border-gray-100">
+                <h4 class="text-base font-bold text-brand-dark truncate">{{ vendor.vendor_name }}</h4>
+                <span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200 shrink-0">
+                  {{ vendor.count }} {{ vendor.count === 1 ? "Sales Counter" : "Sales Counters" }}
+                </span>
+              </div>
+
+              <ul class="space-y-2">
+                <li
+                  v-for="emp in vendor.employees"
+                  :key="emp.id"
+                  class="flex items-center justify-between gap-2 text-sm"
+                >
+                  <RouterLink
+                    :to="{ name: 'admin.employees.detail', params: { id: emp.id } }"
+                    class="font-medium text-brand-dark hover:text-[#0C51D9] truncate"
+                  >
+                    {{ emp.name }}
+                  </RouterLink>
+                  <span class="text-xs text-gray-400 font-mono shrink-0">{{ emp.code }}</span>
+                </li>
+              </ul>
+            </div>
+          </div>
+          <p v-else class="text-sm text-gray-500 italic py-6 text-center">
+            No active vendor sales counters assigned to this location yet.
           </p>
         </template>
 

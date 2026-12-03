@@ -38,6 +38,7 @@ import Header from "@/components/admin/team/detail/Header.vue";
 import Statistic from "@/components/admin/team/detail/Statistic.vue";
 import Chart from "@/components/admin/team/detail/Chart.vue";
 import SearchInput from "@/components/common/SearchInput.vue";
+import FilterSelect from "@/components/common/FilterSelect.vue";
 import { getImageUrl, handleImageError } from "@/helpers/imageHelper";
 
 const { t } = useI18n();
@@ -66,6 +67,7 @@ const removingMember = ref(false);
 const showRemoveMemberModal = ref(false);
 const memberToRemove = ref(null);
 const showAllMembers = ref(false);
+const selectedVendorFilter = ref("");
 
 const canEditTeam = computed(() => can("team-edit"));
 const canDeleteTeam = computed(() => can("team-delete"));
@@ -76,12 +78,69 @@ const membersList = computed(() =>
     : []
 );
 
+const vendorNamesInTeam = computed(() => {
+  const set = new Set();
+  for (const m of membersList.value) {
+    const vn = m?.employee?.job_information?.vendor_name?.trim();
+    if (vn) set.add(vn);
+  }
+  return Array.from(set).sort((a, b) => a.localeCompare(b));
+});
+
+const isSalesCounterTeam = computed(() => {
+  const name = String(team.value?.name || "").toLowerCase();
+  return name.includes("sales counter") || vendorNamesInTeam.value.length > 0;
+});
+
+const vendorFilterOptions = computed(() => {
+  const opts = vendorNamesInTeam.value.map((v) => ({ value: v, label: v }));
+  if (membersList.value.some((m) => !m?.employee?.job_information?.vendor_name?.trim())) {
+    opts.push({ value: "__internal__", label: "Internal / Non-Vendor" });
+  }
+  return opts;
+});
+
+const filteredMembersList = computed(() => {
+  if (!selectedVendorFilter.value) return membersList.value;
+  if (selectedVendorFilter.value === "__internal__") {
+    return membersList.value.filter(
+      (m) => !m?.employee?.job_information?.vendor_name?.trim()
+    );
+  }
+  return membersList.value.filter(
+    (m) =>
+      (m?.employee?.job_information?.vendor_name || "").trim() ===
+      selectedVendorFilter.value
+  );
+});
+
+const groupedMembersByVendor = computed(() => {
+  const groups = new Map();
+  for (const m of filteredMembersList.value) {
+    const label =
+      m?.employee?.job_information?.vendor_name?.trim() || "Internal / Non-Vendor";
+    if (!groups.has(label)) {
+      groups.set(label, []);
+    }
+    groups.get(label).push(m);
+  }
+  return Array.from(groups.entries())
+    .map(([vendorName, members]) => ({ vendorName, members }))
+    .sort((a, b) => {
+      if (a.vendorName === "Internal / Non-Vendor") return 1;
+      if (b.vendorName === "Internal / Non-Vendor") return -1;
+      return b.members.length - a.members.length;
+    });
+});
+
 const membersCount = computed(
   () => team.value?.members_count ?? membersList.value.length
 );
 
 const visibleMembers = computed(() =>
-  showAllMembers.value ? membersList.value : membersList.value.slice(0, 4)
+  showAllMembers.value
+    ? filteredMembersList.value
+    : filteredMembersList.value.slice(0, 4)
 );
 
 const responsibilitiesList = computed(() => {
@@ -601,15 +660,23 @@ watch(
         </div>
       </div>
       <div class="flex items-center gap-3 flex-wrap">
+        <div v-if="isSalesCounterTeam && vendorFilterOptions.length > 0" class="w-full sm:w-52">
+          <FilterSelect
+            v-model="selectedVendorFilter"
+            :options="vendorFilterOptions"
+            placeholder="All Vendors"
+            aria-label="Filter team members by vendor"
+          />
+        </div>
         <button
-          v-if="membersList.length > 4"
+          v-if="!isSalesCounterTeam && filteredMembersList.length > 4"
           type="button"
           @click="showAllMembers = !showAllMembers"
           class="bg-white border border-[#DCDEDD] text-brand-dark py-2.5 px-4 rounded-[8px] font-medium hover:bg-gray-50 transition-colors flex items-center gap-2 cursor-pointer"
         >
           <Eye class="w-4 h-4" />
           <span class="text-sm font-semibold">
-            {{ showAllMembers ? t("team.showLess") : t("team.viewMore", { count: membersList.length - 4 }) }}
+            {{ showAllMembers ? t("team.showLess") : t("team.viewMore", { count: filteredMembersList.length - 4 }) }}
           </span>
         </button>
         <RouterLink
@@ -632,9 +699,79 @@ watch(
       </div>
     </div>
 
-    <!-- Members Grid -->
+    <!-- Grouped Members Grid for Sales Counter (grouped by Vendor) -->
     <div
-      v-if="visibleMembers.length > 0"
+      v-if="isSalesCounterTeam && groupedMembersByVendor.length > 0"
+      class="space-y-6"
+    >
+      <div
+        v-for="group in groupedMembersByVendor"
+        :key="group.vendorName"
+        class="space-y-3"
+      >
+        <div class="flex items-center justify-between gap-2 pb-2 border-b border-gray-200">
+          <h4 class="text-sm font-bold text-brand-dark">
+            {{ group.vendorName }}
+          </h4>
+          <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200">
+            {{ group.members.length }} {{ group.members.length === 1 ? "member" : "members" }}
+          </span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+          <div
+            class="relative border border-[#DCDEDD] rounded-[16px] hover:border-[#0C51D9] hover:border-2 hover:shadow-lg transition-all duration-300 p-4 flex flex-col"
+            v-for="member in group.members"
+            :key="member.id"
+          >
+            <button
+              v-if="canEditTeam"
+              type="button"
+              @click="openRemoveMemberModal(member)"
+              :disabled="removingMember"
+              :title="t('common.delete')"
+              class="absolute top-3 right-3 w-8 h-8 rounded-full bg-red-50 border border-red-200 hover:bg-red-100 transition-all duration-300 flex items-center justify-center disabled:opacity-60 cursor-pointer"
+            >
+              <Trash2 class="w-4 h-4 text-red-600" />
+            </button>
+            <div class="flex flex-col items-center mb-3">
+              <img
+                :src="getImageUrl(member.employee?.user?.profile_photo, member.employee?.user?.name || 'Team Member')"
+                :alt="member.employee?.user?.name || 'Team Member'"
+                @error="handleImageError($event, member.employee?.user?.name || 'Team Member')"
+                class="w-20 h-20 rounded-full object-cover mb-2"
+              />
+              <span
+                v-if="member.employee?.job_information?.status"
+                :class="['px-2 py-0.5 rounded-full text-[11px] font-semibold', memberStatusClass(member.employee.job_information.status)]"
+              >
+                {{ memberStatusLabel(member.employee.job_information.status) }}
+              </span>
+            </div>
+            <div class="text-center mb-3">
+              <h4 class="text-brand-dark text-base font-bold truncate">
+                {{ member.employee?.user?.name || "-" }}
+              </h4>
+              <p class="text-brand-light text-xs truncate">
+                {{ member.employee?.job_information?.job_title || "-" }}
+              </p>
+            </div>
+            <RouterLink
+              v-if="member.employee?.id"
+              :to="{ name: 'admin.employees.detail', params: { id: member.employee.id } }"
+              class="mt-auto w-full border border-[#DCDEDD] rounded-[8px] hover:border-[#0C51D9] hover:border-2 hover:bg-gray-50 transition-all duration-300 px-3 py-2 flex items-center justify-center gap-2"
+            >
+              <Eye class="w-4 h-4 text-gray-600" />
+              <span class="text-brand-dark text-sm font-semibold">{{ t("team.viewProfile") }}</span>
+            </RouterLink>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Members Grid (Non-Sales Counter) -->
+    <div
+      v-else-if="visibleMembers.length > 0"
       class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4"
     >
       <div
