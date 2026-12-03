@@ -192,15 +192,10 @@ onMounted(async () => {
   <div class="p-5">
     <!-- Banner Section -->
     <div
-      class="relative rounded-[20px] mb-6 overflow-hidden h-[200px]"
-      style="
-        background-image: url('https://images.unsplash.com/photo-1497366216548-37526070297c');
-        background-size: cover;
-        background-position: center;
-      "
+      class="relative rounded-[20px] mb-6 overflow-hidden min-h-[180px] sm:h-[200px] bg-gradient-to-r from-[#0C1C3C] via-[#13326B] to-[#0C51D9]"
     >
-      <!-- Dark Overlay -->
-      <div class="absolute inset-0 bg-black/40"></div>
+      <!-- Subtle Overlay -->
+      <div class="absolute inset-0 bg-black/15"></div>
 
       <!-- Banner Content -->
       <div class="relative z-10 p-6 h-full flex flex-col justify-center">
