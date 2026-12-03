@@ -34,7 +34,7 @@
         :class="[
           compact
             ? 'w-full pl-10 pr-11 py-2.5 text-sm border rounded-xl focus:outline-none focus:border-[#0C51D9] transition-colors bg-white'
-            : 'w-full pl-10 pr-12 border rounded-[16px] transition-all duration-300 hover:border-[#0C51D9] hover:border-2 focus:border-[#0C51D9] focus:border-2 focus:bg-white',
+            : 'w-full pl-10 pr-12 border rounded-[16px] transition-all duration-300 bg-white hover:border-[#0C51D9] hover:border-2 focus:border-[#0C51D9] focus:border-2 focus:bg-white',
           borderColor,
         ]"
         :style="compact ? undefined : inputStyle"
@@ -107,7 +107,6 @@ const inputStyle = {
   justifyContent: "flex-start",
   alignItems: "center",
   gap: "10px",
-  background: "#ffffff",
 };
 
 const errorStyle = {

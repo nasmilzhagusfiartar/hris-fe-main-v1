@@ -1,6 +1,6 @@
 <template>
   <div>
-    <label :for="id" class="block mb-2" :style="labelStyle">
+    <label :for="id" class="block mb-2 text-gray-700 font-semibold font-jakarta text-[14px]">
       {{ label }}
     </label>
 
@@ -19,7 +19,7 @@
         v-model="modelValue"
         :required="required"
         :class="[
-          'w-full pl-10 pr-4 py-3 border rounded-[16px] transition-all duration-300 font-semibold',
+          'w-full pl-10 pr-4 py-3 border rounded-[16px] transition-all duration-300 font-semibold bg-white',
           'hover:border-[#0C51D9] hover:border-2',
           'focus:border-[#0C51D9] focus:border-2 focus:bg-white',
           'cursor-pointer',
@@ -68,14 +68,7 @@ const borderColor = computed(() =>
   props.error ? "border-[#DC2626] border-2" : "border-[#DCDEDD]"
 );
 
-const labelStyle = {
-  color: "#4b5563",
-  fontFamily: "Plus Jakarta Sans",
-  fontSize: "14px",
-  fontWeight: 600,
-};
 const selectStyle = {
-  background: "#ffffff",
   paddingLeft: "40px",
 };
 const errorStyle = {

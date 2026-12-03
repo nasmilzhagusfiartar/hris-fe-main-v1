@@ -28,7 +28,7 @@
         :max="max"
         :step="step"
         :class="[
-          'w-full pl-10 pr-4 border rounded-[16px] transition-all duration-300',
+          'w-full pl-10 pr-4 border rounded-[16px] transition-all duration-300 bg-white',
           'hover:border-[#0C51D9] hover:border-2',
           'focus:border-[#0C51D9] focus:border-2 focus:bg-white',
           borderColor,
@@ -80,7 +80,6 @@ const inputStyle = computed(() => ({
   justifyContent: "flex-start",
   alignItems: "center",
   gap: "10px",
-  background: "#ffffff",
 }));
 
 const errorStyle = {

@@ -13,6 +13,7 @@
     "tw:watch": "tailwindcss -i ./src/assets/css/input.css -o ./src/assets/css/main.css --watch",
     "test:e2e": "playwright test",
     "test:e2e:smoke": "playwright test e2e/specs/smoke-crawler.spec.js",
+    "test:e2e:contrast": "playwright test e2e/specs/contrast.spec.js",
     "test:e2e:report": "playwright show-report e2e/playwright-report"
   },
   "dependencies": {
@@ -32,6 +33,7 @@
     "vue3-apexcharts": "^1.8.0"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@playwright/test": "^1.65.2",
     "@tailwindcss/cli": "^4.1.13",
     "@vitejs/plugin-vue": "^6.0.1",
