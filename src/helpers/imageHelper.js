@@ -9,6 +9,8 @@ const getBackendOrigin = () => {
   }
 };
 
+const VALID_IMAGE_EXT_RE = /\.(jpg|jpeg|png|webp|gif|svg|avif)(\?.*)?$/i;
+
 export const getInitials = (name = "User") => {
   const clean = String(name || "User").trim();
   if (!clean) return "U";
@@ -25,14 +27,21 @@ export const getAvatarFallbackUrl = (name = "User") => {
   return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
 };
 
+const fallbackFor = (fallbackName) =>
+  getAvatarFallbackUrl(fallbackName || "Image");
+
 export const getImageUrl = (path, fallbackName = "") => {
   if (!path || typeof path !== "string") {
-    return fallbackName ? getAvatarFallbackUrl(fallbackName) : "";
+    return fallbackFor(fallbackName);
   }
 
   const trimmed = path.trim();
-  if (!trimmed || trimmed.includes("via.placeholder.com")) {
-    return fallbackName ? getAvatarFallbackUrl(fallbackName) : "";
+  if (
+    !trimmed ||
+    trimmed.endsWith("/") ||
+    trimmed.includes("via.placeholder.com")
+  ) {
+    return fallbackFor(fallbackName);
   }
 
   if (trimmed.startsWith("data:") || trimmed.startsWith("blob:")) {
@@ -44,10 +53,25 @@ export const getImageUrl = (path, fallbackName = "") => {
   // Fix legacy URLs that used http://localhost/storage/... without port :8001
   if (trimmed.startsWith("http://localhost/storage/")) {
     const rel = trimmed.replace("http://localhost/storage/", "");
+    if (!rel || rel.endsWith("/") || !VALID_IMAGE_EXT_RE.test(rel)) {
+      return fallbackFor(fallbackName);
+    }
     return `${origin}/storage/${rel}`;
   }
 
   if (trimmed.startsWith("http://") || trimmed.startsWith("https://")) {
+    try {
+      const parsed = new URL(trimmed);
+      // Reject /storage/<bare-folder-or-icon-name> without an image extension
+      if (
+        parsed.pathname.startsWith("/storage/") &&
+        !VALID_IMAGE_EXT_RE.test(parsed.pathname)
+      ) {
+        return fallbackFor(fallbackName);
+      }
+    } catch {
+      return fallbackFor(fallbackName);
+    }
     return trimmed;
   }
 
@@ -55,6 +79,11 @@ export const getImageUrl = (path, fallbackName = "") => {
     .replace(/^\/+/, "")
     .replace(/^public\/+/, "")
     .replace(/^storage\/+/, "");
+
+  // Reject bare folder names or icon tokens like "store", "wallet", "users"
+  if (!cleanRel || cleanRel.endsWith("/") || !VALID_IMAGE_EXT_RE.test(cleanRel)) {
+    return fallbackFor(fallbackName);
+  }
 
   return `${origin}/storage/${cleanRel}`;
 };
@@ -65,4 +94,3 @@ export const handleImageError = (event, fallbackName = "User") => {
   target.onerror = null;
   target.src = getAvatarFallbackUrl(fallbackName);
 };
-
