@@ -1,39 +1,68 @@
-# Laporan Pengujian Black Box Otomatis (Playwright E2E) — HIP HRIS
+# Laporan Pengujian Black Box & Smoke Crawler Otomatis (Playwright E2E) — HIP HRIS
 
 - **Tanggal Run Terakhir**: 3 Desember 2026
-- **Runner**: Playwright (`@playwright/test`, Chromium Desktop `1280x800`)
+- **Runner**: Playwright (`@playwright/test`, Chromium)
 - **Target**: `http://localhost:3000` (Frontend) + `http://localhost:8001/api/v1` (Backend API)
-- **Ringkasan Hasil**: **8/8 skenario LULUS** (durasi `23.0s`, 0 gagal)
+- **Ringkasan Hasil**: **21/21 test LULUS** (14 alur bisnis + 7 role smoke crawler = **86 halaman** terverifikasi pada lebar `375px`, `1100px`, dan `1440px`, 0 console error, 0 failed API request, 0px overflow)
 
 ---
 
-## Tabel Hasil Pengujian Black Box
+## 1. Ringkasan Matriks Smoke Crawler Semua Role (86 Halaman)
 
-| No | Skenario | Langkah | Hasil yang Diharapkan | Hasil Aktual | Status |
-|---|---|---|---|---|---|
-| 1 | Login berhasil, login gagal, dan akun nonaktif ditolak | 1. Buka `/auth/login`, masukkan password salah → submit.<br>2. Masukkan kredensial `employee` valid → submit.<br>3. (Opsional) Uji kredensial akun nonaktif ke endpoint login. | Login gagal tetap di `/auth/login`; login valid redirect ke `/admin/dashboard`; akun nonaktif ditolak (`401`/`403`/`422`). | Login gagal bertahan di `/auth/login`; login valid berhasil masuk `/admin/dashboard` (`3.7s`). | **Lulus** |
-| 2 | HR: tambah karyawan lengkap → muncul di daftar → lihat detail → export PDF | 1. Login sebagai `hr`, buat karyawan lengkap (NPWP = NIK 16 digit, pendidikan, emergency contact, rekening unik).<br>2. Buka `/admin/employees` dan cari nama karyawan.<br>3. Buka `/admin/employees/{id}`.<br>4. Panggil `/api/v1/employees/{id}/export-pdf` dan cek header `%PDF-`. | Karyawan terbuat (`201`), muncul di daftar & detail UI, dan file PDF valid (`%PDF-`) terunduh (`200`). | Semua langkah berhasil dan data dummy dibersihkan otomatis (`5.1s`). | **Lulus** |
-| 3 | Employee: clock in/out → muncul di My Attendance | 1. Login sebagai `employee`.<br>2. Kirim `POST /attendances/check-in` dan `POST /attendances/check-out`.<br>3. Buka `/admin/attendance/my-attendances`. | Clock in/out tercatat dan halaman Attendance Overview tampil tanpa error. | Clock in/out tercatat dan halaman My Attendance tampil normal (`2.1s`). | **Lulus** |
-| 4 | Employee: ajukan cuti → HR approve → status berubah | 1. Login sebagai `employee`, kirim `POST /leave-requests`.<br>2. Login sebagai `hr`, panggil `POST /leave-requests/approve/{id}`.<br>3. Buka `/admin/attendance/my-attendances` sebagai `employee`. | Pengajuan cuti terbuat (`201`), HR approve mengembalikan status `approved` (`200`), dan badge `Approved` tampil di halaman employee. | Pengajuan & approval berhasil, status berubah menjadi `approved` dan terlihat di UI (`2.0s`). | **Lulus** |
-| 5 | Finance: akses Payroll → employee melihat My Payslips | 1. Login sebagai `finance`, buka `/admin/payroll`.<br>2. Login sebagai `employee`, verifikasi `GET /my-payslips` (`200`) dan buka `/admin/my-payslips`. | Finance melihat dashboard Payroll; employee dapat membuka halaman My Payslips tanpa error. | Dashboard Payroll dan halaman My Payslips tampil normal (`2.6s`). | **Lulus** |
-| 6 | Kepala Toko: buat project event dengan checklist template | 1. Login sebagai `manager` (Kepala Toko), ambil `headed_store_id` & eligible members.<br>2. Kirim `POST /projects` (`type: event_exhibition`, `use_checklist_template: true`).<br>3. Buka `/admin/projects/{id}`. | Project terbuat (`201`) dengan PIC & task checklist template, lalu tampil di halaman detail project. | Project berhasil dibuat, tampil di detail UI, dan dibersihkan otomatis (`2.7s`). | **Lulus** |
-| 7 | Security: tambah monitored domain → akses Brand Protection | 1. Autentikasi sebagai `security`.<br>2. Tambah domain uji via `POST /cti/monitored-domains`.<br>3. Buka `/admin/cti/brand-protection`. | Monitored domain terbuat (`200`/`201`), halaman Brand Protection tampil normal, lalu domain uji dihapus. | Monitored domain berhasil dibuat, UI Brand Protection tampil, dan cleanup sukses (`2.0s`). | **Lulus** |
-| 8 | Hak akses: employee membuka URL `/admin/payroll` → ditolak | 1. Login sebagai `employee`.<br>2. Panggil `GET /payrolls/all/paginated`.<br>3. Akses langsung URL `/admin/payroll` di browser. | API mengembalikan `403 Forbidden` dan router frontend menolak serta me-redirect ke `/admin/dashboard`. | API `403` dan browser otomatis redirect ke `/admin/dashboard` (`1.5s`). | **Lulus** |
+| Role | Jumlah Menu Sidebar | Buka Halaman | Error Console | Request Gagal | 375px | 1100px | 1440px | Akses Terlarang (403 & Redirect) | Status |
+|---|---:|---|---:|---:|---:|---:|---:|---|---|
+| `super-admin` | 13 halaman | 13/13 OK | 0 | 0 | 0px | 0px | 0px | – (akses penuh) | ✅ Lulus |
+| `admin` | 16 halaman | 16/16 OK | 0 | 0 | 0px | 0px | 0px | `/admin/roles` & `GET /roles` → 403 | ✅ Lulus |
+| `hr` | 14 halaman | 14/14 OK | 0 | 0 | 0px | 0px | 0px | `/admin/payroll` & `GET /payrolls/*` → 403 | ✅ Lulus |
+| `finance` | 14 halaman | 14/14 OK | 0 | 0 | 0px | 0px | 0px | `/admin/cti/audit-user` & `GET /cti/audit-logs` → 403 | ✅ Lulus |
+| `manager` | 13 halaman | 13/13 OK | 0 | 0 | 0px | 0px | 0px | `/admin/payroll` & `GET /payrolls/*` → 403 | ✅ Lulus |
+| `security` | 7 halaman | 7/7 OK | 0 | 0 | 0px | 0px | 0px | `/admin/employees` & `GET /employees/*` → 403 | ✅ Lulus |
+| `employee` | 9 halaman | 9/9 OK | 0 | 0 | 0px | 0px | 0px | `/admin/payroll` & `/admin/employees` → 403 | ✅ Lulus |
+
+> Laporan detail per halaman tersimpan otomatis di `e2e/reports/summary.md` (git-ignored) setiap kali suite dijalankan.
 
 ---
 
-## Cara Menjalankan Pengujian
+## 2. Tabel Hasil Pengujian Alur Bisnis (14 Skenario)
+
+| No | Skenario | Hasil yang Diharapkan | Hasil Aktual | Status |
+|---:|---|---|---|---|
+| 1 | Login berhasil, gagal, akun nonaktif ditolak, dan MFA | Login salah tetap di `/auth/login`, login benar masuk dashboard, status MFA enforced terbaca `200` | Login salah ditolak, login valid masuk `/admin/dashboard`, endpoint MFA status `200` | ✅ Lulus |
+| 2 | HR: tambah karyawan lengkap (`NIK = NPWP`) → daftar → detail → Show sensitive → Export PDF | Karyawan tersimpan `201`, tampil di daftar/detail, data sensitif terbuka, PDF valid | `201 Created`, detail tampil, NIK asli terbuka, PDF valid (`%PDF-`) | ✅ Lulus |
+| 3 | HR: tambah karyawan vendor → diblokir dari payroll & cuti | Karyawan vendor terbuat `201`, `my-payslips` `403`, `leave-requests` `403` | Vendor `201 Created`, `my-payslips` `403`, `leave-requests` `403` | ✅ Lulus |
+| 4 | HR: ubah karyawan menjadi `resigned` → login ditolak | Update status ke `resigned` `200` dan login akun tersebut ditolak (`401`/`403`/`422`) | Update `200`, login ditolak (`403`) | ✅ Lulus |
+| 5 | Employee: clock in/out → tampil di My Attendance & rekap HR | Clock in/out berhasil, My Attendance tampil, rekap HR `200` | Clock in/out sukses, My Attendance & rekap HR `200` | ✅ Lulus |
+| 6 | Employee: ajukan cuti → HR approve → status & notifikasi | Leave `201`, HR approve `200` (`approved`), notifikasi `200` | Leave `approved` & notifikasi terverifikasi | ✅ Lulus |
+| 7 | Finance: Payroll & Employee: My Payslips PDF | Payroll dashboard terbuka, `my-payslips` `200`, unduh PDF valid jika slip tersedia | Payroll & My Payslips `200` | ✅ Lulus |
+| 8 | Kepala Toko: project event checklist → pindah task → `completed` read-only | Project `201`, task terbuat & berpindah `200`, setelah `completed` edit task `403` | Project `201`, task berpindah `200`, `completed` lock `403` | ✅ Lulus |
+| 9 | HR: buat project di Head Office | HR dapat membuat project di Head Office (`201`) | Project HO berhasil dibuat (`201`) dan dibersihkan | ✅ Lulus |
+| 10 | Security: monitored domain → brand scan → export Audit Log PDF | Domain `201`, scan terkirim (`202`), Audit Log PDF valid (`%PDF-`) | Domain `201`, scan `202`, Audit PDF `200` (`%PDF-`) | ✅ Lulus |
+| 11 | HR & Finance: export Reports PDF & Excel di semua tab | Semua endpoint export PDF (`%PDF-`) dan XLSX (`PK`) mengembalikan `200` | 5/5 export (Overview, Attendance, Employees, Payroll) valid | ✅ Lulus |
+| 12 | Super-admin: kelola role & assign permission | Role uji terbuat `201`, assign permission `200`, cleanup `200` | Role uji terbuat, permission ter-assign, dan terhapus bersih | ✅ Lulus |
+| 13 | HR: tambah Department → nonaktifkan → hilang dari dropdown options | Department `201`, toggle inactive `200`, tidak muncul di `/options/departments` | Department nonaktif otomatis tidak muncul di options form | ✅ Lulus |
+| 14 | HR: tambah Location store → 6 team default otomatis terbentuk | Store `201` dan 6 team default otomatis terbuat | Store uji terbuat dengan 6 team default | ✅ Lulus |
+
+---
+
+## 3. Cara Menjalankan Pengujian & Cleanup
 
 1. Pastikan backend API berjalan di `http://localhost:8001` dan build frontend sudah terbaru (`npm run build`).
-2. Salin template kredensial dan isi password lokal Anda (file ini di-ignore git dan **jangan** pernah di-commit):
+2. Salin template kredensial dan isi kredensial lokal (file ini di-ignore git):
    ```bash
    cp e2e/.env.e2e.example e2e/.env.e2e
    ```
-3. Jalankan seluruh suite Black Box E2E:
+3. Jalankan perintah yang diinginkan:
    ```bash
+   # Jalankan semua test (14 alur bisnis + 7 role smoke crawler)
    npm run test:e2e
-   ```
-4. Buka laporan HTML interaktif (termasuk screenshot tiap langkah):
-   ```bash
+
+   # Jalankan hanya smoke crawler semua role
+   npm run test:e2e:smoke
+
+   # Buka laporan HTML interaktif
    npm run test:e2e:report
+   ```
+4. Bersihkan data uji berprefix `E2E-` di backend (tanpa menyentuh data development lain):
+   ```bash
+   php artisan e2e:cleanup
    ```

@@ -7,12 +7,13 @@ fs.mkdirSync(SCREENSHOT_DIR, { recursive: true });
 export const API_URL =
   process.env.E2E_API_URL || "http://localhost:8001/api/v1";
 
+const tokenCache = new Map();
+
 export async function snap(page, filename) {
   const safe = filename.replace(/[^a-z0-9_.-]/gi, "_");
-  await page.screenshot({
-    path: path.join(SCREENSHOT_DIR, `${safe}.png`),
-    fullPage: false,
-  });
+  const fullPath = path.join(SCREENSHOT_DIR, `${safe}.png`);
+  await page.screenshot({ path: fullPath, fullPage: false, timeout: 8000 }).catch(() => {});
+  return `e2e/screenshots/${safe}.png`;
 }
 
 export async function loginViaUi(page, email, password) {
@@ -33,7 +34,6 @@ export async function loginViaUi(page, email, password) {
     timeout: 20_000,
   });
 
-  // Cache the cookie token obtained via UI login so subsequent tests reuse it without hitting login throttle
   const cookies = await page.context().cookies();
   const tokenCookie = cookies.find((c) => c.name === "token");
   if (tokenCookie?.value) {
@@ -45,9 +45,12 @@ export async function loginViaUi(page, email, password) {
   }
 }
 
-const tokenCache = new Map();
-
-export async function apiLoginToken(request, email, password, { bypassCache = false } = {}) {
+export async function apiLoginToken(
+  request,
+  email,
+  password,
+  { bypassCache = false } = {}
+) {
   const key = `${email}:${password}`;
   if (!bypassCache && tokenCache.has(key)) {
     return tokenCache.get(key);
@@ -57,11 +60,63 @@ export async function apiLoginToken(request, email, password, { bypassCache = fa
     headers: { Accept: "application/json" },
   });
   const json = await res.json();
-  const result = { status: res.status(), json, token: json?.data?.token || null };
+  const result = {
+    status: res.status(),
+    json,
+    token: json?.data?.token || null,
+  };
   if (result.token && !bypassCache) {
     tokenCache.set(key, result);
   }
   return result;
+}
+
+const ROLE_ENV_MAP = {
+  "super-admin": {
+    email: "E2E_SUPERADMIN_EMAIL",
+    pass: "E2E_SUPERADMIN_PASSWORD",
+    token: "E2E_SUPERADMIN_TOKEN",
+  },
+  admin: {
+    email: "E2E_ADMIN_EMAIL",
+    pass: "E2E_ADMIN_PASSWORD",
+    token: "E2E_ADMIN_TOKEN",
+  },
+  hr: { email: "E2E_HR_EMAIL", pass: "E2E_HR_PASSWORD", token: "E2E_HR_TOKEN" },
+  finance: {
+    email: "E2E_FINANCE_EMAIL",
+    pass: "E2E_FINANCE_PASSWORD",
+    token: "E2E_FINANCE_TOKEN",
+  },
+  manager: {
+    email: "E2E_MANAGER_EMAIL",
+    pass: "E2E_MANAGER_PASSWORD",
+    token: "E2E_MANAGER_TOKEN",
+  },
+  security: {
+    email: "E2E_SECURITY_EMAIL",
+    pass: "E2E_SECURITY_PASSWORD",
+    token: "E2E_SECURITY_TOKEN",
+  },
+  employee: {
+    email: "E2E_EMPLOYEE_EMAIL",
+    pass: "E2E_EMPLOYEE_PASSWORD",
+    token: "E2E_EMPLOYEE_TOKEN",
+  },
+};
+
+export async function getRoleAuth(request, role) {
+  const cfg = ROLE_ENV_MAP[role];
+  if (!cfg) throw new Error(`Unknown role: ${role}`);
+
+  const envToken = process.env[cfg.token];
+  if (envToken) {
+    return { token: envToken, email: process.env[cfg.email] };
+  }
+  const email = process.env[cfg.email];
+  const pass = process.env[cfg.pass];
+  const res = await apiLoginToken(request, email, pass);
+  return { token: res.token, json: res.json, email };
 }
 
 export async function setAuthToken(page, token) {

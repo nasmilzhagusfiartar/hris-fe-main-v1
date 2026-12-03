@@ -10,7 +10,7 @@ import { Plus, Briefcase, SearchX, RotateCcw } from "lucide-vue-next";
 import { ref, computed, onMounted, watch } from "vue";
 import Pagination from "@/components/common/Pagination.vue";
 import { debounce } from "lodash";
-import { can } from "@/helpers/permissionHelper";
+import { can, canOneOf } from "@/helpers/permissionHelper";
 import Alert from "@/components/common/Alert.vue";
 import {
   PROJECT_TYPE_OPTIONS,
@@ -75,8 +75,23 @@ const resetFilters = () => {
   };
 };
 
+const canListStores = computed(() =>
+  canOneOf([
+    "store-list",
+    "store-create",
+    "store-edit",
+    "store-delete",
+    "payroll-list",
+    "team-list",
+  ])
+);
+
 onMounted(async () => {
-  await Promise.all([fetchStores({ is_active: 1 }), fetchData()]);
+  const tasks = [fetchData()];
+  if (canListStores.value) {
+    tasks.push(fetchStores({ is_active: 1 }));
+  }
+  await Promise.all(tasks);
 });
 
 watch(

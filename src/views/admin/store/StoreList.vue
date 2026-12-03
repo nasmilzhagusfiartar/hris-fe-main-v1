@@ -292,6 +292,7 @@ onMounted(async () => {
         Locations
       </button>
       <button
+        v-if="can('team-list')"
         type="button"
         @click="activeTab = 'teams'"
         :class="
