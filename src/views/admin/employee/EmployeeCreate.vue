@@ -24,6 +24,7 @@ const DRAFT_STORAGE_KEY = "hris_employee_create_draft";
 
 // Modal state
 const showErrorModal = ref(false);
+const focusTarget = ref<{ field: string; nonce: number } | null>(null);
 
 // Client-side validation errors
 const clientErrors = ref<Record<string, string[]>>({});
@@ -182,6 +183,14 @@ const validateStep = (step: number): boolean => {
       newErrors.identity_number = ["Identity number (NIK/ID) is required."];
     }
 
+    delete newErrors.npwp;
+    if (s1.npwp?.trim()) {
+      const cleanNpwp = s1.npwp.replace(/[.\-\s]/g, "");
+      if (!/^\d{15,16}$/.test(cleanNpwp)) {
+        newErrors.npwp = ["NPWP must be 15 or 16 digits (can match 16-digit NIK)."];
+      }
+    }
+
     if (!s1.phone?.trim()) {
       newErrors.phone = ["Phone number is required."];
     }
@@ -290,9 +299,29 @@ const validateStep = (step: number): boolean => {
       newErrors.start_date = ["Start date is required."];
 
     const salaryNum = normalizeRupiah(s2.monthly_salary);
-    if (!salaryNum || Number(salaryNum) <= 0) {
+    const isVendor = s2.employment_type === "vendor";
+    if (!isVendor && (!salaryNum || Number(salaryNum) <= 0)) {
       newErrors.monthly_salary = ["Monthly salary must be greater than 0."];
     }
+
+    // Clear previous work_experiences errors and validate any partially filled row
+    Object.keys(newErrors).forEach((k) => {
+      if (k.startsWith("work_experiences.")) delete newErrors[k];
+    });
+    const exps = Array.isArray(s2.work_experiences) ? s2.work_experiences : [];
+    exps.forEach((exp: any, idx: number) => {
+      const hasAny = exp.company_name?.trim() || exp.position?.trim() || exp.start_month_year;
+      if (!hasAny) return;
+      if (!exp.company_name?.trim()) {
+        newErrors[`work_experiences.${idx}.company_name`] = ["Company name is required."];
+      }
+      if (!exp.position?.trim()) {
+        newErrors[`work_experiences.${idx}.position`] = ["Position is required."];
+      }
+      if (!exp.start_month_year) {
+        newErrors[`work_experiences.${idx}.start_month_year`] = ["Start month & year is required."];
+      }
+    });
 
     if (!s2.bank_name) newErrors.bank_name = ["Bank name is required."];
     if (!s2.account_number?.trim())
@@ -346,6 +375,7 @@ const validateStep = (step: number): boolean => {
         "password",
         "password_confirmation",
         "identity_number",
+        "npwp",
         "phone",
         "date_of_birth",
         "place_of_birth",
@@ -357,21 +387,23 @@ const validateStep = (step: number): boolean => {
       ].some((k) => !!newErrors[k]) ||
       Object.keys(newErrors).some((k) => k.startsWith("educations."));
   } else if (step === 2) {
-    hasError = [
-      "job_title",
-      "role",
-      "years_experience",
-      "status",
-      "employment_type",
-      "vendor_name",
-      "work_location",
-      "start_date",
-      "monthly_salary",
-      "skill_level",
-      "bank_name",
-      "account_number",
-      "account_holder_name",
-    ].some((k) => !!newErrors[k]);
+    hasError =
+      [
+        "job_title",
+        "role",
+        "years_experience",
+        "status",
+        "employment_type",
+        "vendor_name",
+        "work_location",
+        "start_date",
+        "monthly_salary",
+        "skill_level",
+        "bank_name",
+        "account_number",
+        "account_holder_name",
+      ].some((k) => !!newErrors[k]) ||
+      Object.keys(newErrors).some((k) => k.startsWith("work_experiences."));
   } else if (step === 3) {
     hasError = [
       "emergency_contact_name",
@@ -405,6 +437,14 @@ const handleGoToStep = (step: number) => {
     goToStep(step);
   } else {
     currentStep.value = step;
+  }
+};
+
+// Jump to step + focus & highlight specific field
+const handleFixError = ({ step, field }: { step: number; field: string }) => {
+  handleGoToStep(step);
+  if (field && field !== "general") {
+    focusTarget.value = { field, nonce: Date.now() };
   }
 };
 
@@ -506,7 +546,7 @@ const handleSubmit = async () => {
     formData.append("identity_number", step1Data.value.identity_number);
     formData.append("phone", step1Data.value.phone);
     formData.append("date_of_birth", step1Data.value.date_of_birth);
-    formData.append("hobby", step1Data.value.hobby);
+    if (step1Data.value.hobby) formData.append("hobby", step1Data.value.hobby);
     formData.append("place_of_birth", step1Data.value.place_of_birth);
     formData.append("gender", step1Data.value.gender);
     formData.append("address", step1Data.value.address);
@@ -532,7 +572,13 @@ const handleSubmit = async () => {
     if (step2Data.value.store_id) {
       formData.append("store_id", step2Data.value.store_id);
     }
-    formData.append("years_experience", step2Data.value.years_experience);
+    if (
+      step2Data.value.years_experience !== "" &&
+      step2Data.value.years_experience !== null &&
+      step2Data.value.years_experience !== undefined
+    ) {
+      formData.append("years_experience", String(step2Data.value.years_experience));
+    }
     formData.append("status", step2Data.value.status);
     formData.append("employment_type", step2Data.value.employment_type);
     if (
@@ -543,18 +589,26 @@ const handleSubmit = async () => {
     }
     formData.append("work_location", step2Data.value.work_location);
     formData.append("start_date", step2Data.value.start_date);
+    const normalizedSalary = normalizeRupiah(step2Data.value.monthly_salary);
     formData.append(
       "monthly_salary",
-      normalizeRupiah(step2Data.value.monthly_salary)
+      normalizedSalary !== "" ? normalizedSalary : "0"
     );
-    formData.append("skill_level", step2Data.value.skill_level);
+    if (step2Data.value.skill_level) {
+      formData.append("skill_level", step2Data.value.skill_level);
+    }
     formData.append("bank_name", step2Data.value.bank_name);
     formData.append("account_number", step2Data.value.account_number);
     formData.append(
       "account_holder_name",
       step2Data.value.account_holder_name
     );
-    formData.append("bank_branch", step2Data.value.bank_branch);
+    if (step2Data.value.bank_branch) {
+      formData.append("bank_branch", step2Data.value.bank_branch);
+    }
+    if (step2Data.value.account_type) {
+      formData.append("account_type", step2Data.value.account_type);
+    }
     formData.append("roles[]", step2Data.value.role);
 
     // Step 1 Biodata fields (optional)
@@ -644,8 +698,12 @@ const handleSubmit = async () => {
       );
     }
 
-    formData.append("preferred_language", step3Data.value.preferred_language);
-    formData.append("additional_notes", step3Data.value.additional_notes);
+    if (step3Data.value.preferred_language) {
+      formData.append("preferred_language", step3Data.value.preferred_language);
+    }
+    if (step3Data.value.additional_notes) {
+      formData.append("additional_notes", step3Data.value.additional_notes);
+    }
 
     await employeeStore.createEmployee(formData);
 
@@ -686,6 +744,7 @@ const closeErrorModal = () => {
       v-if="currentStep === 1"
       v-model="step1Data"
       :errors="combinedErrors"
+      :focusTarget="focusTarget"
     />
 
     <!-- Step 2: Job Information -->
@@ -693,6 +752,7 @@ const closeErrorModal = () => {
       v-if="currentStep === 2"
       v-model="step2Data"
       :errors="combinedErrors"
+      :focusTarget="focusTarget"
     />
 
     <!-- Step 3: Emergency Contact -->
@@ -700,6 +760,7 @@ const closeErrorModal = () => {
       v-if="currentStep === 3"
       v-model="step3Data"
       :errors="combinedErrors"
+      :focusTarget="focusTarget"
     />
 
     <!-- Step 4: Preview -->
@@ -816,6 +877,7 @@ const closeErrorModal = () => {
     :errors="combinedErrors"
     @close="closeErrorModal"
     @goToStep="handleGoToStep"
+    @fix="handleFixError"
   />
 
   <ConfirmationModal

@@ -25,12 +25,14 @@ import {
 import { ref, computed, watch } from "vue";
 import { can } from "@/helpers/permissionHelper";
 import { useToastStore } from "@/stores/toast";
+import { focusAndHighlightField } from "@/utils/focusFormField";
 
 const toast = useToastStore();
 
 interface Props {
   modelValue: any;
   errors?: any;
+  focusTarget?: { field: string; nonce: number } | null;
 }
 
 const props = defineProps<Props>();
@@ -129,6 +131,49 @@ watch(
       form.value.domicile_address = val || "";
     }
   }
+);
+
+const useNikAsNpwp = ref(false);
+watch(useNikAsNpwp, (checked) => {
+  if (checked) {
+    form.value.npwp = form.value.identity_number || "";
+  }
+});
+watch(
+  () => form.value.identity_number,
+  (val) => {
+    if (useNikAsNpwp.value) {
+      form.value.npwp = val || "";
+    }
+  }
+);
+
+const IDENTITY_TAX_FIELDS = new Set([
+  "npwp",
+  "bpjs_health_number",
+  "bpjs_employment_number",
+  "marital_status",
+  "number_of_dependents",
+  "nationality",
+  "religion",
+  "blood_type",
+  "domicile_address",
+]);
+
+watch(
+  () => props.focusTarget,
+  async (target) => {
+    if (!target?.field) return;
+    if (IDENTITY_TAX_FIELDS.has(target.field)) {
+      openSections.value.identityTax = true;
+    } else if (target.field.startsWith("family_members")) {
+      openSections.value.family = true;
+    } else if (target.field.startsWith("certifications")) {
+      openSections.value.certifications = true;
+    }
+    await focusAndHighlightField(target.field);
+  },
+  { immediate: true }
 );
 
 const computedTaxStatus = computed(() => {
@@ -832,32 +877,54 @@ const setHighestEducation = (index: number) => {
         <div v-show="openSections.identityTax" class="mt-6 space-y-5">
           <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div>
-              <label class="block text-brand-dark text-xs font-semibold mb-1.5">NPWP (15 or 16 digits)</label>
+              <div class="flex items-center justify-between gap-2 mb-1.5">
+                <label for="npwp" class="block text-brand-dark text-xs font-semibold">NPWP (15 or 16 digits)</label>
+                <label class="inline-flex items-center gap-1.5 text-[11px] font-medium text-[#0C51D9] cursor-pointer select-none">
+                  <input
+                    v-model="useNikAsNpwp"
+                    type="checkbox"
+                    class="w-3.5 h-3.5 rounded border-gray-300 text-[#0C51D9] focus:ring-[#0C51D9]"
+                  />
+                  <span>Use NIK as NPWP</span>
+                </label>
+              </div>
               <input
+                id="npwp"
+                name="npwp"
+                data-field="npwp"
                 v-model="form.npwp"
+                :readonly="useNikAsNpwp"
                 type="text"
-                placeholder="e.g. 12.345.678.9-012.345"
-                class="w-full px-3.5 py-2.5 border border-[#DCDEDD] rounded-[12px] bg-white text-sm focus:border-[#0C51D9] focus:outline-none"
+                placeholder="16-digit NIK or 15-digit NPWP"
+                class="w-full px-3.5 py-2.5 border border-[#DCDEDD] rounded-[12px] bg-white text-sm focus:border-[#0C51D9] focus:outline-none read-only:bg-gray-100"
               />
-              <p v-if="errors?.npwp" class="text-red-500 text-xs mt-1">{{ errors.npwp.join(', ') }}</p>
+              <p v-if="errors?.npwp" class="text-red-500 text-xs mt-1">{{ Array.isArray(errors.npwp) ? errors.npwp.join(', ') : errors.npwp }}</p>
             </div>
             <div>
-              <label class="block text-brand-dark text-xs font-semibold mb-1.5">BPJS Health Number</label>
+              <label for="bpjs_health_number" class="block text-brand-dark text-xs font-semibold mb-1.5">BPJS Health Number</label>
               <input
+                id="bpjs_health_number"
+                name="bpjs_health_number"
+                data-field="bpjs_health_number"
                 v-model="form.bpjs_health_number"
                 type="text"
                 placeholder="Optional"
                 class="w-full px-3.5 py-2.5 border border-[#DCDEDD] rounded-[12px] bg-white text-sm focus:border-[#0C51D9] focus:outline-none"
               />
+              <p v-if="errors?.bpjs_health_number" class="text-red-500 text-xs mt-1">{{ Array.isArray(errors.bpjs_health_number) ? errors.bpjs_health_number.join(', ') : errors.bpjs_health_number }}</p>
             </div>
             <div>
-              <label class="block text-brand-dark text-xs font-semibold mb-1.5">BPJS Employment Number</label>
+              <label for="bpjs_employment_number" class="block text-brand-dark text-xs font-semibold mb-1.5">BPJS Employment Number</label>
               <input
+                id="bpjs_employment_number"
+                name="bpjs_employment_number"
+                data-field="bpjs_employment_number"
                 v-model="form.bpjs_employment_number"
                 type="text"
                 placeholder="Optional"
                 class="w-full px-3.5 py-2.5 border border-[#DCDEDD] rounded-[12px] bg-white text-sm focus:border-[#0C51D9] focus:outline-none"
               />
+              <p v-if="errors?.bpjs_employment_number" class="text-red-500 text-xs mt-1">{{ Array.isArray(errors.bpjs_employment_number) ? errors.bpjs_employment_number.join(', ') : errors.bpjs_employment_number }}</p>
             </div>
           </div>
 

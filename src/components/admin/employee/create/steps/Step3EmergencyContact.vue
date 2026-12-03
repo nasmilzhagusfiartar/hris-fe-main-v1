@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, watch } from "vue";
 import {
   User,
   Phone,
@@ -11,6 +11,7 @@ import {
 } from "lucide-vue-next";
 import { Input, TextArea, Select } from "@/components/common/form";
 import RightSidebarStep3 from "@/components/admin/employee/create/RightSidebarStep3.vue";
+import { focusAndHighlightField } from "@/utils/focusFormField";
 
 interface Props {
   modelValue: {
@@ -22,10 +23,20 @@ interface Props {
     preferred_language: string;
   };
   errors?: any;
+  focusTarget?: { field: string; nonce: number } | null;
 }
 
 const props = defineProps<Props>();
 const emit = defineEmits(["update:modelValue"]);
+
+watch(
+  () => props.focusTarget,
+  async (target) => {
+    if (!target?.field) return;
+    await focusAndHighlightField(target.field);
+  },
+  { immediate: true }
+);
 
 const form = computed({
   get: () => props.modelValue,
@@ -54,8 +65,10 @@ const form = computed({
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
           <!-- Emergency Contact Name -->
-          <div class="mb-4">
+          <div class="mb-4" data-field="emergency_contacts.0.full_name">
             <Input
+              id="emergency_contact_name"
+              name="emergency_contact_name"
               v-model="form.emergency_contact_name"
               label="Full Name *"
               placeholder="Emergency contact name"
@@ -73,8 +86,10 @@ const form = computed({
           </div>
 
           <!-- Emergency Contact Relationship -->
-          <div class="mb-4">
+          <div class="mb-4" data-field="emergency_contacts.0.relationship">
             <Input
+              id="emergency_contact_relationship"
+              name="emergency_contact_relationship"
               v-model="form.emergency_contact_relationship"
               label="Relationship *"
               placeholder="e.g., Spouse, Parent, Sibling"
@@ -92,8 +107,10 @@ const form = computed({
           </div>
 
           <!-- Emergency Contact Phone -->
-          <div class="mb-4">
+          <div class="mb-4" data-field="emergency_contacts.0.phone">
             <Input
+              id="emergency_contact_phone"
+              name="emergency_contact_phone"
               v-model="form.emergency_contact_phone"
               label="Phone Number *"
               placeholder="+1 (555) 123-4567"
@@ -111,8 +128,10 @@ const form = computed({
           </div>
 
           <!-- Emergency Contact Email -->
-          <div class="mb-4">
+          <div class="mb-4" data-field="emergency_contacts.0.email">
             <Input
+              id="emergency_contact_email"
+              name="emergency_contact_email"
               v-model="form.emergency_contact_email"
               label="Email Address"
               placeholder="emergency@email.com"

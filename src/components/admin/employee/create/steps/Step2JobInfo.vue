@@ -33,14 +33,25 @@ import { useI18n } from "vue-i18n";
 import { isSuperAdmin } from "@/helpers/permissionHelper";
 import { storeToRefs } from "pinia";
 import RightSidebarStep2 from "@/components/admin/employee/create/RightSidebarStep2.vue";
+import { focusAndHighlightField } from "@/utils/focusFormField";
 
 interface Props {
   modelValue: any;
   errors?: any;
+  focusTarget?: { field: string; nonce: number } | null;
 }
 
 const props = defineProps<Props>();
 const emit = defineEmits(["update:modelValue"]);
+
+watch(
+  () => props.focusTarget,
+  async (target) => {
+    if (!target?.field) return;
+    await focusAndHighlightField(target.field);
+  },
+  { immediate: true }
+);
 
 const form = computed({
   get: () => props.modelValue,
@@ -555,10 +566,14 @@ watch(
                 </label>
                 <input
                   v-model="exp.company_name"
+                  :data-field="`work_experiences.${idx}.company_name`"
                   type="text"
                   placeholder="e.g. PT Maju Bersama"
                   class="w-full px-3.5 py-2.5 border border-[#DCDEDD] rounded-[10px] bg-white text-sm focus:border-[#0C51D9] focus:outline-none"
                 />
+                <p v-if="errors?.[`work_experiences.${idx}.company_name`]" class="text-red-500 text-xs mt-1">
+                  {{ errors[`work_experiences.${idx}.company_name`].join(', ') }}
+                </p>
               </div>
               <div>
                 <label class="block text-brand-dark text-xs font-semibold mb-1.5">
@@ -566,10 +581,14 @@ watch(
                 </label>
                 <input
                   v-model="exp.position"
+                  :data-field="`work_experiences.${idx}.position`"
                   type="text"
                   placeholder="e.g. Store Supervisor"
                   class="w-full px-3.5 py-2.5 border border-[#DCDEDD] rounded-[10px] bg-white text-sm focus:border-[#0C51D9] focus:outline-none"
                 />
+                <p v-if="errors?.[`work_experiences.${idx}.position`]" class="text-red-500 text-xs mt-1">
+                  {{ errors[`work_experiences.${idx}.position`].join(', ') }}
+                </p>
               </div>
             </div>
 
@@ -580,9 +599,13 @@ watch(
                 </label>
                 <input
                   v-model="exp.start_month_year"
+                  :data-field="`work_experiences.${idx}.start_month_year`"
                   type="month"
                   class="w-full px-3.5 py-2.5 border border-[#DCDEDD] rounded-[10px] bg-white text-sm focus:border-[#0C51D9] focus:outline-none"
                 />
+                <p v-if="errors?.[`work_experiences.${idx}.start_month_year`]" class="text-red-500 text-xs mt-1">
+                  {{ errors[`work_experiences.${idx}.start_month_year`].join(', ') }}
+                </p>
               </div>
               <div>
                 <label class="block text-brand-dark text-xs font-semibold mb-1.5">
@@ -590,9 +613,13 @@ watch(
                 </label>
                 <input
                   v-model="exp.end_month_year"
+                  :data-field="`work_experiences.${idx}.end_month_year`"
                   type="month"
                   class="w-full px-3.5 py-2.5 border border-[#DCDEDD] rounded-[10px] bg-white text-sm focus:border-[#0C51D9] focus:outline-none"
                 />
+                <p v-if="errors?.[`work_experiences.${idx}.end_month_year`]" class="text-red-500 text-xs mt-1">
+                  {{ errors[`work_experiences.${idx}.end_month_year`].join(', ') }}
+                </p>
               </div>
             </div>
 

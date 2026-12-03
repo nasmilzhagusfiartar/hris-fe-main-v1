@@ -22,12 +22,30 @@ const { loading, error } = storeToRefs(employeeStore);
 // Modal state
 const showErrorModal = ref(false);
 const showInactiveConfirmModal = ref(false);
+const focusTarget = ref<{ field: string; nonce: number } | null>(null);
 
 // Inject step management from layout
 const currentStep = inject<any>("currentStep");
 const totalSteps = inject<any>("totalSteps");
 const nextStep = inject<any>("nextStep");
 const previousStep = inject<any>("previousStep");
+const goToStep = inject<any>("goToStep");
+
+const handleGoToStep = (step: number) => {
+  showErrorModal.value = false;
+  if (goToStep) {
+    goToStep(step);
+  } else if (currentStep) {
+    currentStep.value = step;
+  }
+};
+
+const handleFixError = ({ step, field }: { step: number; field: string }) => {
+  handleGoToStep(step);
+  if (field && field !== "general") {
+    focusTarget.value = { field, nonce: Date.now() };
+  }
+};
 
 // Form data for Step 1
 const step1Data = ref({
@@ -452,6 +470,7 @@ onMounted(() => {
       v-if="currentStep === 1"
       v-model="step1Data"
       :errors="error"
+      :focusTarget="focusTarget"
     />
 
     <!-- Step 2: Job Information -->
@@ -459,6 +478,7 @@ onMounted(() => {
       v-if="currentStep === 2"
       v-model="step2Data"
       :errors="error"
+      :focusTarget="focusTarget"
     />
 
     <!-- Step 3: Emergency Contact -->
@@ -466,6 +486,7 @@ onMounted(() => {
       v-if="currentStep === 3"
       v-model="step3Data"
       :errors="error"
+      :focusTarget="focusTarget"
     />
 
     <!-- Step 4: Preview -->
@@ -555,7 +576,13 @@ onMounted(() => {
   </form>
 
   <!-- Error Modal -->
-  <ErrorModal :show="showErrorModal" @close="closeErrorModal" />
+  <ErrorModal
+    :show="showErrorModal"
+    :errors="error"
+    @close="closeErrorModal"
+    @goToStep="handleGoToStep"
+    @fix="handleFixError"
+  />
 
   <!-- Confirm Inactive Status Modal -->
   <ConfirmationModal
