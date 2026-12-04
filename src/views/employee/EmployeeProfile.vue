@@ -21,6 +21,7 @@ import MyChangeRequestsTab from "@/components/employee/MyChangeRequestsTab.vue";
 import {
   Download,
   Edit3,
+  Pencil,
   FileEdit,
   Loader2,
   Contact,
@@ -318,10 +319,14 @@ onMounted(() => {
                 v-if="!pendingSections.has('personal_identity')"
                 type="button"
                 @click="openRequestSectionModal('personal_identity')"
-                class="text-xs font-semibold text-[#0C51D9] hover:underline shrink-0 cursor-pointer"
+                class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-[#DCDEDD] bg-white text-xs font-semibold text-brand-dark hover:border-[#0C51D9] hover:text-[#0C51D9] hover:bg-blue-50/50 transition-colors shrink-0 cursor-pointer"
               >
-                Request change
+                <Pencil class="w-3.5 h-3.5" />
+                <span>Request change</span>
               </button>
+              <span v-else class="text-xs text-gray-400 font-medium shrink-0 select-none">
+                Awaiting HR review
+              </span>
             </div>
             <dl class="space-y-3 text-sm">
               <div class="flex justify-between gap-4">
@@ -363,9 +368,10 @@ onMounted(() => {
               <button
                 type="button"
                 @click="showDirectEditModal = true"
-                class="text-xs font-semibold text-[#0C51D9] hover:underline shrink-0 cursor-pointer"
+                class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-[#DCDEDD] bg-white text-xs font-semibold text-brand-dark hover:border-[#0C51D9] hover:text-[#0C51D9] hover:bg-blue-50/50 transition-colors shrink-0 cursor-pointer"
               >
-                Edit
+                <Pencil class="w-3.5 h-3.5" />
+                <span>Edit</span>
               </button>
             </div>
             <dl class="space-y-3 text-sm">
@@ -432,10 +438,14 @@ onMounted(() => {
                 v-if="!pendingSections.has('tax_bpjs')"
                 type="button"
                 @click="openRequestSectionModal('tax_bpjs')"
-                class="text-xs font-semibold text-[#0C51D9] hover:underline shrink-0 cursor-pointer"
+                class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-[#DCDEDD] bg-white text-xs font-semibold text-brand-dark hover:border-[#0C51D9] hover:text-[#0C51D9] hover:bg-blue-50/50 transition-colors shrink-0 cursor-pointer"
               >
-                Request change
+                <Pencil class="w-3.5 h-3.5" />
+                <span>Request change</span>
               </button>
+              <span v-else class="text-xs text-gray-400 font-medium shrink-0 select-none">
+                Awaiting HR review
+              </span>
             </div>
             <dl class="space-y-3 text-sm">
               <div class="flex justify-between gap-4">
@@ -470,10 +480,14 @@ onMounted(() => {
                 v-if="!pendingSections.has('bank_information')"
                 type="button"
                 @click="openRequestSectionModal('bank_information')"
-                class="text-xs font-semibold text-[#0C51D9] hover:underline shrink-0 cursor-pointer"
+                class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-[#DCDEDD] bg-white text-xs font-semibold text-brand-dark hover:border-[#0C51D9] hover:text-[#0C51D9] hover:bg-blue-50/50 transition-colors shrink-0 cursor-pointer"
               >
-                Request change
+                <Pencil class="w-3.5 h-3.5" />
+                <span>Request change</span>
               </button>
+              <span v-else class="text-xs text-gray-400 font-medium shrink-0 select-none">
+                Awaiting HR review
+              </span>
             </div>
             <dl class="space-y-3 text-sm">
               <div class="flex justify-between gap-4">
@@ -550,10 +564,14 @@ onMounted(() => {
                 v-if="!pendingSections.has('family_members')"
                 type="button"
                 @click="openRequestSectionModal('family_members')"
-                class="text-xs font-semibold text-[#0C51D9] hover:underline shrink-0 cursor-pointer"
+                class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-[#DCDEDD] bg-white text-xs font-semibold text-brand-dark hover:border-[#0C51D9] hover:text-[#0C51D9] hover:bg-blue-50/50 transition-colors shrink-0 cursor-pointer"
               >
-                Request change
+                <Pencil class="w-3.5 h-3.5" />
+                <span>Request change</span>
               </button>
+              <span v-else class="text-xs text-gray-400 font-medium shrink-0 select-none">
+                Awaiting HR review
+              </span>
             </div>
             <div v-if="profile?.family_members && profile.family_members.length > 0" class="space-y-2.5">
               <div
@@ -597,10 +615,14 @@ onMounted(() => {
                 v-if="!pendingSections.has('educations')"
                 type="button"
                 @click="openRequestSectionModal('educations')"
-                class="text-xs font-semibold text-[#0C51D9] hover:underline shrink-0 cursor-pointer"
+                class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-[#DCDEDD] bg-white text-xs font-semibold text-brand-dark hover:border-[#0C51D9] hover:text-[#0C51D9] hover:bg-blue-50/50 transition-colors shrink-0 cursor-pointer"
               >
-                Request change
+                <Pencil class="w-3.5 h-3.5" />
+                <span>Request change</span>
               </button>
+              <span v-else class="text-xs text-gray-400 font-medium shrink-0 select-none">
+                Awaiting HR review
+              </span>
             </div>
             <div v-if="profile?.educations && profile.educations.length > 0" class="space-y-2.5">
               <div
@@ -644,10 +666,14 @@ onMounted(() => {
                 v-if="!pendingSections.has('work_experiences')"
                 type="button"
                 @click="openRequestSectionModal('work_experiences')"
-                class="text-xs font-semibold text-[#0C51D9] hover:underline shrink-0 cursor-pointer"
+                class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-[#DCDEDD] bg-white text-xs font-semibold text-brand-dark hover:border-[#0C51D9] hover:text-[#0C51D9] hover:bg-blue-50/50 transition-colors shrink-0 cursor-pointer"
               >
-                Request change
+                <Pencil class="w-3.5 h-3.5" />
+                <span>Request change</span>
               </button>
+              <span v-else class="text-xs text-gray-400 font-medium shrink-0 select-none">
+                Awaiting HR review
+              </span>
             </div>
             <div v-if="profile?.work_experiences && profile.work_experiences.length > 0" class="space-y-2.5">
               <div
@@ -681,10 +707,14 @@ onMounted(() => {
                 v-if="!pendingSections.has('certifications')"
                 type="button"
                 @click="openRequestSectionModal('certifications')"
-                class="text-xs font-semibold text-[#0C51D9] hover:underline shrink-0 cursor-pointer"
+                class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-[#DCDEDD] bg-white text-xs font-semibold text-brand-dark hover:border-[#0C51D9] hover:text-[#0C51D9] hover:bg-blue-50/50 transition-colors shrink-0 cursor-pointer"
               >
-                Request change
+                <Pencil class="w-3.5 h-3.5" />
+                <span>Request change</span>
               </button>
+              <span v-else class="text-xs text-gray-400 font-medium shrink-0 select-none">
+                Awaiting HR review
+              </span>
             </div>
             <div v-if="profile?.certifications && profile.certifications.length > 0" class="space-y-2.5">
               <div
