@@ -1,10 +1,12 @@
 <script setup>
-import { computed } from "vue";
+import { computed, onMounted } from "vue";
+import { storeToRefs } from "pinia";
 import { useI18n } from "vue-i18n";
 import {
   BuildingIcon,
   HomeIcon,
   FileTextIcon,
+  FileCheck2Icon,
   UsersIcon,
   SettingsIcon,
   ClockIcon,
@@ -21,6 +23,7 @@ import {
 import { can, canOneOf } from "@/helpers/permissionHelper";
 import { RouterLink } from "vue-router";
 import { useAuthStore } from "@/stores/auth";
+import { useProfileChangeRequestStore } from "@/stores/profileChangeRequest";
 
 const props = defineProps(["isOpen"]);
 const emit = defineEmits(["navigate"]);
@@ -28,6 +31,14 @@ const emit = defineEmits(["navigate"]);
 const { t } = useI18n();
 const onNavigate = () => emit("navigate");
 const authStore = useAuthStore();
+const pcrStore = useProfileChangeRequestStore();
+const { pendingCount: pendingChangeRequestsCount } = storeToRefs(pcrStore);
+
+onMounted(() => {
+  if (can("profile-change-review")) {
+    pcrStore.fetchPendingCount();
+  }
+});
 
 // Role-based helpers
 const userRoles = computed(() => {
@@ -320,6 +331,43 @@ const portalSubtitle = computed(() => {
               }"
             >
               {{ t("nav.employees") }}
+            </span>
+          </RouterLink>
+
+          <!-- Profile Change Requests (HR Head Office / Admin / Super-Admin only) -->
+          <RouterLink
+            v-if="can('profile-change-review')"
+            :to="{ name: 'admin.profile-change-requests' }"
+            class="nav-link border border-[#DCDEDD] rounded-[20px] hover:border-[#0C51D9] hover:border-2 focus:bg-white transition-all duration-300"
+            :class="{
+              'nav-link-active': $route.name === 'admin.profile-change-requests',
+            }"
+            @click="onNavigate"
+          >
+            <FileCheck2Icon
+              class="w-5 h-5 text-gray-600"
+              :class="{
+                'text-white': $route.name === 'admin.profile-change-requests',
+              }"
+            />
+            <span
+              class="text-brand-dark text-base font-medium flex-1"
+              :class="{
+                'text-brand-white': $route.name === 'admin.profile-change-requests',
+              }"
+            >
+              Change Requests
+            </span>
+            <span
+              v-if="pendingChangeRequestsCount > 0"
+              class="px-2 py-0.5 rounded-full text-xs font-bold shrink-0"
+              :class="
+                $route.name === 'admin.profile-change-requests'
+                  ? 'bg-white text-[#0C51D9]'
+                  : 'bg-amber-100 text-amber-800'
+              "
+            >
+              {{ pendingChangeRequestsCount }}
             </span>
           </RouterLink>
 

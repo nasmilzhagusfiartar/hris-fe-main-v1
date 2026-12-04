@@ -234,6 +234,7 @@
       "admin_employees_edit": { "title": "Edit Employee", "subtitle": "Update employee information" },
       "admin_employees_detail": { "title": "Employee Details", "subtitle": "View employee profile" },
       "admin_employees_success": { "title": "Employee Created", "subtitle": "Employee has been added" },
+      "admin_profile-change-requests": { "title": "Change Requests", "subtitle": "Review and approve employee biodata change requests" },
       "admin_attendances": { "title": "Attendance", "subtitle": "Review clock in/out records" },
       "admin_projects": { "title": "Projects", "subtitle": "Manage projects and tasks" },
       "admin_projects_create": { "title": "Create Project", "subtitle": "Set up a new project" },

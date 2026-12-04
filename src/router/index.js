@@ -83,6 +83,15 @@ const router = createRouter({
             requiresAuth: true,
             permission: 'team-view',
           },
+        },
+        {
+          path: 'profile-change-requests',
+          name: 'admin.profile-change-requests',
+          component: () => import('@/views/admin/employee/ProfileChangeRequests.vue'),
+          meta: {
+            requiresAuth: true,
+            permission: 'profile-change-review',
+          },
         }
       ],
     },
