@@ -21,13 +21,21 @@ import {
 } from "lucide-vue-next";
 import { useProfileChangeRequestStore } from "@/stores/profileChangeRequest";
 import { useStoreStore } from "@/stores/store";
+import { useAuthStore } from "@/stores/auth";
 import { useToastStore } from "@/stores/toast";
 import { getImageUrl, handleImageError } from "@/helpers/imageHelper";
 import Pagination from "@/components/common/Pagination.vue";
 
 const pcrStore = useProfileChangeRequestStore();
 const storeStore = useStoreStore();
+const authStore = useAuthStore();
 const toast = useToastStore();
+
+const isOwnRequest = (req) => {
+  const myId = Number(authStore.user?.id || 0);
+  if (!myId || !req) return false;
+  return Number(req.requested_by) === myId;
+};
 
 const { adminRequests, adminMeta, loading, submitting, rejectReasons } = storeToRefs(pcrStore);
 const { stores } = storeToRefs(storeStore);
@@ -509,6 +517,14 @@ onMounted(async () => {
 
             <!-- Pending Action Controls -->
             <div v-if="selectedRequest.status === 'pending'" class="border-t border-gray-200 pt-4 space-y-4">
+              <div
+                v-if="isOwnRequest(selectedRequest)"
+                class="p-3.5 rounded-[12px] bg-amber-50 border border-amber-200 text-xs font-semibold text-amber-800 flex items-center gap-2"
+              >
+                <AlertTriangle class="w-4 h-4 text-amber-600 shrink-0" />
+                <span>Your own request — must be reviewed by another reviewer</span>
+              </div>
+              <template v-else>
               <div>
                 <label class="block text-xs font-semibold text-brand-dark mb-1">
                   Approval Note (Optional)
@@ -542,6 +558,7 @@ onMounted(async () => {
                   <span>{{ submitting ? "Processing..." : "Approve & Apply" }}</span>
                 </button>
               </div>
+              </template>
             </div>
           </div>
         </div>
