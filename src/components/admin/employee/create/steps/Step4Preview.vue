@@ -8,6 +8,7 @@ import {
 } from "lucide-vue-next";
 
 import { formatTenureAtHip } from "@/utils/dateUtils";
+import { formatWorkPeriod } from "@/utils/formatMonthYear";
 
 interface Props {
   step1Data: any;
@@ -287,7 +288,7 @@ const formatText = (text: string) => {
           <p class="text-brand-dark text-base font-bold">{{ exp.position || "-" }}</p>
           <p class="text-brand-dark text-sm font-semibold">{{ exp.company_name || "-" }}</p>
           <p class="text-xs text-brand-light">
-            {{ exp.start_month_year || "-" }} &ndash; {{ exp.end_month_year || "Present" }}
+            {{ formatWorkPeriod(exp.start_month_year, exp.end_month_year) }}
           </p>
           <p v-if="exp.job_description" class="text-xs text-gray-600 pt-1">
             {{ exp.job_description }}

@@ -7,6 +7,7 @@ import { axiosInstance } from "@/plugins/axios";
 import { storeToRefs } from "pinia";
 import { getStatusColor, getLevelColor } from "@/utils/styleHelpers.js";
 import { formatDateLong as formatDate, formatTenureAtHip } from "@/utils/dateUtils.js";
+import { formatWorkPeriod } from "@/utils/formatMonthYear";
 import {
   formatRupiah as formatCurrency,
   capitalize,
@@ -474,7 +475,7 @@ onMounted(() => {
               <p class="text-brand-dark text-base font-bold">{{ exp.position }}</p>
               <p class="text-brand-dark text-sm font-semibold">{{ exp.company_name }}</p>
               <p class="text-xs text-brand-light">
-                {{ exp.start_month_year }} &ndash; {{ exp.end_month_year || "Present" }}
+                {{ formatWorkPeriod(exp.start_month_year, exp.end_month_year) }}
               </p>
               <p v-if="exp.job_description" class="text-sm text-gray-600 pt-1">
                 {{ exp.job_description }}

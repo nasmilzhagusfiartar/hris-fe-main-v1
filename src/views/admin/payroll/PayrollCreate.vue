@@ -5,6 +5,7 @@ import { usePayrollStore } from "@/stores/payroll";
 import { useSettingsStore } from "@/stores/settings";
 import { useRouter } from "vue-router";
 import { storeToRefs } from "pinia";
+import { MonthYearPicker } from "@/components/common/form";
 import {
   Calendar,
   Calculator,
@@ -101,22 +102,15 @@ const formatMonth = (month) => {
           </div>
 
           <div class="mb-4">
-            <label class="block text-brand-dark text-base font-semibold mb-1"
+            <label class="block text-brand-dark text-base font-semibold mb-1.5"
               >Salary Month *</label
             >
-            <div class="relative">
-              <div
-                class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none"
-              >
-                <Calendar class="h-5 w-5 text-gray-400" />
-              </div>
-              <input
-                type="month"
-                v-model="form.salary_month"
-                required
-                class="w-full pl-12 pr-4 py-3 border border-[#DCDEDD] rounded-[16px] hover:border-[#0C51D9] hover:border-2 focus:border-[#0C51D9] focus:border-2 transition-all duration-300 font-semibold"
-              />
-            </div>
+            <MonthYearPicker
+              v-model="form.salary_month"
+              :allow-future="true"
+              :min-year="2020"
+              aria-label-prefix="Salary"
+            />
           </div>
 
           <!-- Info Box -->

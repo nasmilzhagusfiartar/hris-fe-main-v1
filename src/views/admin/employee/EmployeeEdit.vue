@@ -219,6 +219,7 @@ const loadEmployeeData = async () => {
             position: exp.position || "",
             start_month_year: exp.start_month_year || "",
             end_month_year: exp.end_month_year || "",
+            is_current: Boolean(exp.start_month_year && !exp.end_month_year),
             job_description: exp.job_description || "",
             reason_for_leaving: exp.reason_for_leaving || "",
           }))

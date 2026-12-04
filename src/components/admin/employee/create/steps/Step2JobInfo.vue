@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { Input, Select } from "@/components/common/form";
+import { Input, Select, MonthYearPicker } from "@/components/common/form";
+import { getCurrentYearMonth } from "@/utils/formatMonthYear";
 import {
   User,
   Hash,
@@ -156,67 +157,39 @@ const handleRemoveTeam = () => {
   form.value.team_name = "";
 };
 
-// Cross-browser Month & Year options for Work Experience (avoids Firefox <input type="month"> fallback)
-const MONTH_OPTIONS = [
-  { value: "01", label: "January" },
-  { value: "02", label: "February" },
-  { value: "03", label: "March" },
-  { value: "04", label: "April" },
-  { value: "05", label: "May" },
-  { value: "06", label: "June" },
-  { value: "07", label: "July" },
-  { value: "08", label: "August" },
-  { value: "09", label: "September" },
-  { value: "10", label: "October" },
-  { value: "11", label: "November" },
-  { value: "12", label: "December" },
-];
-const CURRENT_YEAR = new Date().getFullYear();
-const YEAR_OPTIONS = Array.from({ length: CURRENT_YEAR - 1969 }, (_, i) =>
-  String(CURRENT_YEAR - i)
-);
+const currentYearMonth = getCurrentYearMonth();
 
-const partialMonthYear = ref<Record<string, { month: string; year: string }>>({});
-
-const parseMonthYear = (val: any): { year: string; month: string } => {
-  const m = String(val || "").trim().match(/^(\d{4})-(\d{2})$/);
-  return m ? { year: m[1], month: m[2] } : { year: "", month: "" };
-};
-
-const getExpMonth = (exp: any, idx: number, field: "start_month_year" | "end_month_year") => {
-  const key = `${idx}:${field}`;
-  if (partialMonthYear.value[key]) return partialMonthYear.value[key].month;
-  return parseMonthYear(exp?.[field]).month;
-};
-
-const getExpYear = (exp: any, idx: number, field: "start_month_year" | "end_month_year") => {
-  const key = `${idx}:${field}`;
-  if (partialMonthYear.value[key]) return partialMonthYear.value[key].year;
-  return parseMonthYear(exp?.[field]).year;
-};
-
-const setExpMonthYearPart = (
+const getWorkExpDateError = (
   exp: any,
   idx: number,
-  field: "start_month_year" | "end_month_year",
-  part: "month" | "year",
-  value: string
-) => {
-  const key = `${idx}:${field}`;
-  const current = partialMonthYear.value[key] || parseMonthYear(exp?.[field]);
-  const next = {
-    month: part === "month" ? value : current.month,
-    year: part === "year" ? value : current.year,
-  };
-  if (next.year && next.month) {
-    exp[field] = `${next.year}-${next.month}`;
-    delete partialMonthYear.value[key];
-  } else if (!next.year && !next.month) {
-    exp[field] = "";
-    delete partialMonthYear.value[key];
-  } else {
-    exp[field] = "";
-    partialMonthYear.value[key] = next;
+  field: "start_month_year" | "end_month_year"
+): string => {
+  const serverErr = props.errors?.[`work_experiences.${idx}.${field}`];
+  if (serverErr) {
+    return Array.isArray(serverErr) ? serverErr.join(", ") : String(serverErr);
+  }
+  const start = String(exp?.start_month_year || "").trim();
+  const end = String(exp?.end_month_year || "").trim();
+  if (field === "start_month_year") {
+    if (start && start > currentYearMonth) {
+      return "Start month & year cannot be in the future.";
+    }
+  }
+  if (field === "end_month_year" && !exp?.is_current) {
+    if (end && end > currentYearMonth) {
+      return "End month & year cannot be in the future.";
+    }
+    if (start && end && end < start) {
+      return "End month & year must be after or equal to the start date.";
+    }
+  }
+  return "";
+};
+
+const toggleCurrentlyWorking = (exp: any, checked: boolean) => {
+  exp.is_current = checked;
+  if (checked) {
+    exp.end_month_year = "";
   }
 };
 
@@ -229,6 +202,7 @@ const addWorkExperienceRow = () => {
     position: "",
     start_month_year: "",
     end_month_year: "",
+    is_current: false,
     job_description: "",
     reason_for_leaving: "",
   });
@@ -237,7 +211,6 @@ const addWorkExperienceRow = () => {
 const removeWorkExperienceRow = (index: number) => {
   if (!Array.isArray(form.value.work_experiences)) return;
   form.value.work_experiences.splice(index, 1);
-  partialMonthYear.value = {};
 };
 
 const STORE_JOB_TITLES = [
@@ -738,67 +711,37 @@ watch(
                 <label class="block text-brand-dark text-xs font-semibold mb-1.5">
                   Start Month &amp; Year *
                 </label>
-                <div class="grid grid-cols-2 gap-2">
-                  <select
-                    :value="getExpMonth(exp, idx, 'start_month_year')"
-                    @change="setExpMonthYearPart(exp, idx, 'start_month_year', 'month', ($event.target as HTMLSelectElement).value)"
-                    :data-field="`work_experiences.${idx}.start_month_year`"
-                    aria-label="Start month"
-                    class="w-full px-3 py-2.5 border border-[#DCDEDD] rounded-[10px] bg-white text-sm focus:border-[#0C51D9] focus:outline-none cursor-pointer"
-                  >
-                    <option value="">Month</option>
-                    <option v-for="m in MONTH_OPTIONS" :key="m.value" :value="m.value">
-                      {{ m.label }}
-                    </option>
-                  </select>
-                  <select
-                    :value="getExpYear(exp, idx, 'start_month_year')"
-                    @change="setExpMonthYearPart(exp, idx, 'start_month_year', 'year', ($event.target as HTMLSelectElement).value)"
-                    aria-label="Start year"
-                    class="w-full px-3 py-2.5 border border-[#DCDEDD] rounded-[10px] bg-white text-sm focus:border-[#0C51D9] focus:outline-none cursor-pointer"
-                  >
-                    <option value="">Year</option>
-                    <option v-for="y in YEAR_OPTIONS" :key="y" :value="y">
-                      {{ y }}
-                    </option>
-                  </select>
-                </div>
-                <p v-if="errors?.[`work_experiences.${idx}.start_month_year`]" class="text-red-500 text-xs mt-1">
-                  {{ errors[`work_experiences.${idx}.start_month_year`].join(', ') }}
-                </p>
+                <MonthYearPicker
+                  v-model="exp.start_month_year"
+                  :allow-future="false"
+                  :data-field="`work_experiences.${idx}.start_month_year`"
+                  aria-label-prefix="Start"
+                  :error="getWorkExpDateError(exp, idx, 'start_month_year')"
+                />
               </div>
               <div>
-                <label class="block text-brand-dark text-xs font-semibold mb-1.5">
-                  End Month &amp; Year <span class="text-gray-400 font-normal">(Leave blank if current)</span>
-                </label>
-                <div class="grid grid-cols-2 gap-2">
-                  <select
-                    :value="getExpMonth(exp, idx, 'end_month_year')"
-                    @change="setExpMonthYearPart(exp, idx, 'end_month_year', 'month', ($event.target as HTMLSelectElement).value)"
-                    :data-field="`work_experiences.${idx}.end_month_year`"
-                    aria-label="End month"
-                    class="w-full px-3 py-2.5 border border-[#DCDEDD] rounded-[10px] bg-white text-sm focus:border-[#0C51D9] focus:outline-none cursor-pointer"
-                  >
-                    <option value="">Month</option>
-                    <option v-for="m in MONTH_OPTIONS" :key="m.value" :value="m.value">
-                      {{ m.label }}
-                    </option>
-                  </select>
-                  <select
-                    :value="getExpYear(exp, idx, 'end_month_year')"
-                    @change="setExpMonthYearPart(exp, idx, 'end_month_year', 'year', ($event.target as HTMLSelectElement).value)"
-                    aria-label="End year"
-                    class="w-full px-3 py-2.5 border border-[#DCDEDD] rounded-[10px] bg-white text-sm focus:border-[#0C51D9] focus:outline-none cursor-pointer"
-                  >
-                    <option value="">Year</option>
-                    <option v-for="y in YEAR_OPTIONS" :key="y" :value="y">
-                      {{ y }}
-                    </option>
-                  </select>
+                <div class="flex items-center justify-between mb-1.5 gap-2">
+                  <label class="block text-brand-dark text-xs font-semibold">
+                    End Month &amp; Year
+                  </label>
+                  <label class="inline-flex items-center gap-1.5 text-xs font-medium text-brand-dark cursor-pointer select-none">
+                    <input
+                      type="checkbox"
+                      :checked="Boolean(exp.is_current)"
+                      @change="toggleCurrentlyWorking(exp, ($event.target as HTMLInputElement).checked)"
+                      class="w-3.5 h-3.5 rounded border-gray-300 text-[#0C51D9] focus:ring-[#0C51D9] cursor-pointer"
+                    />
+                    <span>I currently work here</span>
+                  </label>
                 </div>
-                <p v-if="errors?.[`work_experiences.${idx}.end_month_year`]" class="text-red-500 text-xs mt-1">
-                  {{ errors[`work_experiences.${idx}.end_month_year`].join(', ') }}
-                </p>
+                <MonthYearPicker
+                  v-model="exp.end_month_year"
+                  :disabled="Boolean(exp.is_current)"
+                  :allow-future="false"
+                  :data-field="`work_experiences.${idx}.end_month_year`"
+                  aria-label-prefix="End"
+                  :error="getWorkExpDateError(exp, idx, 'end_month_year')"
+                />
               </div>
             </div>
 
