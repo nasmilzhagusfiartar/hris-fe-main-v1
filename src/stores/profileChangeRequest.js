@@ -173,6 +173,14 @@ export const useProfileChangeRequestStore = defineStore("profileChangeRequest", 
       }
     },
 
+    async fetchAttachmentBlobUrl(requestId, attachmentId) {
+      const res = await axiosInstance.get(
+        `/profile-change-requests/${requestId}/attachments/${attachmentId}`,
+        { responseType: "blob" }
+      );
+      return URL.createObjectURL(res.data);
+    },
+
     async downloadAttachment(requestId, attachmentId, originalName = "attachment") {
       const res = await axiosInstance.get(
         `/profile-change-requests/${requestId}/attachments/${attachmentId}`,

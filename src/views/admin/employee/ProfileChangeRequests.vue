@@ -71,6 +71,9 @@ const conflictMessage = ref("");
 const approveNote = ref("");
 const showRejectModal = ref(false);
 const rejectNote = ref("");
+const previewImageUrl = ref(null);
+const previewImageName = ref("");
+const loadingPreview = ref(false);
 
 const loadList = async () => {
   const params = {
@@ -118,11 +121,33 @@ const openDetail = async (req) => {
   showDetailModal.value = true;
 };
 
+const closeImagePreview = () => {
+  if (previewImageUrl.value) {
+    URL.revokeObjectURL(previewImageUrl.value);
+    previewImageUrl.value = null;
+    previewImageName.value = "";
+  }
+};
+
 const closeDetail = () => {
+  closeImagePreview();
   showDetailModal.value = false;
   selectedRequest.value = null;
   revealedChanges.value = null;
   conflictMessage.value = "";
+};
+
+const handlePreviewImage = async (reqId, att) => {
+  closeImagePreview();
+  loadingPreview.value = true;
+  try {
+    previewImageUrl.value = await pcrStore.fetchAttachmentBlobUrl(reqId, att.id);
+    previewImageName.value = att.original_name || "Attachment Preview";
+  } catch {
+    toast.error("Failed to preview image attachment.");
+  } finally {
+    loadingPreview.value = false;
+  }
 };
 
 const displayedChanges = computed(() => {
@@ -488,17 +513,40 @@ onMounted(async () => {
                 <Paperclip class="w-4 h-4 text-gray-500" />
                 Supporting Documents ({{ (selectedRequest.attachments || []).length }})
               </h4>
-              <div v-if="selectedRequest.attachments && selectedRequest.attachments.length > 0" class="flex flex-wrap gap-2">
-                <button
-                  v-for="att in selectedRequest.attachments"
-                  :key="att.id"
-                  type="button"
-                  @click="handleDownload(selectedRequest.id, att)"
-                  class="inline-flex items-center gap-2 px-3.5 py-2 rounded-[10px] border border-[#DCDEDD] bg-gray-50 hover:bg-blue-50 hover:border-[#0C51D9] text-xs font-semibold text-brand-dark cursor-pointer"
-                >
-                  <Download class="w-3.5 h-3.5 text-[#0C51D9]" />
-                  <span>{{ att.original_name }}</span>
-                </button>
+              <div v-if="selectedRequest.attachments && selectedRequest.attachments.length > 0" class="space-y-3">
+                <div class="flex flex-wrap gap-2">
+                  <div
+                    v-for="att in selectedRequest.attachments"
+                    :key="att.id"
+                    class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[10px] border border-[#DCDEDD] bg-gray-50 text-xs font-semibold text-brand-dark"
+                  >
+                    <span class="truncate max-w-[180px]">{{ att.original_name }}</span>
+                    <button
+                      v-if="att.mime_type && att.mime_type.startsWith('image/')"
+                      type="button"
+                      @click="handlePreviewImage(selectedRequest.id, att)"
+                      class="px-2 py-0.5 rounded bg-blue-50 text-[#0C51D9] hover:bg-blue-100 cursor-pointer"
+                    >
+                      Preview
+                    </button>
+                    <button
+                      type="button"
+                      @click="handleDownload(selectedRequest.id, att)"
+                      class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-white border border-gray-200 hover:border-[#0C51D9] text-brand-dark cursor-pointer"
+                    >
+                      <Download class="w-3 h-3 text-[#0C51D9]" />
+                      Download
+                    </button>
+                  </div>
+                </div>
+                <div v-if="loadingPreview" class="text-xs text-gray-500">Loading image preview...</div>
+                <div v-else-if="previewImageUrl" class="border border-gray-200 rounded-[12px] p-3 bg-gray-50 space-y-2">
+                  <div class="flex items-center justify-between">
+                    <span class="text-xs font-semibold text-brand-dark">{{ previewImageName }}</span>
+                    <button type="button" @click="closeImagePreview" class="text-xs text-gray-500 hover:text-gray-800 cursor-pointer">Close Preview</button>
+                  </div>
+                  <img :src="previewImageUrl" :alt="previewImageName" class="max-h-72 rounded-lg object-contain mx-auto" />
+                </div>
               </div>
               <p v-else class="text-xs text-gray-400 italic">No supporting documents attached.</p>
             </div>
