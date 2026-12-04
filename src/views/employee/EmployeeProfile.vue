@@ -1,9 +1,8 @@
 <script setup lang="ts">
 import { ref, onMounted, computed } from "vue";
 import { useEmployeeStore } from "@/stores/employee";
-import { useTaskStore } from "@/stores/task";
 import { useToastStore } from "@/stores/toast";
-import { axiosInstance } from "@/plugins/axios";
+import { useProfileChangeRequestStore } from "@/stores/profileChangeRequest";
 import { storeToRefs } from "pinia";
 import { getStatusColor } from "@/utils/styleHelpers.js";
 import { formatDateLong as formatDate, formatTenureAtHip } from "@/utils/dateUtils.js";
@@ -19,41 +18,41 @@ import MfaSecuritySection from "@/components/employee/MfaSecuritySection.vue";
 import DirectProfileEditModal from "@/components/employee/DirectProfileEditModal.vue";
 import ProfileChangeRequestModal from "@/components/employee/ProfileChangeRequestModal.vue";
 import MyChangeRequestsTab from "@/components/employee/MyChangeRequestsTab.vue";
-import { useProfileChangeRequestStore } from "@/stores/profileChangeRequest";
 import {
   Download,
   Edit3,
   FileEdit,
   Loader2,
-  CheckCircle,
-  CalendarCheck,
-  Folder,
-  TrendingUp,
   Contact,
   Briefcase,
   MapPin,
   Phone,
   Users,
-  ListChecks,
   Calendar,
-  Code,
-  Star,
   Building,
   User,
-  Clock,
+  Shield,
+  CreditCard,
+  GraduationCap,
+  Award,
+  Info,
 } from "lucide-vue-next";
 
 const employeeStore = useEmployeeStore();
-const taskStore = useTaskStore();
 const toast = useToastStore();
 const pcrStore = useProfileChangeRequestStore();
-const { loading, performanceStatistics } = storeToRefs(employeeStore);
-const { myRequests, loading: loadingRequests, pendingSections, myPendingCount } = storeToRefs(pcrStore);
+const { loading } = storeToRefs(employeeStore);
+const { myRequests, loading: loadingRequests, pendingSections, myPendingCount } =
+  storeToRefs(pcrStore);
+
+const profile = ref<any>(null);
+const profileError = ref<string | null>(null);
+const exportingMyPdf = ref(false);
 
 const activeProfileTab = ref<"overview" | "requests">("overview");
 const showDirectEditModal = ref(false);
 const showChangeRequestModal = ref(false);
-const changeRequestSection = ref("personal_identity");
+const changeRequestSection = ref("");
 const changeRequestInitialPayload = ref<any>(null);
 
 const isVendor = computed(() => {
@@ -61,20 +60,38 @@ const isVendor = computed(() => {
   return typeof empType === "string" && empType.toLowerCase() === "vendor";
 });
 
-const requestableSections = computed(() => {
-  const sections = [
-    { key: "personal_identity", label: "Personal Identity", desc: "Name, NIK, birth info, gender, marital status & dependents" },
-    { key: "tax_bpjs", label: "Tax & BPJS", desc: "NPWP / Use NIK as NPWP, BPJS Health & Employment" },
-    { key: "bank_information", label: "Bank Information", desc: "Bank name, account number & account holder name", hideForVendor: true },
-    { key: "family_members", label: "Family Members", desc: "Spouse, children, parents & phone numbers" },
-    { key: "educations", label: "Education History", desc: "Degrees, institutions & graduation years" },
-    { key: "work_experiences", label: "Work Experience", desc: "Previous employers, roles & periods" },
-    { key: "certifications", label: "Certifications", desc: "Certificates, issuers & expiry dates" },
-  ];
-  return sections.filter((s) => !(s.hideForVendor && isVendor.value));
+const locationDisplayName = computed(() => {
+  const storeName = profile.value?.job_information?.store?.name;
+  if (storeName) return storeName;
+  return "Head Office";
 });
 
-const openRequestModal = (sectionKey: string, initialPayload: any = null) => {
+const formatJoinedDate = (raw?: string | null) => {
+  if (!raw) return "-";
+  const d = new Date(raw);
+  if (Number.isNaN(d.getTime())) return formatDate(raw);
+  return d.toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+};
+
+const maskSensitive = (val?: string | null) => {
+  if (!val) return "-";
+  const str = String(val);
+  if (str.includes("*")) return str;
+  if (str.length <= 4) return "*".repeat(str.length);
+  return `${"*".repeat(str.length - 4)}${str.slice(-4)}`;
+};
+
+const openRequestPickerModal = () => {
+  changeRequestSection.value = "";
+  changeRequestInitialPayload.value = null;
+  showChangeRequestModal.value = true;
+};
+
+const openRequestSectionModal = (sectionKey: string, initialPayload: any = null) => {
   if (pendingSections.value.has(sectionKey)) {
     toast.warning("This section already has a pending change request.");
     return;
@@ -85,7 +102,7 @@ const openRequestModal = (sectionKey: string, initialPayload: any = null) => {
 };
 
 const handleResubmitRequest = (req: any) => {
-  openRequestModal(req.section, req.payload || null);
+  openRequestSectionModal(req.section, req.payload || null);
 };
 
 const handleDirectUpdated = (updated: any) => {
@@ -96,16 +113,13 @@ const handleDirectUpdated = (updated: any) => {
   }
 };
 
-const profile = ref<any>(null);
-const profileError = ref<string | null>(null);
-const exportingMyPdf = ref(false);
-
 const downloadMyProfilePdf = async () => {
-  if (exportingMyPdf.value || !profile.value?.id) return;
+  if (!profile.value?.id || exportingMyPdf.value) return;
   exportingMyPdf.value = true;
   try {
+    const code = profile.value.code || `employee-${profile.value.id}`;
     await downloadFile("/my-profile/export-pdf", {
-      defaultFilename: `employee-${profile.value?.code || "profile"}.pdf`,
+      fallbackFilename: `my-profile-${code}.pdf`,
       mimeType: "application/pdf",
     });
     toast.success("Your profile PDF has been downloaded.");
@@ -121,15 +135,7 @@ const loadProfile = async () => {
   try {
     profile.value = await employeeStore.fetchMyProfile();
     if (profile.value?.id) {
-      await Promise.allSettled([
-        employeeStore.fetchPerformanceStatistics(profile.value.id),
-        taskStore.fetchTasksPaginated({
-          assignee_id: profile.value.id,
-          row_per_page: 5,
-          page: 1,
-        }),
-        pcrStore.fetchMyRequests(),
-      ]);
+      await Promise.allSettled([pcrStore.fetchMyRequests()]);
     }
   } catch (error: any) {
     profileError.value = error?.response?.data?.message || "Failed to load profile.";
@@ -140,23 +146,9 @@ const statusBadgeClass = computed(() => {
   return getStatusColor(profile.value?.job_information?.status);
 });
 
-const mapTaskStatusClass = (status: string) => {
-  if (status === "done" || status === "completed") return "bg-[#F0FDF4] text-[#166534]";
-  if (status === "in_progress") return "bg-[#FEF3C7] text-[#D97706]";
-  return "bg-[#EBF8FF] text-[#1E40AF]";
-};
-
-// Real tasks assigned to this employee from API
-const latestTasks = computed(() => {
-  return (taskStore.tasks || []).slice(0, 5).map((t: any) => ({
-    id: t.id,
-    title: t.name || t.title || "-",
-    description: t.description || "-",
-    status: capitalize(t.status || "todo"),
-    statusClass: mapTaskStatusClass(t.status || "todo"),
-    dueDate: t.due_date ? formatDate(t.due_date) : "-",
-    project: t.project?.name || "-",
-  }));
+const primaryEmergencyContact = computed(() => {
+  const list = profile.value?.emergency_contacts;
+  return Array.isArray(list) && list.length > 0 ? list[0] : null;
 });
 
 onMounted(() => {
@@ -169,9 +161,9 @@ onMounted(() => {
     <p class="text-gray-500">Loading...</p>
   </div>
 
-  <div v-else-if="profile">
+  <div v-else-if="profile" class="space-y-6">
     <!-- Employee Header -->
-    <div class="bg-white border border-[#DCDEDD] rounded-[20px] mb-6 p-6">
+    <div class="bg-white border border-[#DCDEDD] rounded-[20px] p-5 sm:p-6">
       <div class="flex flex-col lg:flex-row lg:items-center gap-5 lg:gap-6">
         <div class="relative self-start shrink-0">
           <img
@@ -183,90 +175,105 @@ onMounted(() => {
             "
             :alt="profile?.user?.name"
             @error="handleImageError($event, profile?.user?.name || 'Employee')"
-            class="w-24 h-24 sm:w-32 sm:h-32 shrink-0 rounded-full object-cover"
+            class="w-20 h-20 sm:w-24 sm:h-24 shrink-0 rounded-full object-cover"
           />
           <span
             :class="statusBadgeClass"
-            class="absolute bottom-0 left-1/2 transform -translate-x-1/2 translate-y-1/2 px-3 py-1 rounded-full text-xs sm:text-sm font-semibold whitespace-nowrap"
+            class="absolute -bottom-1 left-1/2 -translate-x-1/2 px-2.5 py-0.5 rounded-full text-[11px] font-semibold whitespace-nowrap"
           >
             {{ capitalize(profile?.job_information?.status) }}
           </span>
         </div>
+
         <div class="flex-1 min-w-0">
-          <div class="flex items-center gap-3 mb-2 flex-wrap">
-            <h1 class="text-brand-dark text-2xl sm:text-3xl font-extrabold break-words">
-              {{ profile?.user?.name }}
-            </h1>
-          </div>
-          <p class="text-brand-light text-base sm:text-lg mb-3">
+          <h1 class="text-brand-dark text-xl sm:text-2xl font-extrabold break-words">
+            {{ profile?.user?.name }}
+          </h1>
+          <p class="text-brand-light text-sm sm:text-base mt-0.5">
             {{ capitalize(profile?.job_information?.job_title) }}
           </p>
-          <div class="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm sm:text-base text-gray-600">
-            <div class="flex items-center gap-2">
-              <Building class="w-4 h-4" />
-              <span>{{
-                capitalize(profile?.job_information?.work_location)
-              }}</span>
-            </div>
-            <div class="flex items-center gap-2">
-              <User class="w-4 h-4" />
+          <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs sm:text-sm text-gray-600 mt-2.5">
+            <span class="inline-flex items-center gap-1.5">
+              <Building class="w-4 h-4 text-gray-400 shrink-0" />
+              <span>{{ locationDisplayName }}</span>
+            </span>
+            <span class="inline-flex items-center gap-1.5">
+              <User class="w-4 h-4 text-gray-400 shrink-0" />
               <span>{{ profile?.code }}</span>
-            </div>
-            <div class="flex items-center gap-2">
-              <Calendar class="w-4 h-4" />
-              <span
-                >Joined
-                {{ formatDate(profile?.job_information?.start_date) }}</span
-              >
-            </div>
+            </span>
+            <span class="inline-flex items-center gap-1.5">
+              <Calendar class="w-4 h-4 text-gray-400 shrink-0" />
+              <span>Joined {{ formatJoinedDate(profile?.job_information?.start_date) }}</span>
+            </span>
           </div>
         </div>
-        <div v-if="profile?.id" class="flex flex-wrap items-center gap-2.5">
+
+        <!-- Header Actions: 1 primary, 1 secondary/outline, 1 small icon/ghost PDF button -->
+        <div v-if="profile?.id" class="flex flex-wrap items-center gap-2 shrink-0">
+          <button
+            type="button"
+            @click="openRequestPickerModal"
+            class="inline-flex items-center gap-2 px-4 py-2.5 rounded-[10px] bg-[#0C51D9] text-white text-sm font-semibold hover:bg-blue-700 transition-colors cursor-pointer"
+          >
+            <FileEdit class="w-4 h-4" />
+            <span>Request Change</span>
+          </button>
           <button
             type="button"
             @click="showDirectEditModal = true"
-            class="rounded-[8px] border border-[#DCDEDD] bg-white hover:border-[#0C51D9] hover:bg-blue-50/40 transition-all duration-200 px-4 py-3 flex items-center gap-2 cursor-pointer"
+            class="inline-flex items-center gap-2 px-4 py-2.5 rounded-[10px] border border-[#DCDEDD] bg-white text-brand-dark text-sm font-semibold hover:border-[#0C51D9] hover:text-[#0C51D9] transition-colors cursor-pointer"
           >
-            <Edit3 class="w-4 h-4 text-[#0C51D9]" />
-            <span class="text-brand-dark text-sm font-semibold">Edit Contact &amp; Address</span>
+            <Edit3 class="w-4 h-4" />
+            <span>Edit Contact &amp; Address</span>
           </button>
           <button
             type="button"
             @click="downloadMyProfilePdf"
             :disabled="exportingMyPdf"
-            class="btn-primary rounded-[8px] border border-[#2151A0] hover:brightness-110 focus:ring-2 focus:ring-[#0C51D9] transition-all duration-300 blue-gradient blue-btn-shadow px-5 py-3 flex items-center gap-2 disabled:opacity-50"
+            title="Download My Profile (PDF)"
+            aria-label="Download My Profile (PDF)"
+            class="inline-flex items-center justify-center w-10 h-10 rounded-[10px] text-gray-500 hover:text-[#0C51D9] hover:bg-gray-100 transition-colors disabled:opacity-50 cursor-pointer"
           >
-            <Loader2 v-if="exportingMyPdf" class="w-4 h-4 text-white animate-spin" />
-            <Download v-else class="w-4 h-4 text-white" />
-            <span class="text-brand-white text-sm font-semibold">
-              {{ exportingMyPdf ? "Generating PDF..." : "Download My Profile (PDF)" }}
-            </span>
+            <Loader2 v-if="exportingMyPdf" class="w-4 h-4 animate-spin" />
+            <Download v-else class="w-4 h-4" />
           </button>
         </div>
       </div>
     </div>
 
     <!-- Profile Sub-Navigation Tabs -->
-    <div class="flex flex-wrap items-center gap-2 mb-6">
+    <div class="flex flex-wrap items-center gap-2">
       <button
         type="button"
         @click="activeProfileTab = 'overview'"
-        class="px-5 py-2.5 rounded-full text-sm font-semibold transition-all cursor-pointer"
-        :class="activeProfileTab === 'overview' ? 'bg-[#0C51D9] text-white shadow-sm' : 'bg-white border border-[#DCDEDD] text-brand-dark hover:bg-gray-50'"
+        class="px-5 py-2 rounded-full text-sm font-semibold transition-all cursor-pointer"
+        :class="
+          activeProfileTab === 'overview'
+            ? 'bg-[#0C51D9] text-white shadow-sm'
+            : 'bg-white border border-[#DCDEDD] text-brand-dark hover:bg-gray-50'
+        "
       >
         Profile Overview
       </button>
       <button
         type="button"
         @click="activeProfileTab = 'requests'"
-        class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-sm font-semibold transition-all cursor-pointer"
-        :class="activeProfileTab === 'requests' ? 'bg-[#0C51D9] text-white shadow-sm' : 'bg-white border border-[#DCDEDD] text-brand-dark hover:bg-gray-50'"
+        class="inline-flex items-center gap-2 px-5 py-2 rounded-full text-sm font-semibold transition-all cursor-pointer"
+        :class="
+          activeProfileTab === 'requests'
+            ? 'bg-[#0C51D9] text-white shadow-sm'
+            : 'bg-white border border-[#DCDEDD] text-brand-dark hover:bg-gray-50'
+        "
       >
         <span>My Change Requests</span>
         <span
           v-if="myPendingCount > 0"
           class="px-2 py-0.5 rounded-full text-xs font-bold"
-          :class="activeProfileTab === 'requests' ? 'bg-white text-[#0C51D9]' : 'bg-amber-100 text-amber-800'"
+          :class="
+            activeProfileTab === 'requests'
+              ? 'bg-white text-[#0C51D9]'
+              : 'bg-amber-100 text-amber-800'
+          "
         >
           {{ myPendingCount }}
         </span>
@@ -274,7 +281,7 @@ onMounted(() => {
     </div>
 
     <!-- TAB: My Change Requests -->
-    <div v-if="activeProfileTab === 'requests'" class="mb-6">
+    <div v-if="activeProfileTab === 'requests'">
       <MyChangeRequestsTab
         :requests="myRequests"
         :loading="loadingRequests"
@@ -285,615 +292,419 @@ onMounted(() => {
 
     <!-- TAB: Profile Overview -->
     <template v-else>
-    <!-- Protected Biodata Request Change Section -->
-    <div class="bg-white border border-[#DCDEDD] rounded-[20px] p-5 mb-6">
-      <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
-        <div>
-          <h3 class="text-brand-dark text-lg font-bold flex items-center gap-2">
-            <FileEdit class="w-5 h-5 text-[#0C51D9]" />
-            Request Biodata Change (HR Head Office Approval)
-          </h3>
-          <p class="text-xs text-gray-500 mt-0.5">
-            Protected identity, tax/BPJS, bank, and history records require HR approval. Job info, salary, and role remain managed by HR.
-          </p>
-        </div>
-      </div>
-      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-        <div
-          v-for="sec in requestableSections"
-          :key="sec.key"
-          class="border border-[#DCDEDD] rounded-[14px] p-4 flex flex-col justify-between gap-3 bg-gray-50/40"
-        >
-          <div>
-            <div class="flex items-center justify-between gap-2">
-              <h4 class="text-sm font-bold text-brand-dark">{{ sec.label }}</h4>
-              <span
-                v-if="pendingSections.has(sec.key)"
-                class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200 text-[11px] font-bold shrink-0"
+      <p class="text-xs text-gray-500 flex items-center gap-1.5 px-1">
+        <Info class="w-3.5 h-3.5 text-gray-400 shrink-0" />
+        <span>Changes to identity, tax, bank, and history data require HR approval.</span>
+      </p>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start">
+        <!-- Left Column -->
+        <div class="space-y-5">
+          <!-- 1. Personal Identity -->
+          <div class="bg-white border border-[#DCDEDD] rounded-[16px] p-5">
+            <div class="flex items-center justify-between gap-2 pb-3 mb-4 border-b border-gray-100">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <Contact class="w-5 h-5 text-teal-600 shrink-0" />
+                <h3 class="text-brand-dark text-base font-bold truncate">Personal Identity</h3>
+                <span
+                  v-if="pendingSections.has('personal_identity')"
+                  class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[11px] font-semibold shrink-0"
+                >
+                  Pending review
+                </span>
+              </div>
+              <button
+                v-if="!pendingSections.has('personal_identity')"
+                type="button"
+                @click="openRequestSectionModal('personal_identity')"
+                class="text-xs font-semibold text-[#0C51D9] hover:underline shrink-0 cursor-pointer"
               >
-                Pending review
-              </span>
+                Request change
+              </button>
             </div>
-            <p class="text-xs text-gray-500 mt-1">{{ sec.desc }}</p>
+            <dl class="space-y-3 text-sm">
+              <div class="flex justify-between gap-4">
+                <dt class="text-brand-light">Full Name</dt>
+                <dd class="text-brand-dark font-medium text-right">{{ profile?.user?.name || "-" }}</dd>
+              </div>
+              <div class="flex justify-between gap-4">
+                <dt class="text-brand-light">Identity Number (NIK)</dt>
+                <dd class="text-brand-dark font-medium font-mono text-right">{{ maskSensitive(profile?.identity_number) }}</dd>
+              </div>
+              <div class="flex justify-between gap-4">
+                <dt class="text-brand-light">Place &amp; Date of Birth</dt>
+                <dd class="text-brand-dark font-medium text-right">
+                  {{ profile?.place_of_birth || "-" }}, {{ formatDate(profile?.date_of_birth) }}
+                </dd>
+              </div>
+              <div class="flex justify-between gap-4">
+                <dt class="text-brand-light">Gender</dt>
+                <dd class="text-brand-dark font-medium text-right">{{ capitalize(profile?.gender) || "-" }}</dd>
+              </div>
+              <div class="flex justify-between gap-4">
+                <dt class="text-brand-light">Marital Status</dt>
+                <dd class="text-brand-dark font-medium text-right">{{ capitalize(profile?.marital_status) || "-" }}</dd>
+              </div>
+              <div class="flex justify-between gap-4">
+                <dt class="text-brand-light">Dependents</dt>
+                <dd class="text-brand-dark font-medium text-right">{{ profile?.number_of_dependents ?? 0 }}</dd>
+              </div>
+            </dl>
           </div>
-          <button
-            type="button"
-            :disabled="pendingSections.has(sec.key)"
-            @click="openRequestModal(sec.key)"
-            class="w-full py-2 px-3 rounded-[10px] text-xs font-semibold transition-all"
-            :class="
-              pendingSections.has(sec.key)
-                ? 'bg-gray-100 text-gray-400 border border-gray-200 cursor-not-allowed'
-                : 'bg-white border border-[#0C51D9] text-[#0C51D9] hover:bg-blue-50 cursor-pointer'
-            "
-          >
-            {{ pendingSections.has(sec.key) ? "Pending Review" : "Request Change" }}
-          </button>
-        </div>
-      </div>
-    </div>
 
-    <!-- Statistics Cards -->
-    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-      <!-- Tasks Completed Card -->
-      <div
-        class="bg-white border border-[#DCDEDD] rounded-[20px] hover:border-[#0C51D9] hover:border-2 transition-all duration-300 p-5"
-      >
-        <div class="flex items-center justify-between">
-          <div>
-            <p class="text-brand-dark text-sm font-medium">Tasks Completed</p>
-            <p
-              class="text-brand-dark text-3xl font-extrabold leading-none my-2"
-            >
-              {{ performanceStatistics?.tasks_completed || 0 }}
-            </p>
-            <p class="text-success text-sm font-medium">This month</p>
-          </div>
-          <div
-            class="w-14 h-14 bg-blue-50 rounded-[16px] flex items-center justify-center"
-          >
-            <CheckCircle class="w-6 h-6 text-blue-600" />
-          </div>
-        </div>
-      </div>
-
-      <!-- Attendance Rate Card -->
-      <div
-        class="bg-white border border-[#DCDEDD] rounded-[20px] hover:border-[#0C51D9] hover:border-2 transition-all duration-300 p-5"
-      >
-        <div class="flex items-center justify-between">
-          <div>
-            <p class="text-brand-dark text-sm font-medium">Attendance Rate</p>
-            <p
-              class="text-brand-dark text-3xl font-extrabold leading-none my-2"
-            >
-              {{ performanceStatistics?.attendance_rate || 0 }}%
-            </p>
-            <p class="text-success text-sm font-medium">Above average</p>
-          </div>
-          <div
-            class="w-14 h-14 bg-green-50 rounded-[16px] flex items-center justify-center"
-          >
-            <CalendarCheck class="w-6 h-6 text-green-600" />
-          </div>
-        </div>
-      </div>
-
-      <!-- Active Projects Card -->
-      <div
-        class="bg-white border border-[#DCDEDD] rounded-[20px] hover:border-[#0C51D9] hover:border-2 transition-all duration-300 p-5"
-      >
-        <div class="flex items-center justify-between">
-          <div>
-            <p class="text-brand-dark text-sm font-medium">Active Projects</p>
-            <p
-              class="text-brand-dark text-3xl font-extrabold leading-none my-2"
-            >
-              {{ performanceStatistics?.projects_count || 0 }}
-            </p>
-            <p class="text-success text-sm font-medium">Current projects</p>
-          </div>
-          <div
-            class="w-14 h-14 bg-purple-50 rounded-[16px] flex items-center justify-center"
-          >
-            <Folder class="w-6 h-6 text-purple-600" />
-          </div>
-        </div>
-      </div>
-
-      <!-- Performance Rating Card -->
-      <div
-        class="bg-white border border-[#DCDEDD] rounded-[20px] hover:border-[#0C51D9] hover:border-2 transition-all duration-300 p-5"
-      >
-        <div class="flex items-center justify-between">
-          <div>
-            <p class="text-brand-dark text-sm font-medium">Performance</p>
-            <p
-              class="text-brand-dark text-3xl font-extrabold leading-none my-2"
-            >
-              {{ performanceStatistics?.performance_score || 0 }}%
-            </p>
-            <p class="text-success text-sm font-medium">Excellent rating</p>
-          </div>
-          <div
-            class="w-14 h-14 bg-orange-50 rounded-[16px] flex items-center justify-center"
-          >
-            <TrendingUp class="w-6 h-6 text-orange-600" />
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Content Grid -->
-    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6 items-start">
-      <!-- Left Column -->
-      <div class="space-y-6">
-        <!-- Personal Information -->
-        <div class="bg-white border border-[#DCDEDD] rounded-[20px] p-5">
-          <div class="flex items-center gap-3 mb-4">
-            <div
-              class="w-12 h-12 bg-teal-50 rounded-[12px] flex items-center justify-center"
-            >
-              <Contact class="w-6 h-6 text-teal-600" />
-            </div>
-            <div>
-              <h3 class="text-brand-dark text-lg font-bold">
-                Personal Information
-              </h3>
-              <p class="text-brand-light text-base">
-                Your contact and profile details
-              </p>
-            </div>
-          </div>
-          <div class="space-y-4">
-            <div class="flex justify-between items-center">
-              <span class="text-brand-light text-base">Email</span>
-              <span class="text-brand-dark text-base font-medium">{{
-                profile?.user?.email
-              }}</span>
-            </div>
-            <div class="flex justify-between items-center">
-              <span class="text-brand-light text-base">Phone</span>
-              <span class="text-brand-dark text-base font-medium">{{
-                formatIndonesianPhone(profile?.phone)
-              }}</span>
-            </div>
-            <div class="flex justify-between items-center">
-              <span class="text-brand-light text-base">Date of Birth</span>
-              <span class="text-brand-dark text-base font-medium">{{
-                formatDate(profile?.date_of_birth)
-              }}</span>
-            </div>
-            <div class="flex justify-between items-center">
-              <span class="text-brand-light text-base">Employee ID</span>
-              <span class="text-brand-dark text-base font-medium">{{
-                profile?.code
-              }}</span>
-            </div>
-            <div class="flex justify-between items-center">
-              <span class="text-brand-light text-base">Office Location</span>
-              <span class="text-brand-dark text-base font-medium">{{
-                capitalize(profile?.job_information?.work_location)
-              }}</span>
-            </div>
-            <div class="flex justify-between items-start">
-              <span class="text-brand-light text-base">Hobbies</span>
-              <span
-                class="text-brand-dark text-base font-medium text-right max-w-[60%]"
-                >{{ profile?.hobby || "-" }}</span
+          <!-- 2. Contact & Address (Direct Edit) -->
+          <div class="bg-white border border-[#DCDEDD] rounded-[16px] p-5">
+            <div class="flex items-center justify-between gap-2 pb-3 mb-4 border-b border-gray-100">
+              <div class="flex items-center gap-2.5">
+                <MapPin class="w-5 h-5 text-blue-600 shrink-0" />
+                <h3 class="text-brand-dark text-base font-bold">Contact &amp; Address</h3>
+              </div>
+              <button
+                type="button"
+                @click="showDirectEditModal = true"
+                class="text-xs font-semibold text-[#0C51D9] hover:underline shrink-0 cursor-pointer"
               >
+                Edit
+              </button>
             </div>
+            <dl class="space-y-3 text-sm">
+              <div class="flex justify-between gap-4">
+                <dt class="text-brand-light">Email</dt>
+                <dd class="text-brand-dark font-medium text-right break-all">{{ profile?.user?.email || "-" }}</dd>
+              </div>
+              <div class="flex justify-between gap-4">
+                <dt class="text-brand-light">Phone</dt>
+                <dd class="text-brand-dark font-medium text-right">{{ formatIndonesianPhone(profile?.phone) }}</dd>
+              </div>
+              <div class="flex justify-between gap-4">
+                <dt class="text-brand-light shrink-0">Address (KTP)</dt>
+                <dd class="text-brand-dark font-medium text-right">{{ profile?.address || "-" }}</dd>
+              </div>
+              <div v-if="profile?.domicile_address" class="flex justify-between gap-4">
+                <dt class="text-brand-light shrink-0">Domicile Address</dt>
+                <dd class="text-brand-dark font-medium text-right">{{ profile.domicile_address }}</dd>
+              </div>
+              <div class="flex justify-between gap-4">
+                <dt class="text-brand-light">City / Postal Code</dt>
+                <dd class="text-brand-dark font-medium text-right">
+                  {{ profile?.city || "-" }} {{ profile?.postal_code ? `(${profile.postal_code})` : "" }}
+                </dd>
+              </div>
+              <div class="pt-3 mt-3 border-t border-gray-100">
+                <p class="text-xs font-bold text-brand-dark mb-2 flex items-center gap-1.5">
+                  <Phone class="w-3.5 h-3.5 text-red-500" />
+                  Emergency Contact
+                </p>
+                <div v-if="primaryEmergencyContact" class="space-y-1.5 text-sm">
+                  <div class="flex justify-between gap-4">
+                    <span class="text-brand-light">Name</span>
+                    <span class="text-brand-dark font-medium text-right">
+                      {{ primaryEmergencyContact.full_name }} ({{ primaryEmergencyContact.relationship }})
+                    </span>
+                  </div>
+                  <div class="flex justify-between gap-4">
+                    <span class="text-brand-light">Phone</span>
+                    <span class="text-brand-dark font-medium text-right">
+                      {{ formatIndonesianPhone(primaryEmergencyContact.phone) }}
+                    </span>
+                  </div>
+                </div>
+                <p v-else class="text-xs text-gray-400 italic">No emergency contact recorded.</p>
+              </div>
+            </dl>
+          </div>
+
+          <!-- 3. Tax & BPJS -->
+          <div class="bg-white border border-[#DCDEDD] rounded-[16px] p-5">
+            <div class="flex items-center justify-between gap-2 pb-3 mb-4 border-b border-gray-100">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <Shield class="w-5 h-5 text-indigo-600 shrink-0" />
+                <h3 class="text-brand-dark text-base font-bold truncate">Tax &amp; BPJS</h3>
+                <span
+                  v-if="pendingSections.has('tax_bpjs')"
+                  class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[11px] font-semibold shrink-0"
+                >
+                  Pending review
+                </span>
+              </div>
+              <button
+                v-if="!pendingSections.has('tax_bpjs')"
+                type="button"
+                @click="openRequestSectionModal('tax_bpjs')"
+                class="text-xs font-semibold text-[#0C51D9] hover:underline shrink-0 cursor-pointer"
+              >
+                Request change
+              </button>
+            </div>
+            <dl class="space-y-3 text-sm">
+              <div class="flex justify-between gap-4">
+                <dt class="text-brand-light">NPWP</dt>
+                <dd class="text-brand-dark font-medium font-mono text-right">{{ maskSensitive(profile?.npwp) }}</dd>
+              </div>
+              <div class="flex justify-between gap-4">
+                <dt class="text-brand-light">BPJS Health</dt>
+                <dd class="text-brand-dark font-medium font-mono text-right">{{ maskSensitive(profile?.bpjs_health_number) }}</dd>
+              </div>
+              <div class="flex justify-between gap-4">
+                <dt class="text-brand-light">BPJS Employment</dt>
+                <dd class="text-brand-dark font-medium font-mono text-right">{{ maskSensitive(profile?.bpjs_employment_number) }}</dd>
+              </div>
+            </dl>
+          </div>
+
+          <!-- 4. Bank Information (hidden for vendor) -->
+          <div v-if="!isVendor" class="bg-white border border-[#DCDEDD] rounded-[16px] p-5">
+            <div class="flex items-center justify-between gap-2 pb-3 mb-4 border-b border-gray-100">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <CreditCard class="w-5 h-5 text-emerald-600 shrink-0" />
+                <h3 class="text-brand-dark text-base font-bold truncate">Bank Information</h3>
+                <span
+                  v-if="pendingSections.has('bank_information')"
+                  class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[11px] font-semibold shrink-0"
+                >
+                  Pending review
+                </span>
+              </div>
+              <button
+                v-if="!pendingSections.has('bank_information')"
+                type="button"
+                @click="openRequestSectionModal('bank_information')"
+                class="text-xs font-semibold text-[#0C51D9] hover:underline shrink-0 cursor-pointer"
+              >
+                Request change
+              </button>
+            </div>
+            <dl class="space-y-3 text-sm">
+              <div class="flex justify-between gap-4">
+                <dt class="text-brand-light">Bank Name</dt>
+                <dd class="text-brand-dark font-medium uppercase text-right">{{ profile?.bank_information?.bank_name || "-" }}</dd>
+              </div>
+              <div class="flex justify-between gap-4">
+                <dt class="text-brand-light">Account Number</dt>
+                <dd class="text-brand-dark font-medium font-mono text-right">{{ maskSensitive(profile?.bank_information?.account_number) }}</dd>
+              </div>
+              <div class="flex justify-between gap-4">
+                <dt class="text-brand-light">Account Holder</dt>
+                <dd class="text-brand-dark font-medium text-right">{{ profile?.bank_information?.account_holder_name || "-" }}</dd>
+              </div>
+            </dl>
           </div>
         </div>
 
-        <!-- Education History (Read-Only) -->
-        <div class="bg-white border border-[#DCDEDD] rounded-[20px] p-5">
-          <div class="flex items-center gap-3 mb-4">
-            <div
-              class="w-12 h-12 bg-indigo-50 rounded-[12px] flex items-center justify-center"
-            >
-              <Contact class="w-6 h-6 text-indigo-600" />
+        <!-- Right Column -->
+        <div class="space-y-5">
+          <!-- 5. Employment Details (HR-managed, read-only) -->
+          <div class="bg-white border border-[#DCDEDD] rounded-[16px] p-5">
+            <div class="flex items-center gap-2.5 pb-3 mb-4 border-b border-gray-100">
+              <Briefcase class="w-5 h-5 text-green-600 shrink-0" />
+              <h3 class="text-brand-dark text-base font-bold">Employment Details</h3>
             </div>
-            <div>
-              <h3 class="text-brand-dark text-lg font-bold">
-                Education History
-              </h3>
-              <p class="text-brand-light text-base">
-                Your academic background (read-only)
-              </p>
-            </div>
+            <dl class="space-y-3 text-sm">
+              <div class="flex justify-between gap-4">
+                <dt class="text-brand-light">Job Title</dt>
+                <dd class="text-brand-dark font-medium text-right">{{ capitalize(profile?.job_information?.job_title) || "-" }}</dd>
+              </div>
+              <div class="flex justify-between gap-4">
+                <dt class="text-brand-light">Location</dt>
+                <dd class="text-brand-dark font-medium text-right">{{ locationDisplayName }}</dd>
+              </div>
+              <div class="flex justify-between gap-4">
+                <dt class="text-brand-light">Employment Type</dt>
+                <dd class="text-brand-dark font-medium text-right">{{ capitalize(profile?.job_information?.employment_type) || "-" }}</dd>
+              </div>
+              <div class="flex justify-between gap-4">
+                <dt class="text-brand-light">Start Date</dt>
+                <dd class="text-brand-dark font-medium text-right">{{ formatJoinedDate(profile?.job_information?.start_date) }}</dd>
+              </div>
+              <div class="flex justify-between gap-4">
+                <dt class="text-brand-light">Tenure at HIP</dt>
+                <dd class="text-brand-dark font-medium text-right">
+                  {{
+                    profile?.job_information?.tenure_at_hip ||
+                    formatTenureAtHip(profile?.job_information?.start_date, profile?.job_information?.end_date)
+                  }}
+                </dd>
+              </div>
+              <div v-if="!isVendor" class="flex justify-between gap-4">
+                <dt class="text-brand-light">Monthly Salary</dt>
+                <dd class="text-brand-dark font-medium text-right">{{ formatCurrency(profile?.job_information?.monthly_salary) }}</dd>
+              </div>
+            </dl>
           </div>
-          <div
-            v-if="profile?.educations && profile.educations.length > 0"
-            class="space-y-3"
-          >
-            <div
-              v-for="edu in profile.educations"
-              :key="edu.id"
-              class="p-4 border border-[#DCDEDD] rounded-[12px] bg-gray-50/50 space-y-1"
-            >
-              <div class="flex items-center justify-between gap-2">
-                <span class="text-brand-dark font-bold text-sm">
+
+          <!-- 6. Family Members -->
+          <div class="bg-white border border-[#DCDEDD] rounded-[16px] p-5">
+            <div class="flex items-center justify-between gap-2 pb-3 mb-4 border-b border-gray-100">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <Users class="w-5 h-5 text-blue-600 shrink-0" />
+                <h3 class="text-brand-dark text-base font-bold truncate">Family Members</h3>
+                <span
+                  v-if="pendingSections.has('family_members')"
+                  class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[11px] font-semibold shrink-0"
+                >
+                  Pending review
+                </span>
+              </div>
+              <button
+                v-if="!pendingSections.has('family_members')"
+                type="button"
+                @click="openRequestSectionModal('family_members')"
+                class="text-xs font-semibold text-[#0C51D9] hover:underline shrink-0 cursor-pointer"
+              >
+                Request change
+              </button>
+            </div>
+            <div v-if="profile?.family_members && profile.family_members.length > 0" class="space-y-2.5">
+              <div
+                v-for="fam in profile.family_members"
+                :key="fam.id"
+                class="p-3 rounded-[12px] border border-gray-200 bg-gray-50/40 flex items-start justify-between gap-2"
+              >
+                <div class="min-w-0">
+                  <p class="text-sm font-semibold text-brand-dark">{{ fam.name }}</p>
+                  <p class="text-xs text-brand-light">
+                    {{ capitalize(fam.relationship) }}
+                    <span v-if="fam.occupation"> • {{ fam.occupation }}</span>
+                    <span v-if="fam.phone"> • {{ formatIndonesianPhone(fam.phone) }}</span>
+                  </p>
+                </div>
+                <span
+                  v-if="fam.is_dependent"
+                  class="px-2 py-0.5 rounded-full bg-blue-100 text-blue-700 text-[11px] font-semibold shrink-0"
+                >
+                  Dependent
+                </span>
+              </div>
+            </div>
+            <p v-else class="text-xs text-gray-400 italic">No family members recorded.</p>
+          </div>
+
+          <!-- 7. Education History -->
+          <div class="bg-white border border-[#DCDEDD] rounded-[16px] p-5">
+            <div class="flex items-center justify-between gap-2 pb-3 mb-4 border-b border-gray-100">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <GraduationCap class="w-5 h-5 text-indigo-600 shrink-0" />
+                <h3 class="text-brand-dark text-base font-bold truncate">Education</h3>
+                <span
+                  v-if="pendingSections.has('educations')"
+                  class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[11px] font-semibold shrink-0"
+                >
+                  Pending review
+                </span>
+              </div>
+              <button
+                v-if="!pendingSections.has('educations')"
+                type="button"
+                @click="openRequestSectionModal('educations')"
+                class="text-xs font-semibold text-[#0C51D9] hover:underline shrink-0 cursor-pointer"
+              >
+                Request change
+              </button>
+            </div>
+            <div v-if="profile?.educations && profile.educations.length > 0" class="space-y-2.5">
+              <div
+                v-for="edu in profile.educations"
+                :key="edu.id"
+                class="p-3 rounded-[12px] border border-gray-200 bg-gray-50/40"
+              >
+                <div class="flex items-center justify-between gap-2">
+                  <p class="text-sm font-semibold text-brand-dark">{{ edu.institution }}</p>
+                  <span
+                    v-if="edu.is_highest"
+                    class="px-2 py-0.5 rounded-full bg-blue-100 text-blue-700 text-[11px] font-semibold shrink-0"
+                  >
+                    Highest
+                  </span>
+                </div>
+                <p class="text-xs text-brand-light mt-0.5">
                   {{ capitalize(edu.level) }}
-                </span>
+                  <span v-if="edu.major"> • {{ edu.major }}</span>
+                  • {{ edu.start_year }} – {{ edu.end_year || "Present" }}
+                </p>
+              </div>
+            </div>
+            <p v-else class="text-xs text-gray-400 italic">No education history recorded.</p>
+          </div>
+
+          <!-- 8. Work Experience -->
+          <div class="bg-white border border-[#DCDEDD] rounded-[16px] p-5">
+            <div class="flex items-center justify-between gap-2 pb-3 mb-4 border-b border-gray-100">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <Briefcase class="w-5 h-5 text-purple-600 shrink-0" />
+                <h3 class="text-brand-dark text-base font-bold truncate">Work Experience</h3>
                 <span
-                  v-if="edu.is_highest"
-                  class="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-blue-100 text-blue-700"
+                  v-if="pendingSections.has('work_experiences')"
+                  class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[11px] font-semibold shrink-0"
                 >
-                  Highest
+                  Pending review
                 </span>
               </div>
-              <p class="text-brand-dark text-sm font-semibold">
-                {{ edu.institution }}
-              </p>
-              <p v-if="edu.major" class="text-brand-light text-xs">
-                Major: {{ edu.major }}
-              </p>
-              <div class="flex items-center gap-3 text-xs text-brand-light pt-1">
-                <span>{{ edu.start_year }} – {{ edu.end_year || "Present" }}</span>
-                <span v-if="edu.gpa !== null && edu.gpa !== undefined">GPA: {{ Number(edu.gpa).toFixed(2) }}</span>
+              <button
+                v-if="!pendingSections.has('work_experiences')"
+                type="button"
+                @click="openRequestSectionModal('work_experiences')"
+                class="text-xs font-semibold text-[#0C51D9] hover:underline shrink-0 cursor-pointer"
+              >
+                Request change
+              </button>
+            </div>
+            <div v-if="profile?.work_experiences && profile.work_experiences.length > 0" class="space-y-2.5">
+              <div
+                v-for="exp in profile.work_experiences"
+                :key="exp.id"
+                class="p-3 rounded-[12px] border border-gray-200 bg-gray-50/40"
+              >
+                <p class="text-sm font-semibold text-brand-dark">{{ exp.position }}</p>
+                <p class="text-xs text-brand-light mt-0.5">
+                  {{ exp.company_name }} • {{ formatWorkPeriod(exp.start_month_year, exp.end_month_year) }}
+                </p>
               </div>
             </div>
+            <p v-else class="text-xs text-gray-400 italic">No previous work experience recorded.</p>
           </div>
-          <p v-else class="text-brand-light text-sm italic">
-            No education history recorded.
-          </p>
-        </div>
 
-        <!-- Employment Details -->
-        <div class="bg-white border border-[#DCDEDD] rounded-[20px] p-5">
-          <div class="flex items-center gap-3 mb-4">
-            <div
-              class="w-12 h-12 bg-green-50 rounded-[12px] flex items-center justify-center"
-            >
-              <Briefcase class="w-6 h-6 text-green-600" />
-            </div>
-            <div>
-              <h3 class="text-brand-dark text-lg font-bold">
-                Employment Details
-              </h3>
-              <p class="text-brand-light text-base">
-                Work and compensation information
-              </p>
-            </div>
-          </div>
-          <div class="space-y-4">
-            <div class="flex justify-between items-center">
-              <span class="text-brand-light text-base">Job Title</span>
-              <span class="text-brand-dark text-base font-medium">{{
-                capitalize(profile?.job_information?.job_title)
-              }}</span>
-            </div>
-            <div class="flex justify-between items-center">
-              <span class="text-brand-light text-base">Start Date</span>
-              <span class="text-brand-dark text-base font-medium">{{
-                formatDate(profile?.job_information?.start_date)
-              }}</span>
-            </div>
-            <div class="flex justify-between items-center">
-              <span class="text-brand-light text-base">Employment Type</span>
-              <span class="text-brand-dark text-base font-medium">{{
-                capitalize(profile?.job_information?.employment_type)
-              }}</span>
-            </div>
-            <div class="flex justify-between items-center">
-              <span class="text-brand-light text-base">Monthly Salary</span>
-              <span class="text-brand-dark text-base font-medium">{{
-                formatCurrency(profile?.job_information?.monthly_salary)
-              }}</span>
-            </div>
-            <div class="flex justify-between items-center">
-              <span class="text-brand-light text-base">Tenure at HIP</span>
-              <span class="text-brand-dark text-base font-medium">{{
-                profile?.job_information?.tenure_at_hip ||
-                formatTenureAtHip(profile?.job_information?.start_date, profile?.job_information?.end_date)
-              }}</span>
-            </div>
-            <div class="flex justify-between items-center">
-              <span class="text-brand-light text-base">Work Location</span>
-              <span class="text-brand-dark text-base font-medium">{{
-                capitalize(profile?.job_information?.work_location)
-              }}</span>
-            </div>
-          </div>
-        </div>
-
-        <!-- Work Experience (Read-Only) -->
-        <div class="bg-white border border-[#DCDEDD] rounded-[20px] p-5">
-          <div class="flex items-center gap-3 mb-4">
-            <div
-              class="w-12 h-12 bg-indigo-50 rounded-[12px] flex items-center justify-center"
-            >
-              <Briefcase class="w-6 h-6 text-indigo-600" />
-            </div>
-            <div>
-              <h3 class="text-brand-dark text-lg font-bold">Work Experience</h3>
-              <p class="text-brand-light text-sm">Previous employment history</p>
-            </div>
-          </div>
-          <div
-            v-if="profile?.work_experiences && profile.work_experiences.length > 0"
-            class="space-y-3"
-          >
-            <div
-              v-for="exp in profile.work_experiences"
-              :key="exp.id"
-              class="border border-[#DCDEDD] rounded-[12px] p-4 bg-gray-50/50 space-y-1"
-            >
-              <p class="text-brand-dark text-base font-bold">{{ exp.position }}</p>
-              <p class="text-brand-dark text-sm font-semibold">{{ exp.company_name }}</p>
-              <p class="text-xs text-brand-light">
-                {{ formatWorkPeriod(exp.start_month_year, exp.end_month_year) }}
-              </p>
-              <p v-if="exp.job_description" class="text-sm text-gray-600 pt-1">
-                {{ exp.job_description }}
-              </p>
-            </div>
-          </div>
-          <p v-else class="text-brand-light text-sm italic">
-            No prior work experience recorded.
-          </p>
-        </div>
-
-        <!-- Location Details -->
-        <div class="bg-white border border-[#DCDEDD] rounded-[20px] p-5">
-          <div class="flex items-center gap-3 mb-4">
-            <div
-              class="w-12 h-12 bg-purple-50 rounded-[12px] flex items-center justify-center"
-            >
-              <MapPin class="w-6 h-6 text-purple-600" />
-            </div>
-            <div>
-              <h3 class="text-brand-dark text-lg font-bold">
-                Location Details
-              </h3>
-              <p class="text-brand-light text-base">
-                Address and location information
-              </p>
-            </div>
-          </div>
-          <div class="space-y-4">
-            <div class="flex justify-between items-center">
-              <span class="text-brand-light text-base">Gender</span>
-              <span class="text-brand-dark text-base font-medium">{{
-                capitalize(profile?.gender)
-              }}</span>
-            </div>
-            <div class="flex justify-between items-center">
-              <span class="text-brand-light text-base">Place of Birth</span>
-              <span class="text-brand-dark text-base font-medium">{{
-                profile?.place_of_birth || "-"
-              }}</span>
-            </div>
-            <div class="flex justify-between items-start">
-              <span class="text-brand-light text-base">Address</span>
-              <span
-                class="text-brand-dark text-base font-medium text-right max-w-[60%]"
-                >{{ profile?.address || "-" }}</span
+          <!-- 9. Certifications -->
+          <div class="bg-white border border-[#DCDEDD] rounded-[16px] p-5">
+            <div class="flex items-center justify-between gap-2 pb-3 mb-4 border-b border-gray-100">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <Award class="w-5 h-5 text-amber-600 shrink-0" />
+                <h3 class="text-brand-dark text-base font-bold truncate">Certifications</h3>
+                <span
+                  v-if="pendingSections.has('certifications')"
+                  class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[11px] font-semibold shrink-0"
+                >
+                  Pending review
+                </span>
+              </div>
+              <button
+                v-if="!pendingSections.has('certifications')"
+                type="button"
+                @click="openRequestSectionModal('certifications')"
+                class="text-xs font-semibold text-[#0C51D9] hover:underline shrink-0 cursor-pointer"
               >
+                Request change
+              </button>
             </div>
-            <div class="flex justify-between items-center">
-              <span class="text-brand-light text-base">City</span>
-              <span class="text-brand-dark text-base font-medium">{{
-                profile?.city || "-"
-              }}</span>
-            </div>
-            <div class="flex justify-between items-center">
-              <span class="text-brand-light text-base">Post Code</span>
-              <span class="text-brand-dark text-base font-medium">{{
-                profile?.postal_code || "-"
-              }}</span>
-            </div>
-            <div class="flex justify-between items-center">
-              <span class="text-brand-light text-base">Country</span>
-              <span class="text-brand-dark text-base font-medium"
-                >Indonesia</span
+            <div v-if="profile?.certifications && profile.certifications.length > 0" class="space-y-2.5">
+              <div
+                v-for="cert in profile.certifications"
+                :key="cert.id"
+                class="p-3 rounded-[12px] border border-gray-200 bg-gray-50/40"
               >
+                <p class="text-sm font-semibold text-brand-dark">{{ cert.name }}</p>
+                <p class="text-xs text-brand-light mt-0.5">
+                  {{ cert.issuer }} • Issued {{ formatJoinedDate(cert.issued_date) }}
+                  <span v-if="cert.expiry_date"> • Expires {{ formatJoinedDate(cert.expiry_date) }}</span>
+                </p>
+              </div>
             </div>
-          </div>
-        </div>
-
-        <!-- Emergency Contact -->
-        <div class="bg-white border border-[#DCDEDD] rounded-[20px] p-5">
-          <div class="flex items-center gap-3 mb-4">
-            <div
-              class="w-12 h-12 bg-red-50 rounded-[12px] flex items-center justify-center"
-            >
-              <Phone class="w-6 h-6 text-red-600" />
-            </div>
-            <div>
-              <h3 class="text-brand-dark text-lg font-bold">
-                Emergency Contact
-              </h3>
-              <p class="text-brand-light text-base">
-                Person to contact in case of emergency
-              </p>
-            </div>
-          </div>
-          <div
-            class="space-y-4"
-            v-if="
-              profile?.emergency_contacts &&
-              profile.emergency_contacts.length > 0
-            "
-          >
-            <div class="flex justify-between items-center">
-              <span class="text-brand-light text-base">Contact Name</span>
-              <span class="text-brand-dark text-base font-medium">{{
-                profile.emergency_contacts[0]?.name || "-"
-              }}</span>
-            </div>
-            <div class="flex justify-between items-center">
-              <span class="text-brand-light text-base">Relationship</span>
-              <span class="text-brand-dark text-base font-medium">{{
-                capitalize(profile.emergency_contacts[0]?.relationship)
-              }}</span>
-            </div>
-            <div class="flex justify-between items-center">
-              <span class="text-brand-light text-base">Phone Number</span>
-              <span class="text-brand-dark text-base font-medium">{{
-                formatIndonesianPhone(profile.emergency_contacts[0]?.phone)
-              }}</span>
-            </div>
-            <div class="flex justify-between items-center">
-              <span class="text-brand-light text-base">Email</span>
-              <span class="text-brand-dark text-base font-medium">{{
-                profile.emergency_contacts[0]?.email || "-"
-              }}</span>
-            </div>
-          </div>
-          <div v-else class="text-center text-gray-500 py-4">
-            No emergency contact added
+            <p v-else class="text-xs text-gray-400 italic">No certifications recorded.</p>
           </div>
         </div>
       </div>
 
-      <!-- Right Column -->
-      <div class="space-y-6">
-        <!-- Team Information -->
-        <div
-          class="bg-white border border-[#DCDEDD] rounded-[20px] p-5 h-fit"
-          v-if="profile?.team"
-        >
-          <div class="flex items-center justify-between mb-4">
-            <div class="flex items-center gap-3">
-              <div
-                class="w-12 h-12 bg-indigo-50 rounded-[12px] flex items-center justify-center"
-              >
-                <Users class="w-6 h-6 text-indigo-600" />
-              </div>
-              <div>
-                <h3 class="text-brand-dark text-lg font-bold">My Team</h3>
-                <p class="text-brand-light text-base">Team information</p>
-              </div>
-            </div>
-            <RouterLink
-              :to="{ name: 'employee.team' }"
-              class="border border-[#DCDEDD] rounded-[8px] hover:border-[#0C51D9] hover:border-2 hover:bg-gray-50 transition-all duration-300 px-4 py-2 flex items-center gap-2"
-            >
-              <Users class="w-4 h-4 text-gray-600" />
-              <span class="text-brand-dark text-sm font-semibold"
-                >View Team</span
-              >
-            </RouterLink>
-          </div>
-
-          <!-- Team Header -->
-          <div
-            class="flex items-center gap-4 mb-4 p-4 bg-gradient-to-br from-primary-500 to-primary-600 rounded-[16px]"
-          >
-            <div
-              class="w-16 h-16 relative flex items-center justify-center rounded-[12px] overflow-hidden"
-            >
-              <div
-                class="w-full h-full absolute bg-white/20 rounded-[12px]"
-              ></div>
-              <Code class="w-8 h-8 text-white relative z-10" />
-            </div>
-            <div class="flex-1">
-              <h4 class="text-white text-xl font-bold">
-                {{ profile.team.name }}
-              </h4>
-              <p class="text-white/80 text-base font-normal">
-                {{ profile.team.team_size }} members •
-                {{ capitalize(profile.team.status) }}
-              </p>
-            </div>
-            <div class="flex items-center gap-1">
-              <Star class="w-4 h-4 text-white fill-white" />
-              <Star class="w-4 h-4 text-white fill-white" />
-              <Star class="w-4 h-4 text-white fill-white" />
-              <Star class="w-4 h-4 text-white fill-white" />
-              <Star class="w-4 h-4 text-white fill-white" />
-            </div>
-          </div>
-
-          <!-- Team Details -->
-          <div class="space-y-3">
-            <div class="flex justify-between items-center">
-              <span class="text-brand-light text-base">Team Lead</span>
-              <div class="flex items-center gap-2">
-                <span class="text-brand-dark text-base font-medium">{{
-                  profile.team.leader_name || "-"
-                }}</span>
-              </div>
-            </div>
-            <div class="flex justify-between items-center">
-              <span class="text-brand-light text-base">Department</span>
-              <span class="text-brand-dark text-base font-medium">{{
-                capitalize(profile.team.department)
-              }}</span>
-            </div>
-            <div class="flex justify-between items-center">
-              <span class="text-brand-light text-base">Team Size</span>
-              <span class="text-brand-dark text-base font-medium"
-                >{{ profile.team.team_size }} members</span
-              >
-            </div>
-          </div>
-        </div>
-
-        <!-- Latest 5 Tasks Assigned -->
-        <div class="bg-white border border-[#DCDEDD] rounded-[20px] p-5">
-          <div class="flex items-center justify-between mb-4">
-            <div class="flex items-center gap-3">
-              <div
-                class="w-12 h-12 bg-orange-50 rounded-[12px] flex items-center justify-center"
-              >
-                <ListChecks class="w-6 h-6 text-orange-600" />
-              </div>
-              <div>
-                <h3 class="text-brand-dark text-lg font-bold">Latest Tasks</h3>
-                <p class="text-brand-light text-sm">Recently assigned tasks</p>
-              </div>
-            </div>
-          </div>
-
-          <div v-if="latestTasks.length === 0" class="py-8 text-center">
-            <ListChecks class="w-8 h-8 text-gray-300 mx-auto mb-2" />
-            <p class="text-sm font-semibold text-gray-600">No tasks assigned yet</p>
-            <p class="text-xs text-gray-400 mt-1">Tasks assigned to you will appear here.</p>
-          </div>
-
-          <div v-else class="space-y-4">
-            <div
-              v-for="task in latestTasks"
-              :key="task.id"
-              class="border border-[#DCDEDD] rounded-[12px] p-4 hover:border-[#0C51D9] hover:border-2 transition-all duration-300"
-            >
-              <div class="flex items-start justify-between mb-2">
-                <h4 class="text-brand-dark text-base font-semibold">
-                  {{ task.title }}
-                </h4>
-                <span
-                  :class="task.statusClass"
-                  class="px-2 py-1 rounded-md text-xs font-semibold flex-shrink-0"
-                  >{{ task.status }}</span
-                >
-              </div>
-              <p class="text-brand-light text-sm mb-3">
-                {{ task.description }}
-              </p>
-              <div class="flex items-center gap-4 text-xs text-gray-600">
-                <div class="flex items-center gap-1">
-                  <Calendar class="w-3 h-3" />
-                  <span>{{ task.dueDate }}</span>
-                </div>
-                <div class="flex items-center gap-1">
-                  <Folder class="w-3 h-3" />
-                  <span>{{ task.project }}</span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Account Security & MFA Self-Service (available for all roles) -->
-    <div v-if="profile" class="mt-6">
+      <!-- Account Security & MFA Self-Service -->
       <MfaSecuritySection />
-    </div>
     </template>
 
     <!-- Modals -->
@@ -908,8 +719,21 @@ onMounted(() => {
       :section="changeRequestSection"
       :profile="profile"
       :initial-payload="changeRequestInitialPayload"
+      :pending-sections="pendingSections"
+      :is-vendor="isVendor"
       @close="showChangeRequestModal = false"
       @submitted="pcrStore.fetchMyRequests()"
     />
+  </div>
+
+  <div v-else-if="profileError" class="bg-white border border-red-200 rounded-[20px] p-10 text-center space-y-3">
+    <p class="text-sm text-red-600 font-semibold">{{ profileError }}</p>
+    <button
+      type="button"
+      @click="loadProfile"
+      class="px-4 py-2 rounded-lg bg-[#0C51D9] text-white text-xs font-semibold hover:bg-blue-700 cursor-pointer"
+    >
+      Retry
+    </button>
   </div>
 </template>

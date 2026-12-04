@@ -1,6 +1,6 @@
 <script setup>
 import { ref, computed, watch } from "vue";
-import { X, Upload, Trash2, Plus, Send, Loader2, Paperclip } from "lucide-vue-next";
+import { X, Upload, Trash2, Plus, Send, Loader2, Paperclip, ArrowLeft, ArrowRight } from "lucide-vue-next";
 import PhoneInput from "@/components/common/form/PhoneInput.vue";
 import MonthYearPicker from "@/components/common/form/MonthYearPicker.vue";
 import { useProfileChangeRequestStore } from "@/stores/profileChangeRequest";
@@ -8,9 +8,11 @@ import { useToastStore } from "@/stores/toast";
 
 const props = defineProps({
   open: { type: Boolean, default: false },
-  section: { type: String, default: "personal_identity" },
+  section: { type: String, default: "" },
   profile: { type: Object, default: null },
   initialPayload: { type: Object, default: null },
+  pendingSections: { type: Object, default: () => new Set() },
+  isVendor: { type: Boolean, default: false },
 });
 
 const emit = defineEmits(["close", "submitted"]);
@@ -18,15 +20,15 @@ const emit = defineEmits(["close", "submitted"]);
 const pcrStore = useProfileChangeRequestStore();
 const toast = useToastStore();
 
-const SECTION_TITLES = {
-  personal_identity: "Personal Identity",
-  tax_bpjs: "Tax & BPJS",
-  bank_information: "Bank Information",
-  family_members: "Family Members",
-  educations: "Education History",
-  work_experiences: "Work Experience",
-  certifications: "Certifications",
-};
+const ALL_SECTIONS = [
+  { key: "personal_identity", label: "Personal Identity", desc: "Full name, NIK, birth info, gender, marital status & dependents" },
+  { key: "tax_bpjs", label: "Tax & BPJS", desc: "NPWP / Use NIK as NPWP, BPJS Health & Employment" },
+  { key: "bank_information", label: "Bank Information", desc: "Bank name, account number & account holder name", hideForVendor: true },
+  { key: "family_members", label: "Family Members", desc: "Spouse, children, parents & phone numbers" },
+  { key: "educations", label: "Education History", desc: "Degrees, institutions, major & graduation years" },
+  { key: "work_experiences", label: "Work Experience", desc: "Previous employers, positions & work periods" },
+  { key: "certifications", label: "Certifications", desc: "Certificates, issuers & expiry dates" },
+];
 
 const BANK_OPTIONS = [
   { value: "bca", label: "BCA" },
@@ -52,7 +54,25 @@ const EDUCATION_LEVELS = [
   { value: "s3", label: "S3 (Doctorate)" },
 ];
 
-const sectionTitle = computed(() => SECTION_TITLES[props.section] || props.section);
+const availableSections = computed(() =>
+  ALL_SECTIONS.filter((s) => !(s.hideForVendor && props.isVendor))
+);
+
+const step = ref(1); // 1 = choose section, 2 = edit form
+const activeSection = ref("personal_identity");
+const openedWithPicker = ref(false);
+
+const sectionTitle = computed(() => {
+  const found = ALL_SECTIONS.find((s) => s.key === activeSection.value);
+  return found ? found.label : activeSection.value;
+});
+
+const isSectionPending = (key) => {
+  if (!props.pendingSections) return false;
+  return props.pendingSections instanceof Set
+    ? props.pendingSections.has(key)
+    : Array.isArray(props.pendingSections) && props.pendingSections.includes(key);
+};
 
 const form = ref({});
 const employeeNote = ref("");
@@ -60,14 +80,14 @@ const files = ref([]);
 const errors = ref({});
 const submitting = ref(false);
 
-const hydrateForm = () => {
+const hydrateForm = (secKey) => {
   const p = props.profile || {};
-  const init = props.initialPayload || null;
+  const init = props.initialPayload && secKey === props.section ? props.initialPayload : null;
   errors.value = {};
   employeeNote.value = "";
   files.value = [];
 
-  if (props.section === "personal_identity") {
+  if (secKey === "personal_identity") {
     form.value = {
       name: init?.name ?? p.user?.name ?? "",
       identity_number: init?.identity_number ?? p.identity_number ?? "",
@@ -77,21 +97,21 @@ const hydrateForm = () => {
       marital_status: init?.marital_status ?? p.marital_status ?? "single",
       number_of_dependents: init?.number_of_dependents ?? (p.number_of_dependents ?? 0),
     };
-  } else if (props.section === "tax_bpjs") {
+  } else if (secKey === "tax_bpjs") {
     form.value = {
       use_nik_as_npwp: Boolean(init?.use_nik_as_npwp ?? false),
       npwp: init?.npwp ?? p.npwp ?? "",
       bpjs_health_number: init?.bpjs_health_number ?? p.bpjs_health_number ?? "",
       bpjs_employment_number: init?.bpjs_employment_number ?? p.bpjs_employment_number ?? "",
     };
-  } else if (props.section === "bank_information") {
+  } else if (secKey === "bank_information") {
     const bank = p.bank_information || {};
     form.value = {
       bank_name: init?.bank_name ?? bank.bank_name ?? "bca",
       account_number: init?.account_number ?? bank.account_number ?? "",
       account_holder_name: init?.account_holder_name ?? bank.account_holder_name ?? (p.user?.name || ""),
     };
-  } else if (props.section === "family_members") {
+  } else if (secKey === "family_members") {
     const src = Array.isArray(init?.family_members)
       ? init.family_members
       : (Array.isArray(p.family_members) ? p.family_members : []);
@@ -105,7 +125,7 @@ const hydrateForm = () => {
         is_dependent: Boolean(m.is_dependent),
       })),
     };
-  } else if (props.section === "educations") {
+  } else if (secKey === "educations") {
     const src = Array.isArray(init?.educations)
       ? init.educations
       : (Array.isArray(p.educations) ? p.educations : []);
@@ -122,7 +142,7 @@ const hydrateForm = () => {
           }))
         : [{ level: "s1", institution: "", major: "", start_year: "", end_year: "", gpa: "", is_highest: true }],
     };
-  } else if (props.section === "work_experiences") {
+  } else if (secKey === "work_experiences") {
     const src = Array.isArray(init?.work_experiences)
       ? init.work_experiences
       : (Array.isArray(p.work_experiences) ? p.work_experiences : []);
@@ -137,7 +157,7 @@ const hydrateForm = () => {
         reason_for_leaving: w.reason_for_leaving || "",
       })),
     };
-  } else if (props.section === "certifications") {
+  } else if (secKey === "certifications") {
     const src = Array.isArray(init?.certifications)
       ? init.certifications
       : (Array.isArray(p.certifications) ? p.certifications : []);
@@ -156,9 +176,29 @@ const hydrateForm = () => {
 watch(
   () => [props.open, props.section, props.initialPayload],
   ([isOpen]) => {
-    if (isOpen) hydrateForm();
+    if (!isOpen) return;
+    if (props.section) {
+      openedWithPicker.value = false;
+      activeSection.value = props.section;
+      step.value = 2;
+      hydrateForm(props.section);
+    } else {
+      openedWithPicker.value = true;
+      step.value = 1;
+      const firstAvailable = availableSections.value.find((s) => !isSectionPending(s.key));
+      activeSection.value = firstAvailable ? firstAvailable.key : "";
+    }
   }
 );
+
+const proceedToStep2 = () => {
+  if (!activeSection.value || isSectionPending(activeSection.value)) {
+    toast.warning("Please select an available section.");
+    return;
+  }
+  hydrateForm(activeSection.value);
+  step.value = 2;
+};
 
 const onFileChange = (e) => {
   const selected = Array.from(e.target.files || []);
@@ -189,7 +229,7 @@ const submit = async () => {
   try {
     let payload = { ...form.value };
 
-    if (props.section === "work_experiences") {
+    if (activeSection.value === "work_experiences") {
       payload = {
         work_experiences: (form.value.work_experiences || []).map((w) => ({
           company_name: w.company_name,
@@ -202,7 +242,7 @@ const submit = async () => {
       };
     }
 
-    await pcrStore.submitRequest(props.section, payload, employeeNote.value, files.value);
+    await pcrStore.submitRequest(activeSection.value, payload, employeeNote.value, files.value);
     toast.success("Profile change request submitted for HR review.");
     emit("submitted");
     emit("close");
@@ -224,12 +264,18 @@ const submit = async () => {
       class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 overflow-y-auto"
       @click.self="emit('close')"
     >
-      <div class="bg-white rounded-[20px] border border-[#DCDEDD] w-full max-w-3xl max-h-[90vh] overflow-y-auto shadow-xl">
+      <div class="bg-white rounded-[20px] border border-[#DCDEDD] w-full max-w-2xl max-h-[90vh] overflow-y-auto shadow-xl">
         <div class="flex items-center justify-between px-6 py-4 border-b border-[#DCDEDD] sticky top-0 bg-white z-10">
           <div>
-            <h3 class="text-lg font-bold text-brand-dark">Request Change — {{ sectionTitle }}</h3>
+            <h3 class="text-lg font-bold text-brand-dark">
+              {{ step === 1 ? "Request Profile Change" : `Request Change — ${sectionTitle}` }}
+            </h3>
             <p class="text-xs text-gray-500">
-              Changes will be reviewed by HR Head Office before updating your official record.
+              {{
+                step === 1
+                  ? "Step 1 of 2: Choose the biodata section you want to update."
+                  : "Changes will be reviewed by HR Head Office before updating your official record."
+              }}
             </p>
           </div>
           <button
@@ -241,9 +287,68 @@ const submit = async () => {
           </button>
         </div>
 
-        <form @submit.prevent="submit" class="p-6 space-y-5">
+        <!-- STEP 1: Choose Section -->
+        <div v-if="step === 1" class="p-6 space-y-4">
+          <div class="space-y-2">
+            <label
+              v-for="sec in availableSections"
+              :key="sec.key"
+              class="flex items-start gap-3 p-3.5 rounded-[14px] border transition-all"
+              :class="
+                isSectionPending(sec.key)
+                  ? 'border-gray-200 bg-gray-50 opacity-60 cursor-not-allowed'
+                  : activeSection === sec.key
+                    ? 'border-[#0C51D9] bg-blue-50/40 ring-1 ring-[#0C51D9] cursor-pointer'
+                    : 'border-[#DCDEDD] hover:border-gray-400 cursor-pointer'
+              "
+            >
+              <input
+                type="radio"
+                name="pcr_section"
+                :value="sec.key"
+                :disabled="isSectionPending(sec.key)"
+                v-model="activeSection"
+                class="mt-1 w-4 h-4 accent-[#0C51D9]"
+              />
+              <div class="flex-1 min-w-0">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-sm font-bold text-brand-dark">{{ sec.label }}</span>
+                  <span
+                    v-if="isSectionPending(sec.key)"
+                    class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200 text-[11px] font-semibold shrink-0"
+                  >
+                    Pending review
+                  </span>
+                </div>
+                <p class="text-xs text-gray-500 mt-0.5">{{ sec.desc }}</p>
+              </div>
+            </label>
+          </div>
+
+          <div class="flex items-center justify-end gap-3 pt-3 border-t border-gray-100">
+            <button
+              type="button"
+              @click="emit('close')"
+              class="px-4 py-2.5 rounded-[12px] border border-[#DCDEDD] text-sm font-semibold text-gray-700 hover:bg-gray-50 cursor-pointer"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              :disabled="!activeSection || isSectionPending(activeSection)"
+              @click="proceedToStep2"
+              class="inline-flex items-center gap-2 px-5 py-2.5 rounded-[12px] bg-[#0C51D9] text-white text-sm font-semibold hover:bg-blue-700 disabled:opacity-50 cursor-pointer"
+            >
+              <span>Continue</span>
+              <ArrowRight class="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+
+        <!-- STEP 2: Change Form -->
+        <form v-else @submit.prevent="submit" class="p-6 space-y-5">
           <!-- Personal Identity -->
-          <div v-if="section === 'personal_identity'" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div v-if="activeSection === 'personal_identity'" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div class="sm:col-span-2">
               <label class="block text-xs font-semibold text-brand-dark mb-1">Full Name *</label>
               <input v-model="form.name" type="text" required class="w-full px-3.5 py-2.5 border border-[#DCDEDD] rounded-[12px] text-sm" />
@@ -285,7 +390,7 @@ const submit = async () => {
           </div>
 
           <!-- Tax & BPJS -->
-          <div v-else-if="section === 'tax_bpjs'" class="space-y-4">
+          <div v-else-if="activeSection === 'tax_bpjs'" class="space-y-4">
             <label class="inline-flex items-center gap-2 text-sm font-semibold text-brand-dark cursor-pointer">
               <input v-model="form.use_nik_as_npwp" type="checkbox" class="w-4 h-4 rounded border-gray-300 text-[#0C51D9]" />
               <span>Use NIK as NPWP (16 digits)</span>
@@ -314,7 +419,7 @@ const submit = async () => {
           </div>
 
           <!-- Bank Information -->
-          <div v-else-if="section === 'bank_information'" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div v-else-if="activeSection === 'bank_information'" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label class="block text-xs font-semibold text-brand-dark mb-1">Bank Name *</label>
               <select v-model="form.bank_name" class="w-full px-3.5 py-2.5 border border-[#DCDEDD] rounded-[12px] text-sm bg-white">
@@ -333,7 +438,7 @@ const submit = async () => {
           </div>
 
           <!-- Family Members -->
-          <div v-else-if="section === 'family_members'" class="space-y-3">
+          <div v-else-if="activeSection === 'family_members'" class="space-y-3">
             <div class="flex justify-between items-center">
               <p class="text-xs text-gray-500">Add, edit, or remove family member entries.</p>
               <button
@@ -388,7 +493,7 @@ const submit = async () => {
           </div>
 
           <!-- Educations -->
-          <div v-else-if="section === 'educations'" class="space-y-3">
+          <div v-else-if="activeSection === 'educations'" class="space-y-3">
             <div class="flex justify-between items-center">
               <p class="text-xs text-gray-500">Mark exactly one entry as your highest education.</p>
               <button
@@ -441,7 +546,7 @@ const submit = async () => {
           </div>
 
           <!-- Work Experiences -->
-          <div v-else-if="section === 'work_experiences'" class="space-y-3">
+          <div v-else-if="activeSection === 'work_experiences'" class="space-y-3">
             <div class="flex justify-between items-center">
               <p class="text-xs text-gray-500">Update your previous work experience records.</p>
               <button
@@ -484,7 +589,7 @@ const submit = async () => {
           </div>
 
           <!-- Certifications -->
-          <div v-else-if="section === 'certifications'" class="space-y-3">
+          <div v-else-if="activeSection === 'certifications'" class="space-y-3">
             <div class="flex justify-between items-center">
               <p class="text-xs text-gray-500">Add or update your professional certifications.</p>
               <button
@@ -571,23 +676,35 @@ const submit = async () => {
             ></textarea>
           </div>
 
-          <div class="flex items-center justify-end gap-3 pt-4 border-t border-gray-100">
+          <div class="flex items-center justify-between gap-3 pt-4 border-t border-gray-100">
             <button
+              v-if="openedWithPicker"
               type="button"
-              @click="emit('close')"
-              class="px-4 py-2.5 rounded-[12px] border border-[#DCDEDD] text-sm font-semibold text-gray-700 hover:bg-gray-50 cursor-pointer"
+              @click="step = 1"
+              class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-[12px] border border-[#DCDEDD] text-sm font-semibold text-gray-700 hover:bg-gray-50 cursor-pointer"
             >
-              Cancel
+              <ArrowLeft class="w-4 h-4" />
+              <span>Back</span>
             </button>
-            <button
-              type="submit"
-              :disabled="submitting"
-              class="inline-flex items-center gap-2 px-5 py-2.5 rounded-[12px] bg-[#0C51D9] text-white text-sm font-semibold hover:bg-blue-700 disabled:opacity-60 cursor-pointer"
-            >
-              <Loader2 v-if="submitting" class="w-4 h-4 animate-spin" />
-              <Send v-else class="w-4 h-4" />
-              <span>{{ submitting ? "Submitting..." : "Submit Request" }}</span>
-            </button>
+            <div v-else></div>
+            <div class="flex items-center gap-3">
+              <button
+                type="button"
+                @click="emit('close')"
+                class="px-4 py-2.5 rounded-[12px] border border-[#DCDEDD] text-sm font-semibold text-gray-700 hover:bg-gray-50 cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                :disabled="submitting"
+                class="inline-flex items-center gap-2 px-5 py-2.5 rounded-[12px] bg-[#0C51D9] text-white text-sm font-semibold hover:bg-blue-700 disabled:opacity-60 cursor-pointer"
+              >
+                <Loader2 v-if="submitting" class="w-4 h-4 animate-spin" />
+                <Send v-else class="w-4 h-4" />
+                <span>{{ submitting ? "Submitting..." : "Submit Request" }}</span>
+              </button>
+            </div>
           </div>
         </form>
       </div>
