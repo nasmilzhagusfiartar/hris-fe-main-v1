@@ -20,6 +20,7 @@ import { useToastStore } from "@/stores/toast";
 import { storeToRefs } from "pinia";
 import { formatRupiah, formatRupiahCompact } from "@/utils/formatUtils";
 import { downloadFile } from "@/utils/downloadFile";
+import { axiosInstance } from "@/plugins/axios";
 import { getTimeAgo } from "@/utils/dateUtils";
 import Alert from "@/components/common/Alert.vue";
 import FilterSelect from "@/components/common/FilterSelect.vue";
@@ -45,7 +46,7 @@ const {
 const route = useRoute();
 const activeTab = ref(
   typeof route.query.tab === "string" &&
-    ["overview", "attendance", "payroll", "employees"].includes(route.query.tab)
+    ["overview", "attendance", "payroll", "employees", "project_financials"].includes(route.query.tab)
     ? route.query.tab
     : "overview"
 );
@@ -63,6 +64,53 @@ const payrollFilters = ref({
 
 const canViewPayrollReport = computed(() => can("payroll-report-view"));
 const canExportPayrollReport = computed(() => can("payroll-report-export"));
+
+// Project Financial Summary state
+const projectFinancialData = ref({ rows: [], summary: null });
+const loadingProjectFinancials = ref(false);
+const exportingProjectFinancials = ref(false);
+const projectFinancialFilters = ref({
+  store_id: "",
+  start_date: "",
+  end_date: "",
+});
+
+const loadProjectFinancialSummary = async () => {
+  loadingProjectFinancials.value = true;
+  try {
+    const params = {};
+    if (projectFinancialFilters.value.store_id) params.store_id = projectFinancialFilters.value.store_id;
+    if (projectFinancialFilters.value.start_date) params.start_date = projectFinancialFilters.value.start_date;
+    if (projectFinancialFilters.value.end_date) params.end_date = projectFinancialFilters.value.end_date;
+    const res = await axiosInstance.get("/reports/project-financial-summary", { params });
+    projectFinancialData.value = res.data?.data || { rows: [], summary: null };
+  } catch (err) {
+    projectFinancialData.value = { rows: [], summary: null };
+  } finally {
+    loadingProjectFinancials.value = false;
+  }
+};
+
+const handleExportProjectFinancials = async () => {
+  if (exportingProjectFinancials.value) return;
+  exportingProjectFinancials.value = true;
+  try {
+    const params = {};
+    if (projectFinancialFilters.value.store_id) params.store_id = projectFinancialFilters.value.store_id;
+    if (projectFinancialFilters.value.start_date) params.start_date = projectFinancialFilters.value.start_date;
+    if (projectFinancialFilters.value.end_date) params.end_date = projectFinancialFilters.value.end_date;
+    await downloadFile("/reports/project-financial-summary/export", {
+      params,
+      defaultFilename: "project-financial-summary.xlsx",
+      mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    });
+    toast.success("Project Financial Summary (Excel) downloaded.");
+  } catch (err) {
+    toast.error(err?.message || "Failed to export Project Financial Summary.");
+  } finally {
+    exportingProjectFinancials.value = false;
+  }
+};
 
 const payrollPeriodOptions = computed(() =>
   (payrollReport.value?.available_periods || []).map((p) => ({
@@ -126,6 +174,7 @@ const tabs = computed(() => [
     ? [{ key: "payroll", label: "Payroll", icon: Wallet }]
     : []),
   { key: "employees", label: "Employees", icon: Users },
+  { key: "project_financials", label: "Project Financial Summary", icon: Folder },
 ]);
 
 const loadAll = async () => {
@@ -134,6 +183,7 @@ const loadAll = async () => {
     reportStore.fetchAttendanceReport({ period: period.value }),
     reportStore.fetchEmployeeReport({ period: period.value }),
     reportStore.fetchActivityLog(),
+    loadProjectFinancialSummary(),
     storeStore.fetchStores({ is_active: 1 }).catch(() => {}),
     optionStore.fetchDepartments().catch(() => {}),
   ];
@@ -271,6 +321,13 @@ const buildActiveReportExportConfig = (format) => {
       url: "/reports/employees/export",
       params: { format: ext, period: period.value },
       defaultFilename: `report-employees.${ext}`,
+    };
+  }
+  if (tab === "project_financials") {
+    return {
+      url: "/reports/project-financial-summary/export",
+      params: { ...projectFinancialFilters.value },
+      defaultFilename: "project-financial-summary.xlsx",
     };
   }
   return {
@@ -839,6 +896,156 @@ const exportPdf = async () => {
           :options="employeeByTypeOptions"
           :series="employeeByTypeSeries"
         />
+      </div>
+    </div>
+
+    <!-- Project Financial Summary Tab -->
+    <div v-if="activeTab === 'project_financials'" class="space-y-6">
+      <div class="bg-white border border-[#DCDEDD] rounded-[16px] p-6">
+        <div class="flex flex-wrap items-center justify-between gap-4 mb-5">
+          <div>
+            <h3 class="text-brand-dark text-lg font-bold">Project Financial Summary</h3>
+            <p class="text-xs text-gray-500 mt-0.5">
+              Budget realization, cost variance, and sales target achievement by location and period
+            </p>
+          </div>
+          <button
+            v-if="can('report-export')"
+            type="button"
+            :disabled="exportingProjectFinancials"
+            @click="handleExportProjectFinancials"
+            class="px-4 py-2 rounded-[10px] bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold inline-flex items-center gap-2 disabled:opacity-50"
+          >
+            <FileSpreadsheet class="w-4 h-4" />
+            <span>{{ exportingProjectFinancials ? "Exporting..." : "Export Excel" }}</span>
+          </button>
+        </div>
+
+        <!-- Filters -->
+        <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 mb-5">
+          <div>
+            <label class="block text-xs font-semibold text-gray-600 mb-1">Location</label>
+            <select
+              v-model="projectFinancialFilters.store_id"
+              @change="loadProjectFinancialSummary"
+              class="w-full px-3 py-2 border border-[#DCDEDD] rounded-[10px] text-sm bg-white"
+            >
+              <option value="">All Accessible Locations</option>
+              <option v-for="s in storeOptions" :key="s.value" :value="s.value">
+                {{ s.label }}
+              </option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-gray-600 mb-1">Start Date From</label>
+            <input
+              type="date"
+              v-model="projectFinancialFilters.start_date"
+              @change="loadProjectFinancialSummary"
+              class="w-full px-3 py-2 border border-[#DCDEDD] rounded-[10px] text-sm"
+            />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-gray-600 mb-1">Start Date To</label>
+            <input
+              type="date"
+              v-model="projectFinancialFilters.end_date"
+              @change="loadProjectFinancialSummary"
+              class="w-full px-3 py-2 border border-[#DCDEDD] rounded-[10px] text-sm"
+            />
+          </div>
+          <div class="flex items-end">
+            <button
+              type="button"
+              @click="projectFinancialFilters = { store_id: '', start_date: '', end_date: '' }; loadProjectFinancialSummary();"
+              class="px-3.5 py-2 rounded-[10px] border border-[#DCDEDD] text-xs font-semibold text-gray-600 hover:bg-gray-50"
+            >
+              Reset Filters
+            </button>
+          </div>
+        </div>
+
+        <!-- Summary KPI Cards -->
+        <div v-if="projectFinancialData.summary" class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-5">
+          <div class="p-4 rounded-[12px] bg-gray-50 border border-gray-200">
+            <p class="text-xs text-gray-500">Total Budget</p>
+            <p class="text-lg font-extrabold text-brand-dark mt-1">
+              {{ formatRupiah(projectFinancialData.summary.total_budget || 0) }}
+            </p>
+          </div>
+          <div class="p-4 rounded-[12px] bg-gray-50 border border-gray-200">
+            <p class="text-xs text-gray-500">Total Actual Cost</p>
+            <p class="text-lg font-extrabold text-brand-dark mt-1">
+              {{ formatRupiah(projectFinancialData.summary.total_actual_cost || 0) }}
+            </p>
+          </div>
+          <div class="p-4 rounded-[12px] bg-gray-50 border border-gray-200">
+            <p class="text-xs text-gray-500">Total Cost Variance</p>
+            <p
+              class="text-lg font-extrabold mt-1"
+              :class="projectFinancialData.summary.is_over_budget ? 'text-red-600' : 'text-emerald-600'"
+            >
+              {{ projectFinancialData.summary.total_variance > 0 ? '+' : '' }}{{ formatRupiah(projectFinancialData.summary.total_variance || 0) }}
+            </p>
+          </div>
+          <div class="p-4 rounded-[12px] bg-gray-50 border border-gray-200">
+            <p class="text-xs text-gray-500">Sales Achievement</p>
+            <p class="text-lg font-extrabold text-brand-dark mt-1">
+              {{
+                projectFinancialData.summary.total_sales_achievement_pct != null
+                  ? `${projectFinancialData.summary.total_sales_achievement_pct}%`
+                  : "-"
+              }}
+            </p>
+          </div>
+        </div>
+
+        <!-- Table -->
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-left border-collapse">
+            <thead>
+              <tr class="border-b border-gray-200 text-xs text-gray-500 uppercase bg-gray-50">
+                <th class="py-3 px-3">Project</th>
+                <th class="py-3 px-3">Location</th>
+                <th class="py-3 px-3">Type</th>
+                <th class="py-3 px-3">Status</th>
+                <th class="py-3 px-3 text-right">Budget</th>
+                <th class="py-3 px-3 text-right">Actual Cost</th>
+                <th class="py-3 px-3 text-right">Variance</th>
+                <th class="py-3 px-3 text-right">Target Sales</th>
+                <th class="py-3 px-3 text-right">Actual Sales</th>
+                <th class="py-3 px-3 text-right">Achievement</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-gray-100">
+              <tr v-if="loadingProjectFinancials">
+                <td colspan="10" class="py-8 text-center text-gray-500">Loading project financials...</td>
+              </tr>
+              <tr v-else-if="!projectFinancialData.rows?.length">
+                <td colspan="10" class="py-8 text-center text-gray-500">No projects found for the selected filters.</td>
+              </tr>
+              <tr v-for="row in projectFinancialData.rows" :key="row.id" class="hover:bg-gray-50">
+                <td class="py-3 px-3 font-semibold text-brand-dark">{{ row.name }}</td>
+                <td class="py-3 px-3 text-gray-600">{{ row.store_name }}</td>
+                <td class="py-3 px-3 text-gray-600">{{ row.type_label }}</td>
+                <td class="py-3 px-3 text-gray-600">{{ row.status_label }}</td>
+                <td class="py-3 px-3 text-right">{{ row.budget != null ? formatRupiah(row.budget) : "-" }}</td>
+                <td class="py-3 px-3 text-right">{{ row.actual_cost != null ? formatRupiah(row.actual_cost) : "-" }}</td>
+                <td
+                  class="py-3 px-3 text-right font-semibold"
+                  :class="row.is_over_budget ? 'text-red-600' : (row.cost_variance != null ? 'text-emerald-600' : 'text-gray-400')"
+                >
+                  {{ row.cost_variance != null ? `${row.cost_variance > 0 ? '+' : ''}${formatRupiah(row.cost_variance)}` : "-" }}
+                </td>
+                <td class="py-3 px-3 text-right">{{ row.target_sales != null ? formatRupiah(row.target_sales) : "-" }}</td>
+                <td class="py-3 px-3 text-right">{{ row.actual_sales != null ? formatRupiah(row.actual_sales) : "-" }}</td>
+                <td class="py-3 px-3 text-right font-semibold">
+                  {{ row.sales_achievement_pct != null ? `${row.sales_achievement_pct}%` : "-" }}
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
       </div>
     </div>
   </div>

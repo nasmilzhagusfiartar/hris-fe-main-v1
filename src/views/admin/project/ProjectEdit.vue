@@ -31,6 +31,7 @@ import { useRoute } from "vue-router";
 import { useProjectStore } from "@/stores/project";
 import { useStoreStore } from "@/stores/store";
 import { useToastStore } from "@/stores/toast";
+import { parseSalaryToInt, formatSalaryDisplay } from "@/utils/salaryFormat";
 import { storeToRefs } from "pinia";
 import router from "@/router";
 import { PROJECT_TYPE_OPTIONS } from "@/utils/badgeUtils";
@@ -63,13 +64,24 @@ const form = ref({
   photo: null,
   photo_url: "",
   budget: "",
+  target_sales: "",
   project_leader_id: "",
   member_ids: [],
 });
 
 const projectPhotoInput = ref(null);
 const memberSearch = ref("");
+const SALES_ELIGIBLE_TYPES = [
+  "event_exhibition",
+  "bazaar",
+  "promo_campaign",
+  "store_opening",
+];
+const supportsSalesTarget = computed(() =>
+  SALES_ELIGIBLE_TYPES.includes(form.value.type)
+);
 const formattingBudget = ref(false);
+const formattingTargetSales = ref(false);
 
 const formatRupiahInput = (value) => {
   const digits = String(value ?? "").replace(/[^0-9]/g, "");
@@ -187,11 +199,24 @@ watch(
   () => form.value.budget,
   (val) => {
     if (formattingBudget.value) return;
-    const formatted = formatRupiahInput(val);
+    const formatted = formatSalaryDisplay(val);
     if (formatted !== val) {
       formattingBudget.value = true;
       form.value.budget = formatted;
       formattingBudget.value = false;
+    }
+  }
+);
+
+watch(
+  () => form.value.target_sales,
+  (val) => {
+    if (formattingTargetSales.value) return;
+    const formatted = formatSalaryDisplay(val);
+    if (formatted !== val) {
+      formattingTargetSales.value = true;
+      form.value.target_sales = formatted;
+      formattingTargetSales.value = false;
     }
   }
 );
@@ -236,7 +261,12 @@ const handleSubmit = async () => {
     }
   }
 
-  const rawBudget = String(form.value.budget ?? "").replace(/[^0-9]/g, "");
+  const budgetVal = String(form.value.budget ?? "").trim() !== ""
+    ? parseSalaryToInt(form.value.budget)
+    : null;
+  const targetSalesVal = supportsSalesTarget.value && String(form.value.target_sales ?? "").trim() !== ""
+    ? parseSalaryToInt(form.value.target_sales)
+    : null;
   const payload = {
     store_id: Number(form.value.store_id),
     name: form.value.name,
@@ -247,7 +277,8 @@ const handleSubmit = async () => {
     start_date: form.value.start_date,
     end_date: form.value.end_date || null,
     description: form.value.description || null,
-    budget: rawBudget ? parseInt(rawBudget, 10) : null,
+    budget: budgetVal,
+    target_sales: targetSalesVal,
     project_leader_id: form.value.project_leader_id
       ? Number(form.value.project_leader_id)
       : null,
@@ -298,7 +329,11 @@ onMounted(async () => {
     photo_url: project.photo || "",
     budget:
       project.budget !== undefined && project.budget !== null
-        ? formatRupiahInput(project.budget)
+        ? formatSalaryDisplay(project.budget)
+        : "",
+    target_sales:
+      project.target_sales !== undefined && project.target_sales !== null
+        ? formatSalaryDisplay(project.target_sales)
         : "",
     project_leader_id: project.leader?.id ? String(project.leader.id) : "",
     member_ids: (project.members || [])
@@ -713,6 +748,20 @@ onMounted(async () => {
                 label="Budget (Rp, Optional)"
                 placeholder="e.g., 15.000.000"
                 :error="error?.budget?.join(', ')"
+              >
+                <template #icon> Rp </template>
+              </Input>
+            </div>
+
+            <div v-if="supportsSalesTarget">
+              <Input
+                id="target_sales"
+                name="target_sales"
+                type="text"
+                v-model="form.target_sales"
+                label="Target Sales (Rp, Optional)"
+                placeholder="e.g., 50.000.000"
+                :error="error?.target_sales?.join(', ')"
               >
                 <template #icon> Rp </template>
               </Input>
