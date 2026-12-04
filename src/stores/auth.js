@@ -1,6 +1,7 @@
 import { handleError } from "@/helpers/errorHelper";
 import { axiosInstance } from "@/plugins/axios";
 import { toFormData } from "@/utils/formDataHelper";
+import { resetAllUserStores } from "@/utils/resetAllStores";
 import Cookies from "js-cookie";
 import { defineStore } from "pinia";
 import router from "@/router";
@@ -50,6 +51,7 @@ export const useAuthStore = defineStore("auth", {
                 }
 
                 const token = data.token;
+                resetAllUserStores();
                 Cookies.set('token', token);
                 this.token = token;
                 this.user = data;
@@ -103,6 +105,7 @@ export const useAuthStore = defineStore("auth", {
                 const token = data.token;
 
                 this.resetMfaState();
+                resetAllUserStores();
                 Cookies.set('token', token);
                 this.token = token;
                 this.user = data;
@@ -173,6 +176,7 @@ export const useAuthStore = defineStore("auth", {
                 this.error = null;
                 this.resetMfaState();
                 delete axiosInstance.defaults.headers.common['Authorization'];
+                resetAllUserStores();
                 this.loading = false;
                 router.push({ name: 'login' });
             }
