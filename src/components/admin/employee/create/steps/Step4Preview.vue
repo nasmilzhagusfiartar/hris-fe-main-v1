@@ -209,7 +209,7 @@ const formatText = (text: string) => {
         <div>
           <p class="text-brand-light text-xs font-semibold mb-1">Team</p>
           <p class="text-brand-dark text-base font-semibold">
-            {{ step2Data.team_id || "-" }}
+            {{ step2Data.team_name || step2Data.team_id || "-" }}
           </p>
         </div>
         <div>

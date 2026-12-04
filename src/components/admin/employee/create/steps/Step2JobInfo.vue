@@ -24,13 +24,14 @@ import {
   Users,
   Plus,
   Trash2,
+  ExternalLink,
 } from "lucide-vue-next";
 import { ref, computed, onMounted, watch } from "vue";
 import { useTeamStore } from "@/stores/team";
 import { useOptionStore } from "@/stores/option";
 import { useStoreStore } from "@/stores/store";
 import { useI18n } from "vue-i18n";
-import { isSuperAdmin } from "@/helpers/permissionHelper";
+import { can, isSuperAdmin } from "@/helpers/permissionHelper";
 import { storeToRefs } from "pinia";
 import RightSidebarStep2 from "@/components/admin/employee/create/RightSidebarStep2.vue";
 import { focusAndHighlightField } from "@/utils/focusFormField";
@@ -106,23 +107,117 @@ const isVendorEmployment = computed(
 const teamModal = ref(false);
 const searchTeam = ref("");
 const selectedTeam = ref<any>(null);
+const loadingTeams = ref(false);
 
-const filteredTeams = computed(() => {
-  if (!searchTeam.value) return teams.value;
-  return teams.value.filter((team) =>
-    team.name.toLowerCase().includes(searchTeam.value.toLowerCase())
+const hasSelectedLocation = computed(() => Boolean(form.value?.store_id));
+
+const canGoToLocationDetail = computed(
+  () => isSuperAdmin() || can("team-create") || can("store-list") || can("store-edit")
+);
+
+const activeLocationTeams = computed(() => {
+  if (!hasSelectedLocation.value) return [];
+  return (teams.value || []).filter(
+    (team: any) =>
+      String(team.store_id) === String(form.value.store_id) &&
+      String(team.status || "active").toLowerCase() === "active"
   );
 });
 
+const filteredTeams = computed(() => {
+  if (!searchTeam.value.trim()) return activeLocationTeams.value;
+  const q = searchTeam.value.trim().toLowerCase();
+  return activeLocationTeams.value.filter(
+    (team: any) =>
+      String(team.name || "").toLowerCase().includes(q) ||
+      String(team.leader?.name || "").toLowerCase().includes(q)
+  );
+});
+
+const openTeamModal = () => {
+  if (!hasSelectedLocation.value) {
+    teamModal.value = true;
+    return;
+  }
+  searchTeam.value = "";
+  teamModal.value = true;
+};
+
 const handleSelectTeam = (team: any) => {
   selectedTeam.value = team;
-  form.value.team_id = team.id;
+  form.value.team_id = String(team.id);
+  form.value.team_name = team.name || "";
   teamModal.value = false;
 };
 
 const handleRemoveTeam = () => {
   selectedTeam.value = null;
   form.value.team_id = "";
+  form.value.team_name = "";
+};
+
+// Cross-browser Month & Year options for Work Experience (avoids Firefox <input type="month"> fallback)
+const MONTH_OPTIONS = [
+  { value: "01", label: "January" },
+  { value: "02", label: "February" },
+  { value: "03", label: "March" },
+  { value: "04", label: "April" },
+  { value: "05", label: "May" },
+  { value: "06", label: "June" },
+  { value: "07", label: "July" },
+  { value: "08", label: "August" },
+  { value: "09", label: "September" },
+  { value: "10", label: "October" },
+  { value: "11", label: "November" },
+  { value: "12", label: "December" },
+];
+const CURRENT_YEAR = new Date().getFullYear();
+const YEAR_OPTIONS = Array.from({ length: CURRENT_YEAR - 1969 }, (_, i) =>
+  String(CURRENT_YEAR - i)
+);
+
+const partialMonthYear = ref<Record<string, { month: string; year: string }>>({});
+
+const parseMonthYear = (val: any): { year: string; month: string } => {
+  const m = String(val || "").trim().match(/^(\d{4})-(\d{2})$/);
+  return m ? { year: m[1], month: m[2] } : { year: "", month: "" };
+};
+
+const getExpMonth = (exp: any, idx: number, field: "start_month_year" | "end_month_year") => {
+  const key = `${idx}:${field}`;
+  if (partialMonthYear.value[key]) return partialMonthYear.value[key].month;
+  return parseMonthYear(exp?.[field]).month;
+};
+
+const getExpYear = (exp: any, idx: number, field: "start_month_year" | "end_month_year") => {
+  const key = `${idx}:${field}`;
+  if (partialMonthYear.value[key]) return partialMonthYear.value[key].year;
+  return parseMonthYear(exp?.[field]).year;
+};
+
+const setExpMonthYearPart = (
+  exp: any,
+  idx: number,
+  field: "start_month_year" | "end_month_year",
+  part: "month" | "year",
+  value: string
+) => {
+  const key = `${idx}:${field}`;
+  const current = partialMonthYear.value[key] || parseMonthYear(exp?.[field]);
+  const next = {
+    month: part === "month" ? value : current.month,
+    year: part === "year" ? value : current.year,
+  };
+  if (next.year && next.month) {
+    exp[field] = `${next.year}-${next.month}`;
+    delete partialMonthYear.value[key];
+  } else if (!next.year && !next.month) {
+    exp[field] = "";
+    delete partialMonthYear.value[key];
+  } else {
+    exp[field] = "";
+    partialMonthYear.value[key] = next;
+  }
 };
 
 const addWorkExperienceRow = () => {
@@ -142,6 +237,7 @@ const addWorkExperienceRow = () => {
 const removeWorkExperienceRow = (index: number) => {
   if (!Array.isArray(form.value.work_experiences)) return;
   form.value.work_experiences.splice(index, 1);
+  partialMonthYear.value = {};
 };
 
 const STORE_JOB_TITLES = [
@@ -166,20 +262,47 @@ watch(
   }
 );
 
+const fetchTeamsForLocation = async (storeId: any) => {
+  if (!storeId) {
+    teams.value = [];
+    return;
+  }
+  loadingTeams.value = true;
+  try {
+    await teamStore.fetchTeams({ store_id: storeId, status: "active" });
+  } finally {
+    loadingTeams.value = false;
+  }
+};
+
 watch(
   () => form.value.store_id,
-  async (newStoreId) => {
-    await teamStore.fetchTeams(newStoreId ? { store_id: newStoreId } : undefined);
-    if (selectedTeam.value && newStoreId && String(selectedTeam.value.store_id) !== String(newStoreId)) {
+  async (newStoreId, oldStoreId) => {
+    if (oldStoreId !== undefined && String(newStoreId || "") !== String(oldStoreId || "")) {
       selectedTeam.value = null;
       form.value.team_id = "";
+      form.value.team_name = "";
+    }
+    await fetchTeamsForLocation(newStoreId);
+    if (form.value.team_id && newStoreId) {
+      const matched = activeLocationTeams.value.find(
+        (t: any) => String(t.id) === String(form.value.team_id)
+      );
+      if (matched) {
+        selectedTeam.value = matched;
+        form.value.team_name = matched.name || "";
+      } else {
+        selectedTeam.value = null;
+        form.value.team_id = "";
+        form.value.team_name = "";
+      }
     }
   }
 );
 
 onMounted(async () => {
   await Promise.allSettled([
-    teamStore.fetchTeams(form.value.store_id ? { store_id: form.value.store_id } : undefined),
+    form.value.store_id ? fetchTeamsForLocation(form.value.store_id) : Promise.resolve((teams.value = [])),
     storeStore.fetchStores({ is_active: 1 }),
     optionStore.fetchDepartments(),
     optionStore.fetchEmploymentTypes(),
@@ -187,9 +310,14 @@ onMounted(async () => {
     optionStore.fetchWorkLocations(),
     optionStore.fetchSkillLevels(),
   ]);
-  if (form.value.team_id && !selectedTeam.value) {
-    const matched = (teams.value || []).find((t: any) => String(t.id) === String(form.value.team_id));
-    if (matched) selectedTeam.value = matched;
+  if (form.value.team_id && form.value.store_id) {
+    const matched = activeLocationTeams.value.find(
+      (t: any) => String(t.id) === String(form.value.team_id)
+    );
+    if (matched) {
+      selectedTeam.value = matched;
+      form.value.team_name = matched.name || "";
+    }
   }
   if (form.value.monthly_salary) {
     form.value.monthly_salary = formatRupiah(form.value.monthly_salary);
@@ -300,6 +428,24 @@ watch(
             </Select>
           </div>
 
+          <!-- Store / Location (required before selecting a Team) -->
+          <div class="mb-4">
+            <Select
+              id="store_id"
+              name="store_id"
+              v-model="form.store_id"
+              :label="`${t('employee.store')} *`"
+              :placeholder="t('employee.selectStore')"
+              :options="storeOptions"
+              :error="errors?.store_id?.join(', ')"
+              required
+            >
+              <template #icon>
+                <MapPin class="h-5 w-5 text-gray-400" />
+              </template>
+            </Select>
+          </div>
+
           <!-- Team -->
           <div class="mb-4">
             <label class="block text-brand-dark text-base font-semibold mb-1"
@@ -312,13 +458,24 @@ watch(
                 <Building2 class="h-5 w-5 text-gray-400" />
               </div>
               <div
-                @click="teamModal = true"
-                class="w-full pl-12 pr-10 py-3 border border-[#DCDEDD] rounded-[16px] hover:border-[#0C51D9] hover:border-2 focus:border-[#0C51D9] focus:border-2 focus:bg-white transition-all duration-300 cursor-pointer bg-white"
+                @click="openTeamModal"
+                :class="[
+                  'w-full pl-12 pr-10 py-3 border border-[#DCDEDD] rounded-[16px] transition-all duration-300 bg-white',
+                  hasSelectedLocation
+                    ? 'hover:border-[#0C51D9] hover:border-2 cursor-pointer'
+                    : 'opacity-75 cursor-pointer bg-gray-50',
+                ]"
               >
                 <span
-                  :class="[selectedTeam ? 'text-brand-dark' : 'text-gray-500']"
+                  :class="[selectedTeam ? 'text-brand-dark font-semibold' : 'text-gray-500']"
                 >
-                  {{ selectedTeam ? selectedTeam.name : "Select team" }}
+                  {{
+                    !hasSelectedLocation
+                      ? "Select a location first"
+                      : selectedTeam
+                        ? selectedTeam.name
+                        : "Select team"
+                  }}
                 </span>
               </div>
               <div
@@ -335,25 +492,26 @@ watch(
             >
               <div class="flex items-center gap-3">
                 <div
-                  class="w-10 h-10 relative flex items-center justify-center rounded-[8px] overflow-hidden"
+                  class="w-10 h-10 relative flex items-center justify-center rounded-[8px] overflow-hidden shrink-0"
                 >
                   <div
                     class="w-full h-full absolute bg-gradient-to-br from-primary-500 to-primary-600 rounded-[8px]"
                   ></div>
                   <Building2 class="w-5 h-5 text-white relative z-10" />
                 </div>
-                <div class="flex-1">
-                  <p class="text-brand-dark text-base font-semibold">
+                <div class="flex-1 min-w-0">
+                  <p class="text-brand-dark text-sm font-semibold truncate">
                     {{ selectedTeam.name }}
                   </p>
-                  <p class="text-brand-light text-xs font-normal">
-                    {{ selectedTeam.members_count || 0 }} members
+                  <p class="text-brand-light text-xs font-normal truncate">
+                    Lead: {{ selectedTeam.leader?.name || "No team lead" }} · {{ selectedTeam.members_count || 0 }} members
                   </p>
                 </div>
                 <button
                   type="button"
                   @click="handleRemoveTeam"
-                  class="text-gray-400 hover:text-gray-600 transition-colors"
+                  class="text-gray-400 hover:text-gray-600 transition-colors cursor-pointer"
+                  aria-label="Remove selected team"
                 >
                   <X class="w-4 h-4" />
                 </button>
@@ -449,23 +607,6 @@ watch(
             >
               <template #icon>
                 <Building2 class="h-5 w-5 text-gray-400" />
-              </template>
-            </Select>
-          </div>
-
-          <!-- Store / Branch -->
-          <div class="mb-4">
-            <Select
-              id="store_id"
-              name="store_id"
-              v-model="form.store_id"
-              :label="t('employee.store')"
-              :placeholder="t('employee.selectStore')"
-              :options="storeOptions"
-              :error="errors?.store_id?.join(', ')"
-            >
-              <template #icon>
-                <MapPin class="h-5 w-5 text-gray-400" />
               </template>
             </Select>
           </div>
@@ -597,12 +738,31 @@ watch(
                 <label class="block text-brand-dark text-xs font-semibold mb-1.5">
                   Start Month &amp; Year *
                 </label>
-                <input
-                  v-model="exp.start_month_year"
-                  :data-field="`work_experiences.${idx}.start_month_year`"
-                  type="month"
-                  class="w-full px-3.5 py-2.5 border border-[#DCDEDD] rounded-[10px] bg-white text-sm focus:border-[#0C51D9] focus:outline-none"
-                />
+                <div class="grid grid-cols-2 gap-2">
+                  <select
+                    :value="getExpMonth(exp, idx, 'start_month_year')"
+                    @change="setExpMonthYearPart(exp, idx, 'start_month_year', 'month', ($event.target as HTMLSelectElement).value)"
+                    :data-field="`work_experiences.${idx}.start_month_year`"
+                    aria-label="Start month"
+                    class="w-full px-3 py-2.5 border border-[#DCDEDD] rounded-[10px] bg-white text-sm focus:border-[#0C51D9] focus:outline-none cursor-pointer"
+                  >
+                    <option value="">Month</option>
+                    <option v-for="m in MONTH_OPTIONS" :key="m.value" :value="m.value">
+                      {{ m.label }}
+                    </option>
+                  </select>
+                  <select
+                    :value="getExpYear(exp, idx, 'start_month_year')"
+                    @change="setExpMonthYearPart(exp, idx, 'start_month_year', 'year', ($event.target as HTMLSelectElement).value)"
+                    aria-label="Start year"
+                    class="w-full px-3 py-2.5 border border-[#DCDEDD] rounded-[10px] bg-white text-sm focus:border-[#0C51D9] focus:outline-none cursor-pointer"
+                  >
+                    <option value="">Year</option>
+                    <option v-for="y in YEAR_OPTIONS" :key="y" :value="y">
+                      {{ y }}
+                    </option>
+                  </select>
+                </div>
                 <p v-if="errors?.[`work_experiences.${idx}.start_month_year`]" class="text-red-500 text-xs mt-1">
                   {{ errors[`work_experiences.${idx}.start_month_year`].join(', ') }}
                 </p>
@@ -611,12 +771,31 @@ watch(
                 <label class="block text-brand-dark text-xs font-semibold mb-1.5">
                   End Month &amp; Year <span class="text-gray-400 font-normal">(Leave blank if current)</span>
                 </label>
-                <input
-                  v-model="exp.end_month_year"
-                  :data-field="`work_experiences.${idx}.end_month_year`"
-                  type="month"
-                  class="w-full px-3.5 py-2.5 border border-[#DCDEDD] rounded-[10px] bg-white text-sm focus:border-[#0C51D9] focus:outline-none"
-                />
+                <div class="grid grid-cols-2 gap-2">
+                  <select
+                    :value="getExpMonth(exp, idx, 'end_month_year')"
+                    @change="setExpMonthYearPart(exp, idx, 'end_month_year', 'month', ($event.target as HTMLSelectElement).value)"
+                    :data-field="`work_experiences.${idx}.end_month_year`"
+                    aria-label="End month"
+                    class="w-full px-3 py-2.5 border border-[#DCDEDD] rounded-[10px] bg-white text-sm focus:border-[#0C51D9] focus:outline-none cursor-pointer"
+                  >
+                    <option value="">Month</option>
+                    <option v-for="m in MONTH_OPTIONS" :key="m.value" :value="m.value">
+                      {{ m.label }}
+                    </option>
+                  </select>
+                  <select
+                    :value="getExpYear(exp, idx, 'end_month_year')"
+                    @change="setExpMonthYearPart(exp, idx, 'end_month_year', 'year', ($event.target as HTMLSelectElement).value)"
+                    aria-label="End year"
+                    class="w-full px-3 py-2.5 border border-[#DCDEDD] rounded-[10px] bg-white text-sm focus:border-[#0C51D9] focus:outline-none cursor-pointer"
+                  >
+                    <option value="">Year</option>
+                    <option v-for="y in YEAR_OPTIONS" :key="y" :value="y">
+                      {{ y }}
+                    </option>
+                  </select>
+                </div>
                 <p v-if="errors?.[`work_experiences.${idx}.end_month_year`]" class="text-red-500 text-xs mt-1">
                   {{ errors[`work_experiences.${idx}.end_month_year`].join(', ') }}
                 </p>
@@ -807,7 +986,7 @@ watch(
       </div>
 
       <!-- Search Bar -->
-      <div class="p-6 border-b border-[#DCDEDD]">
+      <div v-if="hasSelectedLocation && activeLocationTeams.length > 0" class="p-6 border-b border-[#DCDEDD]">
         <div class="relative">
           <div
             class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none"
@@ -817,7 +996,7 @@ watch(
           <input
             type="text"
             class="w-full pl-12 pr-4 py-3 border border-[#DCDEDD] rounded-[16px] hover:border-[#0C51D9] hover:border-2 focus:border-[#0C51D9] focus:border-2 focus:bg-white transition-all duration-300 font-semibold"
-            placeholder="Search teams..."
+            placeholder="Search teams by name or team lead..."
             v-model="searchTeam"
           />
         </div>
@@ -825,27 +1004,68 @@ watch(
 
       <!-- Teams List -->
       <div class="p-6 overflow-y-auto max-h-96">
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <!-- Location Not Selected State -->
+        <div v-if="!hasSelectedLocation" class="text-center py-10">
+          <MapPin class="w-12 h-12 text-gray-400 mx-auto mb-3" />
+          <h4 class="text-brand-dark text-base font-semibold mb-1">
+            Select a location first
+          </h4>
+          <p class="text-brand-light text-sm">
+            Please choose a Store / Location before selecting a team.
+          </p>
+        </div>
+
+        <!-- Loading State -->
+        <div v-else-if="loadingTeams" class="text-center py-10 text-sm text-brand-light">
+          Loading active teams for this location...
+        </div>
+
+        <!-- Empty State: Location has no active teams -->
+        <div v-else-if="activeLocationTeams.length === 0" class="text-center py-10">
+          <Users class="w-12 h-12 text-gray-400 mx-auto mb-3" />
+          <h4 class="text-brand-dark text-base font-semibold mb-1">
+            No active teams in this location yet
+          </h4>
+          <p class="text-brand-light text-sm mb-4">
+            Add an active team in this location first before assigning employees.
+          </p>
+          <router-link
+            v-if="canGoToLocationDetail"
+            :to="{ name: 'admin.locations.detail', params: { id: form.store_id } }"
+            @click="teamModal = false"
+            class="inline-flex items-center gap-2 px-4 py-2.5 rounded-[12px] bg-[#0C51D9] text-white text-sm font-semibold hover:brightness-110 transition-all"
+          >
+            <ExternalLink class="w-4 h-4" />
+            <span>Open Location Detail to Add Team</span>
+          </router-link>
+        </div>
+
+        <!-- Active Teams Grid -->
+        <div v-else-if="filteredTeams.length > 0" class="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div
-            class="border border-[#DCDEDD] rounded-[16px] hover:border-[#0C51D9] hover:border-2 hover:shadow-lg transition-all duration-300 p-4 cursor-pointer"
+            class="border rounded-[16px] hover:border-[#0C51D9] hover:border-2 hover:shadow-lg transition-all duration-300 p-4 cursor-pointer"
+            :class="String(form.team_id) === String(team.id) ? 'border-[#0C51D9] bg-blue-50/40' : 'border-[#DCDEDD]'"
             v-for="team in filteredTeams"
             :key="team.id"
             @click="handleSelectTeam(team)"
           >
             <div class="flex items-center gap-4">
               <div
-                class="w-14 h-14 relative flex items-center justify-center rounded-[12px] overflow-hidden"
+                class="w-14 h-14 relative flex items-center justify-center rounded-[12px] overflow-hidden shrink-0"
               >
                 <div
                   class="w-full h-full absolute bg-gradient-to-br from-primary-500 to-primary-600 rounded-[12px]"
                 ></div>
                 <Building2 class="w-6 h-6 text-white relative z-10" />
               </div>
-              <div class="flex-1">
-                <h4 class="text-brand-dark text-base font-bold">
+              <div class="flex-1 min-w-0">
+                <h4 class="text-brand-dark text-base font-bold truncate">
                   {{ team.name }}
                 </h4>
-                <p class="text-brand-light text-sm font-normal">
+                <p class="text-brand-light text-xs font-medium truncate">
+                  Lead: {{ team.leader?.name || "No team lead" }}
+                </p>
+                <p class="text-brand-light text-xs font-normal mt-0.5">
                   {{ team.members_count || 0 }} members
                 </p>
               </div>
@@ -853,8 +1073,8 @@ watch(
           </div>
         </div>
 
-        <!-- No Results Message -->
-        <div class="text-center py-8" v-if="filteredTeams.length === 0">
+        <!-- No Search Results Message -->
+        <div class="text-center py-8" v-else>
           <SearchX class="w-12 h-12 text-gray-400 mx-auto mb-3" />
           <h4 class="text-brand-dark text-base font-semibold mb-1">
             No teams found

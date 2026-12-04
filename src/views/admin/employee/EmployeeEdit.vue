@@ -93,6 +93,7 @@ const step1Data = ref({
 const step2Data = ref({
   job_title: "",
   team_id: "",
+  team_name: "",
   department: "",
   store_id: "",
   years_experience: "",

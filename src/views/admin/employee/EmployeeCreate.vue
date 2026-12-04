@@ -81,6 +81,7 @@ const initialStep1 = () => ({
 const initialStep2 = () => ({
   job_title: "",
   team_id: route.query.team_id ? String(route.query.team_id) : "",
+  team_name: "",
   department: "",
   store_id: route.query.store_id ? String(route.query.store_id) : "",
   years_experience: "",
