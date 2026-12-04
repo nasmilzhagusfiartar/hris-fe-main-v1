@@ -75,10 +75,44 @@ const isSectionPending = (key) => {
 };
 
 const form = ref({});
+const baselineSnapshot = ref({});
 const employeeNote = ref("");
 const files = ref([]);
 const errors = ref({});
 const submitting = ref(false);
+
+const SENSITIVE_KEYS = new Set([
+  "identity_number",
+  "npwp",
+  "bpjs_health_number",
+  "bpjs_employment_number",
+  "account_number",
+]);
+
+const maskDisplay = (val) => {
+  if (!val) return "Not set";
+  const str = String(val);
+  if (str.includes("*")) return str;
+  if (str.length <= 4) return "*".repeat(str.length);
+  return `${"*".repeat(str.length - 4)}${str.slice(-4)}`;
+};
+
+const currentMasked = computed(() => {
+  const p = props.profile || {};
+  const bank = p.bank_information || {};
+  return {
+    identity_number: maskDisplay(p.identity_number),
+    npwp: maskDisplay(p.npwp),
+    bpjs_health_number: maskDisplay(p.bpjs_health_number),
+    bpjs_employment_number: maskDisplay(p.bpjs_employment_number),
+    account_number: maskDisplay(bank.account_number),
+  };
+});
+
+const sanitizeInitSensitive = (val) => {
+  if (!val || typeof val !== "string") return "";
+  return val.includes("*") ? "" : val;
+};
 
 const maxDateOfBirth = computed(() => {
   const d = new Date();
@@ -94,66 +128,80 @@ const hydrateForm = (secKey) => {
   files.value = [];
 
   if (secKey === "personal_identity") {
+    const base = {
+      name: p.user?.name ?? "",
+      place_of_birth: p.place_of_birth ?? "",
+      date_of_birth: p.date_of_birth ? String(p.date_of_birth).slice(0, 10) : "",
+      gender: p.gender ?? "male",
+      marital_status: p.marital_status ?? "single",
+      number_of_dependents: p.number_of_dependents ?? 0,
+    };
+    baselineSnapshot.value = { ...base };
     form.value = {
-      name: init?.name ?? p.user?.name ?? "",
-      identity_number: init?.identity_number ?? p.identity_number ?? "",
-      place_of_birth: init?.place_of_birth ?? p.place_of_birth ?? "",
-      date_of_birth: init?.date_of_birth ?? (p.date_of_birth ? String(p.date_of_birth).slice(0, 10) : ""),
-      gender: init?.gender ?? p.gender ?? "male",
-      marital_status: init?.marital_status ?? p.marital_status ?? "single",
-      number_of_dependents: init?.number_of_dependents ?? (p.number_of_dependents ?? 0),
+      name: init?.name ?? base.name,
+      identity_number: sanitizeInitSensitive(init?.identity_number),
+      place_of_birth: init?.place_of_birth ?? base.place_of_birth,
+      date_of_birth: init?.date_of_birth ?? base.date_of_birth,
+      gender: init?.gender ?? base.gender,
+      marital_status: init?.marital_status ?? base.marital_status,
+      number_of_dependents: init?.number_of_dependents ?? base.number_of_dependents,
     };
   } else if (secKey === "tax_bpjs") {
+    baselineSnapshot.value = { use_nik_as_npwp: false };
     form.value = {
       use_nik_as_npwp: Boolean(init?.use_nik_as_npwp ?? false),
-      npwp: init?.npwp ?? p.npwp ?? "",
-      bpjs_health_number: init?.bpjs_health_number ?? p.bpjs_health_number ?? "",
-      bpjs_employment_number: init?.bpjs_employment_number ?? p.bpjs_employment_number ?? "",
+      npwp: sanitizeInitSensitive(init?.npwp),
+      bpjs_health_number: sanitizeInitSensitive(init?.bpjs_health_number),
+      bpjs_employment_number: sanitizeInitSensitive(init?.bpjs_employment_number),
     };
   } else if (secKey === "bank_information") {
     const bank = p.bank_information || {};
+    const base = {
+      bank_name: bank.bank_name ?? "bca",
+      account_holder_name: bank.account_holder_name ?? (p.user?.name || ""),
+    };
+    baselineSnapshot.value = { ...base };
     form.value = {
-      bank_name: init?.bank_name ?? bank.bank_name ?? "bca",
-      account_number: init?.account_number ?? bank.account_number ?? "",
-      account_holder_name: init?.account_holder_name ?? bank.account_holder_name ?? (p.user?.name || ""),
+      bank_name: init?.bank_name ?? base.bank_name,
+      account_number: sanitizeInitSensitive(init?.account_number),
+      account_holder_name: init?.account_holder_name ?? base.account_holder_name,
     };
   } else if (secKey === "family_members") {
-    const src = Array.isArray(init?.family_members)
-      ? init.family_members
-      : (Array.isArray(p.family_members) ? p.family_members : []);
-    form.value = {
-      family_members: src.map((m) => ({
+    const mapFam = (list) =>
+      (Array.isArray(list) ? list : []).map((m) => ({
         name: m.name || "",
         relationship: m.relationship || "spouse",
         date_of_birth: m.date_of_birth ? String(m.date_of_birth).slice(0, 10) : "",
         occupation: m.occupation || "",
         phone: m.phone || "",
         is_dependent: Boolean(m.is_dependent),
-      })),
+      }));
+    baselineSnapshot.value = { family_members: mapFam(p.family_members) };
+    form.value = {
+      family_members: mapFam(Array.isArray(init?.family_members) ? init.family_members : p.family_members),
     };
   } else if (secKey === "educations") {
-    const src = Array.isArray(init?.educations)
-      ? init.educations
-      : (Array.isArray(p.educations) ? p.educations : []);
+    const mapEdu = (list) =>
+      (Array.isArray(list) ? list : []).map((e) => ({
+        level: e.level || "s1",
+        institution: e.institution || "",
+        major: e.major || "",
+        start_year: e.start_year || "",
+        end_year: e.end_year || "",
+        gpa: e.gpa ?? "",
+        is_highest: Boolean(e.is_highest),
+      }));
+    const baseList = mapEdu(p.educations);
+    baselineSnapshot.value = { educations: baseList };
+    const initList = Array.isArray(init?.educations) ? mapEdu(init.educations) : baseList;
     form.value = {
-      educations: src.length
-        ? src.map((e) => ({
-            level: e.level || "s1",
-            institution: e.institution || "",
-            major: e.major || "",
-            start_year: e.start_year || "",
-            end_year: e.end_year || "",
-            gpa: e.gpa ?? "",
-            is_highest: Boolean(e.is_highest),
-          }))
+      educations: initList.length
+        ? initList.map((e) => ({ ...e }))
         : [{ level: "s1", institution: "", major: "", start_year: "", end_year: "", gpa: "", is_highest: true }],
     };
   } else if (secKey === "work_experiences") {
-    const src = Array.isArray(init?.work_experiences)
-      ? init.work_experiences
-      : (Array.isArray(p.work_experiences) ? p.work_experiences : []);
-    form.value = {
-      work_experiences: src.map((w) => ({
+    const mapExp = (list) =>
+      (Array.isArray(list) ? list : []).map((w) => ({
         company_name: w.company_name || "",
         position: w.position || "",
         start_month_year: w.start_month_year || "",
@@ -161,23 +209,91 @@ const hydrateForm = (secKey) => {
         currently_working: !w.end_month_year,
         job_description: w.job_description || "",
         reason_for_leaving: w.reason_for_leaving || "",
-      })),
+      }));
+    baselineSnapshot.value = { work_experiences: mapExp(p.work_experiences) };
+    form.value = {
+      work_experiences: mapExp(Array.isArray(init?.work_experiences) ? init.work_experiences : p.work_experiences),
     };
   } else if (secKey === "certifications") {
-    const src = Array.isArray(init?.certifications)
-      ? init.certifications
-      : (Array.isArray(p.certifications) ? p.certifications : []);
-    form.value = {
-      certifications: src.map((c) => ({
+    const mapCert = (list) =>
+      (Array.isArray(list) ? list : []).map((c) => ({
         name: c.name || "",
         issuer: c.issuer || "",
         issued_date: c.issued_date ? String(c.issued_date).slice(0, 10) : "",
         expiry_date: c.expiry_date ? String(c.expiry_date).slice(0, 10) : "",
         certificate_number: c.certificate_number || "",
-      })),
+      }));
+    baselineSnapshot.value = { certifications: mapCert(p.certifications) };
+    form.value = {
+      certifications: mapCert(Array.isArray(init?.certifications) ? init.certifications : p.certifications),
     };
   }
 };
+
+const normalizeVal = (val) => {
+  if (val === null || val === undefined) return "";
+  if (typeof val === "boolean") return val ? "1" : "0";
+  return String(val).trim();
+};
+
+const changedPayload = computed(() => {
+  const sec = activeSection.value;
+  const f = form.value || {};
+  const base = baselineSnapshot.value || {};
+  const out = {};
+
+  if (["family_members", "educations", "certifications"].includes(sec)) {
+    const curJson = JSON.stringify(f[sec] || []);
+    const baseJson = JSON.stringify(base[sec] || []);
+    if (curJson !== baseJson) {
+      out[sec] = f[sec] || [];
+    }
+    return out;
+  }
+
+  if (sec === "work_experiences") {
+    const strip = (arr) =>
+      (arr || []).map((w) => ({
+        company_name: (w.company_name || "").trim(),
+        position: (w.position || "").trim(),
+        start_month_year: w.start_month_year || "",
+        end_month_year: w.currently_working ? null : (w.end_month_year || null),
+        job_description: w.job_description || null,
+        reason_for_leaving: w.reason_for_leaving || null,
+      }));
+    const cur = strip(f.work_experiences);
+    const prev = strip(base.work_experiences);
+    if (JSON.stringify(cur) !== JSON.stringify(prev)) {
+      out.work_experiences = cur;
+    }
+    return out;
+  }
+
+  for (const [key, val] of Object.entries(f)) {
+    if (key === "use_nik_as_npwp") {
+      if (Boolean(val)) {
+        out.use_nik_as_npwp = true;
+      }
+      continue;
+    }
+
+    if (SENSITIVE_KEYS.has(key)) {
+      const trimmed = normalizeVal(val);
+      if (trimmed !== "" && !trimmed.includes("*")) {
+        out[key] = trimmed;
+      }
+      continue;
+    }
+
+    if (normalizeVal(val) !== normalizeVal(base[key])) {
+      out[key] = typeof val === "string" ? val.trim() : val;
+    }
+  }
+
+  return out;
+});
+
+const hasChanges = computed(() => Object.keys(changedPayload.value).length > 0);
 
 watch(
   () => [props.open, props.section, props.initialPayload],
@@ -230,23 +346,14 @@ const markHighestEducation = (idx) => {
 };
 
 const submit = async () => {
+  if (!hasChanges.value) {
+    toast.warning("No changes detected.");
+    return;
+  }
   submitting.value = true;
   errors.value = {};
   try {
-    let payload = { ...form.value };
-
-    if (activeSection.value === "work_experiences") {
-      payload = {
-        work_experiences: (form.value.work_experiences || []).map((w) => ({
-          company_name: w.company_name,
-          position: w.position,
-          start_month_year: w.start_month_year,
-          end_month_year: w.currently_working ? null : (w.end_month_year || null),
-          job_description: w.job_description || null,
-          reason_for_leaving: w.reason_for_leaving || null,
-        })),
-      };
-    }
+    const payload = { ...changedPayload.value };
 
     await pcrStore.submitRequest(activeSection.value, payload, employeeNote.value, files.value);
     toast.success("Profile change request submitted for HR review.");
@@ -361,8 +468,17 @@ const submit = async () => {
               <p v-if="errors.name" class="text-xs text-red-600 mt-1">{{ errors.name[0] }}</p>
             </div>
             <div>
-              <label class="block text-xs font-semibold text-brand-dark mb-1">Identity Number (NIK) *</label>
-              <input v-model="form.identity_number" type="text" required class="w-full px-3.5 py-2.5 border border-[#DCDEDD] rounded-[12px] text-sm" />
+              <label class="block text-xs font-semibold text-brand-dark mb-1">Identity Number (NIK)</label>
+              <p class="text-[11px] text-gray-500 mb-1">
+                Current: <span class="font-mono font-semibold text-gray-700">{{ currentMasked.identity_number }}</span>
+              </p>
+              <input
+                v-model="form.identity_number"
+                type="text"
+                placeholder="Leave blank to keep current value"
+                class="w-full px-3.5 py-2.5 border border-[#DCDEDD] rounded-[12px] text-sm"
+              />
+              <p class="text-[11px] text-gray-400 mt-0.5">Leave blank to keep current value</p>
               <p v-if="errors.identity_number" class="text-xs text-red-600 mt-1">{{ errors.identity_number[0] }}</p>
             </div>
             <div>
@@ -405,22 +521,32 @@ const submit = async () => {
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div class="sm:col-span-2">
                 <label class="block text-xs font-semibold text-brand-dark mb-1">NPWP (15–16 digits)</label>
+                <p class="text-[11px] text-gray-500 mb-1">
+                  Current: <span class="font-mono font-semibold text-gray-700">{{ currentMasked.npwp }}</span>
+                </p>
                 <input
                   v-model="form.npwp"
                   :disabled="form.use_nik_as_npwp"
                   type="text"
-                  placeholder="15 or 16 digits"
+                  placeholder="Leave blank to keep current value"
                   class="w-full px-3.5 py-2.5 border border-[#DCDEDD] rounded-[12px] text-sm disabled:bg-gray-100"
                 />
+                <p class="text-[11px] text-gray-400 mt-0.5">Leave blank to keep current value</p>
                 <p v-if="errors.npwp" class="text-xs text-red-600 mt-1">{{ errors.npwp[0] }}</p>
               </div>
               <div>
                 <label class="block text-xs font-semibold text-brand-dark mb-1">BPJS Health Number</label>
-                <input v-model="form.bpjs_health_number" type="text" class="w-full px-3.5 py-2.5 border border-[#DCDEDD] rounded-[12px] text-sm" />
+                <p class="text-[11px] text-gray-500 mb-1">
+                  Current: <span class="font-mono font-semibold text-gray-700">{{ currentMasked.bpjs_health_number }}</span>
+                </p>
+                <input v-model="form.bpjs_health_number" type="text" placeholder="Leave blank to keep current value" class="w-full px-3.5 py-2.5 border border-[#DCDEDD] rounded-[12px] text-sm" />
               </div>
               <div>
                 <label class="block text-xs font-semibold text-brand-dark mb-1">BPJS Employment Number</label>
-                <input v-model="form.bpjs_employment_number" type="text" class="w-full px-3.5 py-2.5 border border-[#DCDEDD] rounded-[12px] text-sm" />
+                <p class="text-[11px] text-gray-500 mb-1">
+                  Current: <span class="font-mono font-semibold text-gray-700">{{ currentMasked.bpjs_employment_number }}</span>
+                </p>
+                <input v-model="form.bpjs_employment_number" type="text" placeholder="Leave blank to keep current value" class="w-full px-3.5 py-2.5 border border-[#DCDEDD] rounded-[12px] text-sm" />
               </div>
             </div>
           </div>
@@ -434,8 +560,12 @@ const submit = async () => {
               </select>
             </div>
             <div>
-              <label class="block text-xs font-semibold text-brand-dark mb-1">Account Number *</label>
-              <input v-model="form.account_number" type="text" required class="w-full px-3.5 py-2.5 border border-[#DCDEDD] rounded-[12px] text-sm" />
+              <label class="block text-xs font-semibold text-brand-dark mb-1">Account Number</label>
+              <p class="text-[11px] text-gray-500 mb-1">
+                Current: <span class="font-mono font-semibold text-gray-700">{{ currentMasked.account_number }}</span>
+              </p>
+              <input v-model="form.account_number" type="text" placeholder="Leave blank to keep current value" class="w-full px-3.5 py-2.5 border border-[#DCDEDD] rounded-[12px] text-sm" />
+              <p class="text-[11px] text-gray-400 mt-0.5">Leave blank to keep current value</p>
               <p v-if="errors.account_number" class="text-xs text-red-600 mt-1">{{ errors.account_number[0] }}</p>
             </div>
             <div class="sm:col-span-2">
@@ -695,6 +825,9 @@ const submit = async () => {
             </button>
             <div v-else></div>
             <div class="flex items-center gap-3">
+              <span v-if="!hasChanges" class="text-xs text-gray-400 font-medium">
+                No changes detected
+              </span>
               <button
                 type="button"
                 @click="emit('close')"
@@ -704,8 +837,8 @@ const submit = async () => {
               </button>
               <button
                 type="submit"
-                :disabled="submitting"
-                class="inline-flex items-center gap-2 px-5 py-2.5 rounded-[12px] bg-[#0C51D9] text-white text-sm font-semibold hover:bg-blue-700 disabled:opacity-60 cursor-pointer"
+                :disabled="submitting || !hasChanges"
+                class="inline-flex items-center gap-2 px-5 py-2.5 rounded-[12px] bg-[#0C51D9] text-white text-sm font-semibold hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
               >
                 <Loader2 v-if="submitting" class="w-4 h-4 animate-spin" />
                 <Send v-else class="w-4 h-4" />
