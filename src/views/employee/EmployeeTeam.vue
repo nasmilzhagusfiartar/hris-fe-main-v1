@@ -36,14 +36,6 @@ const activeMembersList = computed(() =>
 
 const activeMembersCount = computed(() => activeMembersList.value.length);
 
-const activeMembersStatus = computed(() => {
-  const expected = team.value?.expected_size || 0;
-  const active = activeMembersCount.value;
-  if (expected > 0 && active >= expected) return "Full capacity";
-  if (expected > 0 && active >= expected * 0.8) return "Nearly full";
-  return "Growing";
-});
-
 const loadAll = async () => {
   loadingTeam.value = true;
   loadingMembers.value = true;
@@ -252,8 +244,8 @@ onMounted(() => {
           </div>
         </div>
 
-        <!-- Team Statistics -->
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+        <!-- Team Statistics (Simplified: Active Members, Active Projects / Events, Team Lead) -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
           <div
             class="bg-white border border-[#DCDEDD] rounded-[20px] p-5"
           >
@@ -264,7 +256,7 @@ onMounted(() => {
                   {{ activeMembersCount }}
                 </p>
                 <p class="text-success text-sm font-medium">
-                  {{ activeMembersStatus }}
+                  In your team
                 </p>
               </div>
               <div class="w-12 h-12 bg-blue-50 rounded-[16px] flex items-center justify-center">
@@ -286,21 +278,6 @@ onMounted(() => {
               </div>
               <div class="w-12 h-12 bg-green-50 rounded-[16px] flex items-center justify-center">
                 <Folder class="w-6 h-6 text-green-600" />
-              </div>
-            </div>
-          </div>
-
-          <div class="bg-white border border-[#DCDEDD] rounded-[20px] p-5">
-            <div class="flex items-center justify-between">
-              <div>
-                <p class="text-brand-dark text-sm font-medium">Expected Size</p>
-                <p class="text-brand-dark text-3xl font-extrabold leading-tight my-2">
-                  {{ team.expected_size || 0 }}
-                </p>
-                <p class="text-success text-sm font-medium">Team capacity</p>
-              </div>
-              <div class="w-12 h-12 bg-purple-50 rounded-[16px] flex items-center justify-center">
-                <TrendingUp class="w-6 h-6 text-purple-600" />
               </div>
             </div>
           </div>
