@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Input, Select, MonthYearPicker } from "@/components/common/form";
 import { getCurrentYearMonth } from "@/utils/formatMonthYear";
+import { formatSalaryDisplay } from "@/utils/salaryFormat";
 import {
   User,
   Hash,
@@ -292,24 +293,17 @@ onMounted(async () => {
       form.value.team_name = matched.name || "";
     }
   }
-  if (form.value.monthly_salary) {
-    form.value.monthly_salary = formatRupiah(form.value.monthly_salary);
+  if (form.value.monthly_salary !== "" && form.value.monthly_salary !== null && form.value.monthly_salary !== undefined) {
+    form.value.monthly_salary = formatSalaryDisplay(form.value.monthly_salary);
   }
 });
-
-const formatRupiah = (value: any) => {
-  const digits = String(value ?? "").replace(/[^0-9]/g, "");
-  if (!digits) return "";
-  const formatted = new Intl.NumberFormat("id-ID").format(parseInt(digits));
-  return `${formatted}`;
-};
 
 const formattingSalary = ref(false);
 watch(
   () => form.value.monthly_salary,
   (val) => {
     if (formattingSalary.value) return;
-    const formatted = formatRupiah(val);
+    const formatted = formatSalaryDisplay(val);
     if (formatted !== val) {
       formattingSalary.value = true;
       form.value.monthly_salary = formatted;

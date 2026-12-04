@@ -2,6 +2,7 @@
 import { ref, inject, computed, onMounted, watch } from "vue";
 import { useRouter, useRoute } from "vue-router";
 import { useEmployeeStore } from "@/stores/employee";
+import { parseSalaryToInt } from "@/utils/salaryFormat";
 import { useToastStore } from "@/stores/toast";
 import { storeToRefs } from "pinia";
 import { ArrowRight, ArrowLeft, UserPlus, RotateCcw } from "lucide-vue-next";
@@ -299,7 +300,7 @@ const validateStep = (step: number): boolean => {
     if (!s2.start_date)
       newErrors.start_date = ["Start date is required."];
 
-    const salaryNum = normalizeRupiah(s2.monthly_salary);
+    const salaryNum = parseSalaryToInt(s2.monthly_salary);
     const isVendor = s2.employment_type === "vendor";
     if (!isVendor && (!salaryNum || Number(salaryNum) <= 0)) {
       newErrors.monthly_salary = ["Monthly salary must be greater than 0."];
@@ -590,10 +591,10 @@ const handleSubmit = async () => {
     }
     formData.append("work_location", step2Data.value.work_location);
     formData.append("start_date", step2Data.value.start_date);
-    const normalizedSalary = normalizeRupiah(step2Data.value.monthly_salary);
+    const normalizedSalary = parseSalaryToInt(step2Data.value.monthly_salary);
     formData.append(
       "monthly_salary",
-      normalizedSalary !== "" ? normalizedSalary : "0"
+      String(normalizedSalary)
     );
     if (step2Data.value.skill_level) {
       formData.append("skill_level", step2Data.value.skill_level);

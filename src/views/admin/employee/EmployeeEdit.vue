@@ -2,6 +2,7 @@
 import { ref, inject, onMounted } from "vue";
 import { useRouter, useRoute } from "vue-router";
 import { useEmployeeStore } from "@/stores/employee";
+import { parseSalaryToInt, formatSalaryDisplay } from "@/utils/salaryFormat";
 import { useToastStore } from "@/stores/toast";
 import { storeToRefs } from "pinia";
 import { ArrowRight, ArrowLeft, Save } from "lucide-vue-next";
@@ -48,6 +49,8 @@ const handleFixError = ({ step, field }: { step: number; field: string }) => {
 };
 
 // Form data for Step 1
+const originalMonthlySalary = ref<number | null>(null);
+
 const step1Data = ref({
   name: "",
   email: "",
@@ -209,8 +212,15 @@ const loadEmployeeData = async () => {
         employee.job_information?.work_location || "";
       step2Data.value.start_date = employee.job_information?.start_date || "";
       step2Data.value.end_date = employee.job_information?.end_date || "";
+      const loadedSalaryInt =
+        employee.job_information?.monthly_salary !== null &&
+        employee.job_information?.monthly_salary !== undefined &&
+        employee.job_information?.monthly_salary !== ""
+          ? parseSalaryToInt(employee.job_information.monthly_salary)
+          : null;
+      originalMonthlySalary.value = loadedSalaryInt;
       step2Data.value.monthly_salary =
-        employee.job_information?.monthly_salary || "";
+        loadedSalaryInt !== null ? formatSalaryDisplay(loadedSalaryInt) : "";
       step2Data.value.skill_level = employee.job_information?.skill_level || "";
       step2Data.value.work_experiences = Array.isArray(employee.work_experiences)
         ? employee.work_experiences.map((exp: any) => ({
@@ -361,10 +371,10 @@ const handleSubmit = async (skipInactiveConfirm = false) => {
     if (step2Data.value.end_date) {
       formData.append("end_date", step2Data.value.end_date);
     }
-    formData.append(
-      "monthly_salary",
-      normalizeRupiah(step2Data.value.monthly_salary)
-    );
+    const parsedSalary = parseSalaryToInt(step2Data.value.monthly_salary);
+    if (originalMonthlySalary.value === null || parsedSalary !== originalMonthlySalary.value) {
+      formData.append("monthly_salary", String(parsedSalary));
+    }
     if (step2Data.value.skill_level) {
       formData.append("skill_level", step2Data.value.skill_level);
     }
