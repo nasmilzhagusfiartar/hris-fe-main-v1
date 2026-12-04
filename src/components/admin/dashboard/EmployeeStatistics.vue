@@ -13,6 +13,7 @@ import {
   Clock3,
   Calendar,
   Users,
+  UserCheck,
   MessageSquare,
 } from "lucide-vue-next";
 import QuickActions from "./QuickActions.vue";
@@ -62,6 +63,9 @@ const statsError = ref<string | null>(null);
 const mapActivityIcon = (type: string) => {
   if (type === "task_completed") return { icon: CheckCircle2, color: "text-green-600" };
   if (type === "leave") return { icon: Calendar, color: "text-blue-600" };
+  if (type === "check_out") return { icon: Clock3, color: "text-indigo-600" };
+  if (type === "profile") return { icon: UserCheck, color: "text-teal-600" };
+  if (type === "security") return { icon: AlertCircle, color: "text-amber-600" };
   return { icon: Clock3, color: "text-purple-600" };
 };
 

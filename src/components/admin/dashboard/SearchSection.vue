@@ -271,8 +271,18 @@ const matchedMenuResults = computed<SearchResultItem[]>(() => {
     }));
 });
 
+const searchPlaceholder = computed(() => {
+  if (isEmployeeOnly.value) {
+    return "Search your leaves, attendance, tasks, or menus...";
+  }
+  return t("search.placeholder");
+});
+
 const allResults = computed<SearchResultItem[]>(() => {
-  return [...matchedMenuResults.value, ...apiResults.value];
+  const filteredApi = isEmployeeOnly.value
+    ? apiResults.value.filter((item) => item.category !== "Employees")
+    : apiResults.value;
+  return [...matchedMenuResults.value, ...filteredApi];
 });
 
 const groupedResults = computed<Record<string, SearchResultItem[]>>(() => {
@@ -492,7 +502,7 @@ onUnmounted(() => {
           aria-label="Global search"
           class="w-full pl-12 pr-20 py-3 border border-[#DCDEDD] rounded-[16px] text-sm sm:text-base text-brand-dark hover:border-[#0C51D9] focus:border-[#0C51D9] focus:ring-2 focus:ring-blue-100 focus:outline-none focus:bg-white transition-all duration-200"
           style="padding-left: 3rem; padding-right: 5rem;"
-          :placeholder="t('search.placeholder')"
+          :placeholder="searchPlaceholder"
           @focus="searchQuery.trim().length >= 2 && (isOpen = true)"
           @keydown="handleKeydown"
         />
@@ -524,8 +534,8 @@ onUnmounted(() => {
       <div
         class="flex flex-col sm:flex-row sm:items-center gap-3 w-full lg:w-auto"
       >
-        <!-- Department Filter -->
-        <div class="w-full sm:w-48">
+        <!-- Department Filter (hidden for employee-only role) -->
+        <div v-if="!isEmployeeOnly" class="w-full sm:w-48">
           <FilterSelect
             v-model="selectedDepartment"
             :options="departments"
