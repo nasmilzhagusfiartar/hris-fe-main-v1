@@ -77,9 +77,13 @@ export function getPageSubtitle(pageKey, can = defaultCan, canOneOf = defaultCan
       return "View your team members and collaboration details";
 
     case "admin_employees":
-      return canManageEmployees
-        ? "Manage employee records"
-        : "View employee directory and profiles";
+      if (canManageEmployees) {
+        return "Manage employee records";
+      }
+      if (canApproveLeave) {
+        return "View employees at your store";
+      }
+      return "View employee directory and profiles";
 
     case "admin_attendances":
       return canApproveLeave
