@@ -50,6 +50,13 @@ const handleFixError = ({ step, field }: { step: number; field: string }) => {
 
 // Form data for Step 1
 const originalMonthlySalary = ref<number | null>(null);
+const currentMaskedSensitive = ref({
+  identity_number: "",
+  npwp: "",
+  bpjs_health_number: "",
+  bpjs_employment_number: "",
+  account_number: "",
+});
 
 const step1Data = ref({
   name: "",
@@ -142,10 +149,18 @@ const loadEmployeeData = async () => {
       // Step 1 - Personal Information
       step1Data.value.name = employee.user?.name || "";
       step1Data.value.email = employee.user?.email || "";
-      step1Data.value.identity_number = employee.identity_number || "";
-      step1Data.value.npwp = employee.npwp || "";
-      step1Data.value.bpjs_health_number = employee.bpjs_health_number || "";
-      step1Data.value.bpjs_employment_number = employee.bpjs_employment_number || "";
+      currentMaskedSensitive.value = {
+        identity_number: employee.identity_number || "",
+        npwp: employee.npwp || "",
+        bpjs_health_number: employee.bpjs_health_number || "",
+        bpjs_employment_number: employee.bpjs_employment_number || "",
+        account_number: employee.bank_information?.account_number || "",
+      };
+      // Never prefill sensitive inputs with masked values; blank means keep current
+      step1Data.value.identity_number = "";
+      step1Data.value.npwp = "";
+      step1Data.value.bpjs_health_number = "";
+      step1Data.value.bpjs_employment_number = "";
       step1Data.value.marital_status = employee.marital_status || "";
       step1Data.value.number_of_dependents = employee.number_of_dependents ?? 0;
       step1Data.value.domicile_address = employee.domicile_address || "";
@@ -235,8 +250,7 @@ const loadEmployeeData = async () => {
           }))
         : [];
       step2Data.value.bank_name = employee.bank_information?.bank_name || "";
-      step2Data.value.account_number =
-        employee.bank_information?.account_number || "";
+      step2Data.value.account_number = "";
       step2Data.value.account_holder_name =
         employee.bank_information?.account_holder_name || "";
       step2Data.value.bank_branch =
@@ -295,10 +309,18 @@ const handleSubmit = async (skipInactiveConfirm = false) => {
       formData.append("password", step1Data.value.password);
     }
 
-    formData.append("identity_number", step1Data.value.identity_number);
-    if (step1Data.value.npwp) formData.append("npwp", step1Data.value.npwp);
-    if (step1Data.value.bpjs_health_number) formData.append("bpjs_health_number", step1Data.value.bpjs_health_number);
-    if (step1Data.value.bpjs_employment_number) formData.append("bpjs_employment_number", step1Data.value.bpjs_employment_number);
+    const cleanSensitive = (val: unknown) => {
+      const s = String(val ?? "").trim();
+      return s !== "" && !s.includes("*") ? s : "";
+    };
+    const newNik = cleanSensitive(step1Data.value.identity_number);
+    const newNpwp = cleanSensitive(step1Data.value.npwp);
+    const newBpjsHealth = cleanSensitive(step1Data.value.bpjs_health_number);
+    const newBpjsEmp = cleanSensitive(step1Data.value.bpjs_employment_number);
+    if (newNik) formData.append("identity_number", newNik);
+    if (newNpwp) formData.append("npwp", newNpwp);
+    if (newBpjsHealth) formData.append("bpjs_health_number", newBpjsHealth);
+    if (newBpjsEmp) formData.append("bpjs_employment_number", newBpjsEmp);
     if (step1Data.value.marital_status) formData.append("marital_status", step1Data.value.marital_status);
     formData.append("number_of_dependents", String(step1Data.value.number_of_dependents ?? 0));
     if (step1Data.value.domicile_address) formData.append("domicile_address", step1Data.value.domicile_address);
@@ -402,7 +424,10 @@ const handleSubmit = async (skipInactiveConfirm = false) => {
       }
     });
     formData.append("bank_name", step2Data.value.bank_name);
-    formData.append("account_number", step2Data.value.account_number);
+    const newAccountNumber = cleanSensitive(step2Data.value.account_number);
+    if (newAccountNumber) {
+      formData.append("account_number", newAccountNumber);
+    }
     formData.append("account_holder_name", step2Data.value.account_holder_name);
     formData.append("bank_branch", step2Data.value.bank_branch);
     formData.append("roles[]", step2Data.value.role);
@@ -484,6 +509,8 @@ onMounted(() => {
       v-model="step1Data"
       :errors="error"
       :focusTarget="focusTarget"
+      :isEdit="true"
+      :currentMasked="currentMaskedSensitive"
     />
 
     <!-- Step 2: Job Information -->
@@ -492,6 +519,8 @@ onMounted(() => {
       v-model="step2Data"
       :errors="error"
       :focusTarget="focusTarget"
+      :isEdit="true"
+      :currentMasked="currentMaskedSensitive"
     />
 
     <!-- Step 3: Emergency Contact -->
@@ -508,6 +537,8 @@ onMounted(() => {
       :step1Data="step1Data"
       :step2Data="step2Data"
       :step3Data="step3Data"
+      :isEdit="true"
+      :currentMasked="currentMaskedSensitive"
     />
 
     <!-- Form Navigation -->

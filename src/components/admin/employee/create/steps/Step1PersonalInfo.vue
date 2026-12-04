@@ -35,6 +35,8 @@ interface Props {
   modelValue: any;
   errors?: any;
   focusTarget?: { field: string; nonce: number } | null;
+  isEdit?: boolean;
+  currentMasked?: Record<string, string>;
 }
 
 const props = defineProps<Props>();
@@ -431,20 +433,29 @@ const setHighestEducation = (index: number) => {
           </div>
 
           <div class="mb-4 md:col-span-2">
+            <p v-if="isEdit" class="text-xs text-gray-500 mb-1.5">
+              Current:
+              <span class="font-mono font-medium text-gray-700">
+                {{ currentMasked?.identity_number || "Not set" }}
+              </span>
+            </p>
             <Input
               id="identity_number"
               name="identity_number"
               type="text"
               v-model="form.identity_number"
-              label="Identity Number (NIK/KTP) *"
-              placeholder="Enter identity number"
+              :label="isEdit ? 'Identity Number (NIK/KTP)' : 'Identity Number (NIK/KTP) *'"
+              :placeholder="isEdit ? 'Leave blank to keep current value' : 'Enter identity number'"
               :error="errors?.identity_number?.join(', ')"
-              required
+              :required="!isEdit"
             >
               <template #icon>
                 <Hash class="h-5 w-5 text-gray-400" />
               </template>
             </Input>
+            <p v-if="isEdit" class="text-xs text-gray-500 mt-1">
+              Leave blank to keep current value
+            </p>
           </div>
         </div>
       </div>
@@ -874,6 +885,10 @@ const setHighestEducation = (index: number) => {
                   <span>Use NIK as NPWP</span>
                 </label>
               </div>
+              <p v-if="isEdit" class="text-xs text-gray-500 mb-1.5">
+                Current:
+                <span class="font-mono font-medium text-gray-700">{{ currentMasked?.npwp || "Not set" }}</span>
+              </p>
               <input
                 id="npwp"
                 name="npwp"
@@ -881,35 +896,46 @@ const setHighestEducation = (index: number) => {
                 v-model="form.npwp"
                 :readonly="useNikAsNpwp"
                 type="text"
-                placeholder="16-digit NIK or 15-digit NPWP"
+                :placeholder="isEdit ? 'Leave blank to keep current value' : '16-digit NIK or 15-digit NPWP'"
                 class="w-full px-3.5 py-2.5 border border-[#DCDEDD] rounded-[12px] bg-white text-sm focus:border-[#0C51D9] focus:outline-none read-only:bg-gray-100"
               />
+              <p v-if="isEdit" class="text-xs text-gray-500 mt-1">Leave blank to keep current value</p>
               <p v-if="errors?.npwp" class="text-red-500 text-xs mt-1">{{ Array.isArray(errors.npwp) ? errors.npwp.join(', ') : errors.npwp }}</p>
             </div>
             <div>
               <label for="bpjs_health_number" class="block text-brand-dark text-xs font-semibold mb-1.5">BPJS Health Number</label>
+              <p v-if="isEdit" class="text-xs text-gray-500 mb-1.5">
+                Current:
+                <span class="font-mono font-medium text-gray-700">{{ currentMasked?.bpjs_health_number || "Not set" }}</span>
+              </p>
               <input
                 id="bpjs_health_number"
                 name="bpjs_health_number"
                 data-field="bpjs_health_number"
                 v-model="form.bpjs_health_number"
                 type="text"
-                placeholder="Optional"
+                :placeholder="isEdit ? 'Leave blank to keep current value' : 'Optional'"
                 class="w-full px-3.5 py-2.5 border border-[#DCDEDD] rounded-[12px] bg-white text-sm focus:border-[#0C51D9] focus:outline-none"
               />
+              <p v-if="isEdit" class="text-xs text-gray-500 mt-1">Leave blank to keep current value</p>
               <p v-if="errors?.bpjs_health_number" class="text-red-500 text-xs mt-1">{{ Array.isArray(errors.bpjs_health_number) ? errors.bpjs_health_number.join(', ') : errors.bpjs_health_number }}</p>
             </div>
             <div>
               <label for="bpjs_employment_number" class="block text-brand-dark text-xs font-semibold mb-1.5">BPJS Employment Number</label>
+              <p v-if="isEdit" class="text-xs text-gray-500 mb-1.5">
+                Current:
+                <span class="font-mono font-medium text-gray-700">{{ currentMasked?.bpjs_employment_number || "Not set" }}</span>
+              </p>
               <input
                 id="bpjs_employment_number"
                 name="bpjs_employment_number"
                 data-field="bpjs_employment_number"
                 v-model="form.bpjs_employment_number"
                 type="text"
-                placeholder="Optional"
+                :placeholder="isEdit ? 'Leave blank to keep current value' : 'Optional'"
                 class="w-full px-3.5 py-2.5 border border-[#DCDEDD] rounded-[12px] bg-white text-sm focus:border-[#0C51D9] focus:outline-none"
               />
+              <p v-if="isEdit" class="text-xs text-gray-500 mt-1">Leave blank to keep current value</p>
               <p v-if="errors?.bpjs_employment_number" class="text-red-500 text-xs mt-1">{{ Array.isArray(errors.bpjs_employment_number) ? errors.bpjs_employment_number.join(', ') : errors.bpjs_employment_number }}</p>
             </div>
           </div>

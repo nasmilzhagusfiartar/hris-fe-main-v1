@@ -15,6 +15,8 @@ interface Props {
   step1Data: any;
   step2Data: any;
   step3Data: any;
+  isEdit?: boolean;
+  currentMasked?: Record<string, string>;
 }
 
 const props = defineProps<Props>();
@@ -119,7 +121,12 @@ const formatText = (text: string) => {
             Identity Number
           </p>
           <p class="text-brand-dark text-base font-semibold">
-            {{ step1Data.identity_number || "-" }}
+            {{
+              step1Data.identity_number ||
+              (isEdit && currentMasked?.identity_number
+                ? `${currentMasked.identity_number} (unchanged)`
+                : "-")
+            }}
           </p>
         </div>
         <div>
@@ -332,7 +339,12 @@ const formatText = (text: string) => {
             Account Number
           </p>
           <p class="text-brand-dark text-base font-semibold">
-            {{ step2Data.account_number || "-" }}
+            {{
+              step2Data.account_number ||
+              (isEdit && currentMasked?.account_number
+                ? `${currentMasked.account_number} (unchanged)`
+                : "-")
+            }}
           </p>
         </div>
         <div>

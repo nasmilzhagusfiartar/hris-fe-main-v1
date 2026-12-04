@@ -42,6 +42,8 @@ interface Props {
   modelValue: any;
   errors?: any;
   focusTarget?: { field: string; nonce: number } | null;
+  isEdit?: boolean;
+  currentMasked?: Record<string, string>;
 }
 
 const props = defineProps<Props>();
@@ -846,22 +848,28 @@ watch(
           </div>
 
           <div class="mb-4">
+            <p v-if="isEdit" class="text-xs text-gray-500 mb-1.5">
+              Current:
+              <span class="font-mono font-medium text-gray-700">
+                {{ currentMasked?.account_number || "Not set" }}
+              </span>
+            </p>
             <Input
               id="account_number"
               name="account_number"
               type="text"
               v-model="form.account_number"
-              label="Account Number *"
-              placeholder="e.g. 1234567890"
+              :label="isEdit ? 'Account Number' : 'Account Number *'"
+              :placeholder="isEdit ? 'Leave blank to keep current value' : 'e.g. 1234567890'"
               :error="errors?.account_number?.join(', ')"
-              required
+              :required="!isEdit"
             >
               <template #icon>
                 <Hash class="h-5 w-5 text-gray-400" />
               </template>
             </Input>
             <p class="text-brand-light text-xs font-normal mt-1">
-              Enter only numbers (8-20 digits)
+              {{ isEdit ? "Leave blank to keep current value (8-20 digits if changing)" : "Enter only numbers (8-20 digits)" }}
             </p>
           </div>
 
