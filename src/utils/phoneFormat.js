@@ -66,3 +66,21 @@ export function formatIndonesianPhone(raw) {
   }
   return `+62 ${p1}`;
 }
+
+/**
+ * Returns true if empty or a valid Indonesian mobile number normalizable to +628\d{7,11}.
+ * Returns false for legacy/invalid non-empty phone numbers so UI can flag them.
+ */
+export function isValidIndonesianPhone(raw) {
+  if (raw === null || raw === undefined) return true;
+  const str = String(raw).trim();
+  if (!str || str === "-") return true;
+
+  const cleaned = str.replace(/[\s\-\.\(\)]+/g, "");
+  return (
+    /^\+620?8\d{7,11}$/.test(cleaned) ||
+    /^620?8\d{7,11}$/.test(cleaned) ||
+    /^08\d{7,11}$/.test(cleaned) ||
+    /^8\d{7,11}$/.test(cleaned)
+  );
+}

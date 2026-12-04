@@ -3,7 +3,7 @@ import { ref, onMounted, computed } from "vue";
 import { getStatusColor } from "@/utils/styleHelpers.js";
 import { formatDateLong as formatDate, formatTenureAtHip } from "@/utils/dateUtils.js";
 import { formatWorkPeriod } from "@/utils/formatMonthYear";
-import { formatIndonesianPhone } from "@/utils/phoneFormat";
+import { formatIndonesianPhone, isValidIndonesianPhone } from "@/utils/phoneFormat";
 import {
   formatRupiah as formatCurrency,
   capitalize,
@@ -46,6 +46,17 @@ import {
   AlertTriangle,
   Crown,
 } from "lucide-vue-next";
+
+const formatShortDate = (raw?: string | null) => {
+  if (!raw) return "-";
+  const d = new Date(raw);
+  if (Number.isNaN(d.getTime())) return formatDate(raw);
+  return d.toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+};
 
 const route = useRoute();
 const router = useRouter();
@@ -517,8 +528,14 @@ onMounted(() => {
           </div>
           <div class="flex justify-between items-center">
             <span class="text-brand-light text-base">Phone</span>
-            <span class="text-brand-dark text-base font-medium">
-              {{ formatIndonesianPhone(employee.phone) }}
+            <span class="text-brand-dark text-base font-medium inline-flex items-center gap-1.5 flex-wrap justify-end">
+              <span>{{ formatIndonesianPhone(employee.phone) }}</span>
+              <span
+                v-if="employee.phone && !isValidIndonesianPhone(employee.phone)"
+                class="px-1.5 py-0.5 rounded-full bg-red-100 text-red-700 text-[10px] font-semibold"
+              >
+                Invalid format
+              </span>
             </span>
           </div>
           <div class="flex justify-between items-center">
@@ -552,7 +569,7 @@ onMounted(() => {
           <div class="flex justify-between items-center">
             <span class="text-brand-light text-base">Date of Birth</span>
             <span class="text-brand-dark text-base font-medium">
-              {{ formatDate(employee.date_of_birth) }}
+              {{ formatShortDate(employee.date_of_birth) }}
             </span>
           </div>
           <div class="flex justify-between items-center">
@@ -612,8 +629,14 @@ onMounted(() => {
           </div>
           <div class="flex justify-between items-center">
             <span class="text-brand-light text-base">Phone</span>
-            <span class="text-brand-dark text-base font-medium">
-              {{ formatIndonesianPhone(employee.emergency_contacts[0].phone) }}
+            <span class="text-brand-dark text-base font-medium inline-flex items-center gap-1.5 flex-wrap justify-end">
+              <span>{{ formatIndonesianPhone(employee.emergency_contacts[0].phone) }}</span>
+              <span
+                v-if="employee.emergency_contacts[0].phone && !isValidIndonesianPhone(employee.emergency_contacts[0].phone)"
+                class="px-1.5 py-0.5 rounded-full bg-red-100 text-red-700 text-[10px] font-semibold"
+              >
+                Invalid format
+              </span>
             </span>
           </div>
           <div class="flex justify-between items-center">
@@ -1003,8 +1026,16 @@ onMounted(() => {
               <p class="text-xs text-brand-light">
                 {{ capitalize(fam.relationship) }}
                 <span v-if="fam.occupation"> &middot; {{ fam.occupation }}</span>
-                <span v-if="fam.date_of_birth"> &middot; DOB: {{ formatDate(fam.date_of_birth) }}</span>
-                <span v-if="fam.phone"> &middot; {{ formatIndonesianPhone(fam.phone) }}</span>
+                <span v-if="fam.date_of_birth"> &middot; DOB: {{ formatShortDate(fam.date_of_birth) }}</span>
+                <span v-if="fam.phone">
+                  &middot; {{ formatIndonesianPhone(fam.phone) }}
+                  <span
+                    v-if="!isValidIndonesianPhone(fam.phone)"
+                    class="ml-1 px-1.5 py-0.5 rounded-full bg-red-100 text-red-700 text-[10px] font-semibold"
+                  >
+                    Invalid format
+                  </span>
+                </span>
               </p>
             </div>
             <span

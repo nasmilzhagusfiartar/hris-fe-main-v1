@@ -7,7 +7,7 @@ import { storeToRefs } from "pinia";
 import { getStatusColor } from "@/utils/styleHelpers.js";
 import { formatDateLong as formatDate, formatTenureAtHip } from "@/utils/dateUtils.js";
 import { formatWorkPeriod } from "@/utils/formatMonthYear";
-import { formatIndonesianPhone } from "@/utils/phoneFormat";
+import { formatIndonesianPhone, isValidIndonesianPhone } from "@/utils/phoneFormat";
 import {
   formatRupiah as formatCurrency,
   capitalize,
@@ -340,7 +340,7 @@ onMounted(() => {
               <div class="flex justify-between gap-4">
                 <dt class="text-brand-light">Place &amp; Date of Birth</dt>
                 <dd class="text-brand-dark font-medium text-right">
-                  {{ profile?.place_of_birth || "-" }}, {{ formatDate(profile?.date_of_birth) }}
+                  {{ profile?.place_of_birth || "-" }}, {{ formatJoinedDate(profile?.date_of_birth) }}
                 </dd>
               </div>
               <div class="flex justify-between gap-4">
@@ -381,7 +381,15 @@ onMounted(() => {
               </div>
               <div class="flex justify-between gap-4">
                 <dt class="text-brand-light">Phone</dt>
-                <dd class="text-brand-dark font-medium text-right">{{ formatIndonesianPhone(profile?.phone) }}</dd>
+                <dd class="text-brand-dark font-medium text-right flex items-center justify-end gap-1.5 flex-wrap">
+                  <span>{{ formatIndonesianPhone(profile?.phone) }}</span>
+                  <span
+                    v-if="profile?.phone && !isValidIndonesianPhone(profile.phone)"
+                    class="px-1.5 py-0.5 rounded-full bg-red-100 text-red-700 text-[10px] font-semibold"
+                  >
+                    Invalid format
+                  </span>
+                </dd>
               </div>
               <div class="flex justify-between gap-4">
                 <dt class="text-brand-light shrink-0">Address (KTP)</dt>
@@ -411,8 +419,14 @@ onMounted(() => {
                   </div>
                   <div class="flex justify-between gap-4">
                     <span class="text-brand-light">Phone</span>
-                    <span class="text-brand-dark font-medium text-right">
-                      {{ formatIndonesianPhone(primaryEmergencyContact.phone) }}
+                    <span class="text-brand-dark font-medium text-right inline-flex items-center gap-1.5 flex-wrap justify-end">
+                      <span>{{ formatIndonesianPhone(primaryEmergencyContact.phone) }}</span>
+                      <span
+                        v-if="primaryEmergencyContact.phone && !isValidIndonesianPhone(primaryEmergencyContact.phone)"
+                        class="px-1.5 py-0.5 rounded-full bg-red-100 text-red-700 text-[10px] font-semibold"
+                      >
+                        Invalid format
+                      </span>
                     </span>
                   </div>
                 </div>
@@ -584,7 +598,15 @@ onMounted(() => {
                   <p class="text-xs text-brand-light">
                     {{ capitalize(fam.relationship) }}
                     <span v-if="fam.occupation"> • {{ fam.occupation }}</span>
-                    <span v-if="fam.phone"> • {{ formatIndonesianPhone(fam.phone) }}</span>
+                    <span v-if="fam.phone">
+                      • {{ formatIndonesianPhone(fam.phone) }}
+                      <span
+                        v-if="!isValidIndonesianPhone(fam.phone)"
+                        class="ml-1 px-1.5 py-0.5 rounded-full bg-red-100 text-red-700 text-[10px] font-semibold"
+                      >
+                        Invalid format
+                      </span>
+                    </span>
                   </p>
                 </div>
                 <span

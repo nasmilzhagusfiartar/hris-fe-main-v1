@@ -80,6 +80,12 @@ const files = ref([]);
 const errors = ref({});
 const submitting = ref(false);
 
+const maxDateOfBirth = computed(() => {
+  const d = new Date();
+  d.setFullYear(d.getFullYear() - 15);
+  return d.toISOString().split("T")[0];
+});
+
 const hydrateForm = (secKey) => {
   const p = props.profile || {};
   const init = props.initialPayload && secKey === props.section ? props.initialPayload : null;
@@ -372,7 +378,8 @@ const submit = async () => {
             </div>
             <div>
               <label class="block text-xs font-semibold text-brand-dark mb-1">Date of Birth *</label>
-              <input v-model="form.date_of_birth" type="date" required class="w-full px-3.5 py-2.5 border border-[#DCDEDD] rounded-[12px] text-sm" />
+              <input v-model="form.date_of_birth" :max="maxDateOfBirth" type="date" required class="w-full px-3.5 py-2.5 border border-[#DCDEDD] rounded-[12px] text-sm" />
+              <p v-if="errors.date_of_birth" class="text-xs text-red-600 mt-1">{{ errors.date_of_birth[0] }}</p>
             </div>
             <div>
               <label class="block text-xs font-semibold text-brand-dark mb-1">Marital Status</label>

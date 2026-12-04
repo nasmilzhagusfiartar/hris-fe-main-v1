@@ -50,7 +50,7 @@ const profilePhotoInput = ref<HTMLInputElement | null>(null);
 
 const maxDateOfBirth = computed(() => {
   const d = new Date();
-  d.setDate(d.getDate() - 1);
+  d.setFullYear(d.getFullYear() - 15);
   return d.toISOString().split("T")[0];
 });
 
