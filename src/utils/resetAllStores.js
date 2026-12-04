@@ -7,6 +7,7 @@ import { useLeaveRequestStore } from "@/stores/leaveRequest";
 import { useNotificationStore } from "@/stores/notification";
 import { useOptionStore } from "@/stores/option";
 import { usePayrollStore } from "@/stores/payroll";
+import { useProfileChangeRequestStore } from "@/stores/profileChangeRequest";
 import { useProjectStore } from "@/stores/project";
 import { useRbacStore } from "@/stores/rbac";
 import { useReportStore } from "@/stores/report";
@@ -32,6 +33,7 @@ export function resetAllUserStores() {
     useNotificationStore,
     useOptionStore,
     usePayrollStore,
+    useProfileChangeRequestStore,
     useProjectStore,
     useRbacStore,
     useReportStore,

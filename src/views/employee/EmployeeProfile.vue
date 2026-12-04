@@ -16,8 +16,14 @@ import {
 import { getImageUrl, handleImageError } from "@/helpers/imageHelper";
 import { downloadFile } from "@/utils/downloadFile";
 import MfaSecuritySection from "@/components/employee/MfaSecuritySection.vue";
+import DirectProfileEditModal from "@/components/employee/DirectProfileEditModal.vue";
+import ProfileChangeRequestModal from "@/components/employee/ProfileChangeRequestModal.vue";
+import MyChangeRequestsTab from "@/components/employee/MyChangeRequestsTab.vue";
+import { useProfileChangeRequestStore } from "@/stores/profileChangeRequest";
 import {
   Download,
+  Edit3,
+  FileEdit,
   Loader2,
   CheckCircle,
   CalendarCheck,
@@ -40,7 +46,55 @@ import {
 const employeeStore = useEmployeeStore();
 const taskStore = useTaskStore();
 const toast = useToastStore();
+const pcrStore = useProfileChangeRequestStore();
 const { loading, performanceStatistics } = storeToRefs(employeeStore);
+const { myRequests, loading: loadingRequests, pendingSections, myPendingCount } = storeToRefs(pcrStore);
+
+const activeProfileTab = ref<"overview" | "requests">("overview");
+const showDirectEditModal = ref(false);
+const showChangeRequestModal = ref(false);
+const changeRequestSection = ref("personal_identity");
+const changeRequestInitialPayload = ref<any>(null);
+
+const isVendor = computed(() => {
+  const empType = profile.value?.job_information?.employment_type;
+  return typeof empType === "string" && empType.toLowerCase() === "vendor";
+});
+
+const requestableSections = computed(() => {
+  const sections = [
+    { key: "personal_identity", label: "Personal Identity", desc: "Name, NIK, birth info, gender, marital status & dependents" },
+    { key: "tax_bpjs", label: "Tax & BPJS", desc: "NPWP / Use NIK as NPWP, BPJS Health & Employment" },
+    { key: "bank_information", label: "Bank Information", desc: "Bank name, account number & account holder name", hideForVendor: true },
+    { key: "family_members", label: "Family Members", desc: "Spouse, children, parents & phone numbers" },
+    { key: "educations", label: "Education History", desc: "Degrees, institutions & graduation years" },
+    { key: "work_experiences", label: "Work Experience", desc: "Previous employers, roles & periods" },
+    { key: "certifications", label: "Certifications", desc: "Certificates, issuers & expiry dates" },
+  ];
+  return sections.filter((s) => !(s.hideForVendor && isVendor.value));
+});
+
+const openRequestModal = (sectionKey: string, initialPayload: any = null) => {
+  if (pendingSections.value.has(sectionKey)) {
+    toast.warning("This section already has a pending change request.");
+    return;
+  }
+  changeRequestSection.value = sectionKey;
+  changeRequestInitialPayload.value = initialPayload;
+  showChangeRequestModal.value = true;
+};
+
+const handleResubmitRequest = (req: any) => {
+  openRequestModal(req.section, req.payload || null);
+};
+
+const handleDirectUpdated = (updated: any) => {
+  if (updated) {
+    profile.value = updated;
+  } else {
+    loadProfile();
+  }
+};
 
 const profile = ref<any>(null);
 const profileError = ref<string | null>(null);
@@ -74,6 +128,7 @@ const loadProfile = async () => {
           row_per_page: 5,
           page: 1,
         }),
+        pcrStore.fetchMyRequests(),
       ]);
     }
   } catch (error: any) {
@@ -166,7 +221,15 @@ onMounted(() => {
             </div>
           </div>
         </div>
-        <div v-if="profile?.id" class="flex items-center">
+        <div v-if="profile?.id" class="flex flex-wrap items-center gap-2.5">
+          <button
+            type="button"
+            @click="showDirectEditModal = true"
+            class="rounded-[8px] border border-[#DCDEDD] bg-white hover:border-[#0C51D9] hover:bg-blue-50/40 transition-all duration-200 px-4 py-3 flex items-center gap-2 cursor-pointer"
+          >
+            <Edit3 class="w-4 h-4 text-[#0C51D9]" />
+            <span class="text-brand-dark text-sm font-semibold">Edit Contact &amp; Address</span>
+          </button>
           <button
             type="button"
             @click="downloadMyProfilePdf"
@@ -178,6 +241,93 @@ onMounted(() => {
             <span class="text-brand-white text-sm font-semibold">
               {{ exportingMyPdf ? "Generating PDF..." : "Download My Profile (PDF)" }}
             </span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Profile Sub-Navigation Tabs -->
+    <div class="flex flex-wrap items-center gap-2 mb-6">
+      <button
+        type="button"
+        @click="activeProfileTab = 'overview'"
+        class="px-5 py-2.5 rounded-full text-sm font-semibold transition-all cursor-pointer"
+        :class="activeProfileTab === 'overview' ? 'bg-[#0C51D9] text-white shadow-sm' : 'bg-white border border-[#DCDEDD] text-brand-dark hover:bg-gray-50'"
+      >
+        Profile Overview
+      </button>
+      <button
+        type="button"
+        @click="activeProfileTab = 'requests'"
+        class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-sm font-semibold transition-all cursor-pointer"
+        :class="activeProfileTab === 'requests' ? 'bg-[#0C51D9] text-white shadow-sm' : 'bg-white border border-[#DCDEDD] text-brand-dark hover:bg-gray-50'"
+      >
+        <span>My Change Requests</span>
+        <span
+          v-if="myPendingCount > 0"
+          class="px-2 py-0.5 rounded-full text-xs font-bold"
+          :class="activeProfileTab === 'requests' ? 'bg-white text-[#0C51D9]' : 'bg-amber-100 text-amber-800'"
+        >
+          {{ myPendingCount }}
+        </span>
+      </button>
+    </div>
+
+    <!-- TAB: My Change Requests -->
+    <div v-if="activeProfileTab === 'requests'" class="mb-6">
+      <MyChangeRequestsTab
+        :requests="myRequests"
+        :loading="loadingRequests"
+        @resubmit="handleResubmitRequest"
+        @refresh="pcrStore.fetchMyRequests()"
+      />
+    </div>
+
+    <!-- TAB: Profile Overview -->
+    <template v-else>
+    <!-- Protected Biodata Request Change Section -->
+    <div class="bg-white border border-[#DCDEDD] rounded-[20px] p-5 mb-6">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+        <div>
+          <h3 class="text-brand-dark text-lg font-bold flex items-center gap-2">
+            <FileEdit class="w-5 h-5 text-[#0C51D9]" />
+            Request Biodata Change (HR Head Office Approval)
+          </h3>
+          <p class="text-xs text-gray-500 mt-0.5">
+            Protected identity, tax/BPJS, bank, and history records require HR approval. Job info, salary, and role remain managed by HR.
+          </p>
+        </div>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+        <div
+          v-for="sec in requestableSections"
+          :key="sec.key"
+          class="border border-[#DCDEDD] rounded-[14px] p-4 flex flex-col justify-between gap-3 bg-gray-50/40"
+        >
+          <div>
+            <div class="flex items-center justify-between gap-2">
+              <h4 class="text-sm font-bold text-brand-dark">{{ sec.label }}</h4>
+              <span
+                v-if="pendingSections.has(sec.key)"
+                class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200 text-[11px] font-bold shrink-0"
+              >
+                Pending review
+              </span>
+            </div>
+            <p class="text-xs text-gray-500 mt-1">{{ sec.desc }}</p>
+          </div>
+          <button
+            type="button"
+            :disabled="pendingSections.has(sec.key)"
+            @click="openRequestModal(sec.key)"
+            class="w-full py-2 px-3 rounded-[10px] text-xs font-semibold transition-all"
+            :class="
+              pendingSections.has(sec.key)
+                ? 'bg-gray-100 text-gray-400 border border-gray-200 cursor-not-allowed'
+                : 'bg-white border border-[#0C51D9] text-[#0C51D9] hover:bg-blue-50 cursor-pointer'
+            "
+          >
+            {{ pendingSections.has(sec.key) ? "Pending Review" : "Request Change" }}
           </button>
         </div>
       </div>
@@ -744,5 +894,22 @@ onMounted(() => {
     <div v-if="profile" class="mt-6">
       <MfaSecuritySection />
     </div>
+    </template>
+
+    <!-- Modals -->
+    <DirectProfileEditModal
+      :open="showDirectEditModal"
+      :profile="profile"
+      @close="showDirectEditModal = false"
+      @updated="handleDirectUpdated"
+    />
+    <ProfileChangeRequestModal
+      :open="showChangeRequestModal"
+      :section="changeRequestSection"
+      :profile="profile"
+      :initial-payload="changeRequestInitialPayload"
+      @close="showChangeRequestModal = false"
+      @submitted="pcrStore.fetchMyRequests()"
+    />
   </div>
 </template>
