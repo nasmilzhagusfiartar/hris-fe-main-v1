@@ -17,6 +17,7 @@ import { getPriorityColor } from "@/utils/styleHelpers";
 import { formatDate } from "@/utils/dateUtils";
 import { useTaskStore } from "@/stores/task";
 import { useToastStore } from "@/stores/toast";
+import { getImageUrl, handleImageError } from "@/helpers/imageHelper";
 import { can } from "@/helpers/permissionHelper";
 import ConfirmationModal from "@/components/common/ConfirmationModal.vue";
 
@@ -278,8 +279,9 @@ watch(
                   >
                     <div class="flex items-center gap-3">
                       <img
-                        :src="selectedAssignee?.user?.profile_photo"
+                        :src="getImageUrl(selectedAssignee?.user?.profile_photo, selectedAssignee?.user?.name || 'User')"
                         :alt="selectedAssignee?.user?.name"
+                        @error="handleImageError($event, selectedAssignee?.user?.name || 'User')"
                         class="w-10 h-10 rounded-full object-cover"
                         v-if="selectedAssignee?.user?.profile_photo"
                       />
@@ -356,8 +358,9 @@ watch(
                         class="w-full p-3 hover:bg-gray-50 transition-colors flex items-center gap-3 text-left"
                       >
                         <img
-                          :src="employee.user?.profile_photo"
+                          :src="getImageUrl(employee.user?.profile_photo, employee.user?.name || 'User')"
                           :alt="employee.user?.name"
+                          @error="handleImageError($event, employee.user?.name || 'User')"
                           class="w-8 h-8 rounded-full object-cover"
                           v-if="employee.user?.profile_photo"
                         />

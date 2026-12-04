@@ -6,6 +6,7 @@ import { storeToRefs } from "pinia";
 import Input from "@/components/common/form/Input.vue";
 import PasswordInput from "@/components/common/form/PasswordInput.vue";
 import MfaSecuritySection from "@/components/employee/MfaSecuritySection.vue";
+import { getImageUrl, handleImageError } from "@/helpers/imageHelper";
 import { User as UserIcon, Mail, Lock, Upload, ShieldCheck } from "lucide-vue-next";
 
 const route = useRoute();
@@ -202,8 +203,9 @@ const handleSubmit = async () => {
                     class="w-32 h-32 relative z-10 flex items-center justify-center"
                   >
                     <img
-                      :src="form.profile_photo_url"
+                      :src="getImageUrl(form.profile_photo_url, form.name || 'User')"
                       alt="Profile Photo"
+                      @error="handleImageError($event, form.name || 'User')"
                       class="w-16 h-16 object-cover rounded-full"
                       v-if="form.profile_photo_url"
                     />

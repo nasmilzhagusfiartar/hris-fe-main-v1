@@ -26,6 +26,7 @@ import { ref, computed, watch } from "vue";
 import { can } from "@/helpers/permissionHelper";
 import { useToastStore } from "@/stores/toast";
 import { focusAndHighlightField } from "@/utils/focusFormField";
+import { getImageUrl, handleImageError } from "@/helpers/imageHelper";
 
 const toast = useToastStore();
 
@@ -297,8 +298,9 @@ const setHighestEducation = (index: number) => {
           <div v-else class="shrink-0 xl:mb-4">
             <div class="relative w-24 h-24 sm:w-28 sm:h-28 xl:w-44 xl:h-44">
               <img
-                :src="form.profile_photo_url"
+                :src="getImageUrl(form.profile_photo_url, form.name || 'Employee')"
                 alt="Profile"
+                @error="handleImageError($event, form.name || 'Employee')"
                 class="w-full h-full rounded-full object-cover border-2 border-[#DCDEDD]"
               />
               <button

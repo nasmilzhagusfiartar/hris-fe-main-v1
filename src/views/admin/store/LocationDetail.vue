@@ -26,6 +26,7 @@ import { useEmployeeStore } from "@/stores/employee";
 import { useAuthStore } from "@/stores/auth";
 import { useToastStore } from "@/stores/toast";
 import { can } from "@/helpers/permissionHelper";
+import { getImageUrl, handleImageError } from "@/helpers/imageHelper";
 import { useDismissibleModal } from "@/composables/useDismissibleModal";
 import {
   getProjectStatusColor,
@@ -518,9 +519,15 @@ onMounted(loadLocation);
                 >
                   <RouterLink
                     :to="{ name: 'admin.employees.detail', params: { id: emp.id } }"
-                    class="font-medium text-brand-dark hover:text-[#0C51D9] truncate"
+                    class="flex items-center gap-2.5 min-w-0 font-medium text-brand-dark hover:text-[#0C51D9]"
                   >
-                    {{ emp.name }}
+                    <img
+                      :src="getImageUrl(emp.profile_photo, emp.name || 'Employee')"
+                      :alt="emp.name"
+                      @error="handleImageError($event, emp.name || 'Employee')"
+                      class="w-7 h-7 rounded-full object-cover border border-[#DCDEDD] shrink-0"
+                    />
+                    <span class="truncate">{{ emp.name }}</span>
                   </RouterLink>
                   <span class="text-xs text-gray-400 font-mono shrink-0">{{ emp.code }}</span>
                 </li>
