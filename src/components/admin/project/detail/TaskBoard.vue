@@ -35,24 +35,46 @@ const isModalOpen = ref(false);
 const selectedTaskId = ref(null);
 const isCreateModalOpen = ref(false);
 
-const isFullAdmin = computed(() => {
-  const roles = (user.value?.roles || []).map((r) =>
-    typeof r === "string" ? r : r.name
-  );
-  return roles.includes("super-admin") || roles.includes("admin");
-});
+const isProjectLocked = computed(() => Boolean(props.project?.is_read_only));
 
-const isProjectLocked = computed(
-  () => Boolean(props.project?.is_read_only) && !isFullAdmin.value
+const isReviewer = computed(
+  () => Boolean(props.project?.is_owner || props.project?.is_pic) && !isProjectLocked.value
 );
+
+const currentEmployeeId = computed(() => user.value?.employee_profile?.id ?? null);
 
 const canCreateTask = computed(
-  () => can("task-create") && !isProjectLocked.value
+  () => isReviewer.value && (can("task-create") || Boolean(props.project?.is_pic))
 );
 
-const canManageTasks = computed(
-  () => can("task-edit") && !isProjectLocked.value
-);
+const canManageTasks = computed(() => isReviewer.value);
+
+const showReturnModal = ref(false);
+const returnTargetTask = ref(null);
+const returnNote = ref("");
+
+const openReturnModal = (task) => {
+  returnTargetTask.value = task;
+  returnNote.value = "";
+  showReturnModal.value = true;
+};
+
+const confirmReturnTask = async () => {
+  if (!returnTargetTask.value) return;
+  try {
+    await updateTaskStatus(
+      returnTargetTask.value.id,
+      "in_progress",
+      returnNote.value.trim() || null
+    );
+    showReturnModal.value = false;
+    returnTargetTask.value = null;
+    toast.success("Task returned to In Progress.");
+  } catch (error) {
+    toast.error(error?.response?.data?.message || "Failed to return task.");
+    await fetchProjectTasks(route.params.id);
+  }
+};
 
 const projectMembers = computed(() => props.project?.members || []);
 
@@ -242,7 +264,12 @@ onMounted(async () => {
             v-for="task in todoTask"
             :key="task.id"
             :task="task"
+            :is-reviewer="isReviewer"
+            :current-employee-id="currentEmployeeId"
+            :is-locked="isProjectLocked"
             @click="openTaskDetail(task)"
+            @transition="(st) => moveTaskToStatus(task, st)"
+            @return-task="openReturnModal(task)"
           />
         </VueDraggableNext>
       </div>
@@ -271,7 +298,12 @@ onMounted(async () => {
             v-for="task in inProgressTasks"
             :key="task.id"
             :task="task"
+            :is-reviewer="isReviewer"
+            :current-employee-id="currentEmployeeId"
+            :is-locked="isProjectLocked"
             @click="openTaskDetail(task)"
+            @transition="(st) => moveTaskToStatus(task, st)"
+            @return-task="openReturnModal(task)"
           />
         </VueDraggableNext>
       </div>
@@ -300,7 +332,12 @@ onMounted(async () => {
             v-for="task in reviewTasks"
             :key="task.id"
             :task="task"
+            :is-reviewer="isReviewer"
+            :current-employee-id="currentEmployeeId"
+            :is-locked="isProjectLocked"
             @click="openTaskDetail(task)"
+            @transition="(st) => moveTaskToStatus(task, st)"
+            @return-task="openReturnModal(task)"
           />
         </VueDraggableNext>
       </div>
@@ -329,7 +366,12 @@ onMounted(async () => {
             v-for="task in doneTasks"
             :key="task.id"
             :task="task"
+            :is-reviewer="isReviewer"
+            :current-employee-id="currentEmployeeId"
+            :is-locked="isProjectLocked"
             @click="openTaskDetail(task)"
+            @transition="(st) => moveTaskToStatus(task, st)"
+            @return-task="openReturnModal(task)"
           />
         </VueDraggableNext>
       </div>
@@ -355,5 +397,46 @@ onMounted(async () => {
       @close="closeCreateModal"
       @created="handleCreateTask"
     />
+
+    <!-- Return Task Modal (PIC/Owner) -->
+    <div
+      v-if="showReturnModal"
+      class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+    >
+      <div class="bg-white rounded-[20px] max-w-md w-full p-6 space-y-4 shadow-xl">
+        <div class="flex items-center justify-between">
+          <h3 class="text-base font-bold text-brand-dark">Return Task to In Progress</h3>
+          <button type="button" @click="showReturnModal = false" class="text-gray-400 hover:text-gray-600">&times;</button>
+        </div>
+        <p class="text-xs text-gray-600">
+          Task: <strong>{{ returnTargetTask?.name }}</strong>
+        </p>
+        <div>
+          <label class="block text-xs font-semibold text-brand-dark mb-1">Review Note (Optional)</label>
+          <textarea
+            v-model="returnNote"
+            rows="3"
+            placeholder="Add feedback or what needs to be revised..."
+            class="w-full px-3.5 py-2.5 border border-[#DCDEDD] rounded-[12px] text-sm focus:border-[#0C51D9] focus:outline-none"
+          ></textarea>
+        </div>
+        <div class="flex justify-end gap-2">
+          <button
+            type="button"
+            @click="showReturnModal = false"
+            class="px-4 py-2 rounded-[8px] border border-[#DCDEDD] text-sm font-semibold text-gray-700 hover:bg-gray-50"
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            @click="confirmReturnTask"
+            class="px-4 py-2 rounded-[8px] bg-orange-600 hover:bg-orange-700 text-white text-sm font-semibold"
+          >
+            Return Task
+          </button>
+        </div>
+      </div>
+    </div>
   </div>
 </template>

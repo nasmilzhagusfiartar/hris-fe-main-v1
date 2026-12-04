@@ -83,7 +83,7 @@ export const useTaskStore = defineStore("task", {
             }
         },
 
-        async updateTaskStatus(taskId, newStatus) {
+        async updateTaskStatus(taskId, newStatus, reviewNote = undefined) {
             this.error = null;
 
             try {
@@ -91,15 +91,21 @@ export const useTaskStore = defineStore("task", {
                 const task = this.tasks.find(t => t.id === taskId);
                 if (!task) return;
 
-                // Send only status so employee assignees can update status without triggering 403
-                const response = await axiosInstance.put(`project-tasks/${taskId}`, {
-                    status: newStatus,
-                });
+                const payload = { status: newStatus };
+                if (reviewNote !== undefined) {
+                    payload.review_note = reviewNote;
+                }
 
-                // Update task status in local state
+                // Send only status (and optional review_note for PIC/owner return)
+                const response = await axiosInstance.put(`project-tasks/${taskId}`, payload);
+
+                // Update task in local state
                 const taskIndex = this.tasks.findIndex(t => t.id === taskId);
                 if (taskIndex !== -1) {
-                    this.tasks[taskIndex].status = newStatus;
+                    const updated = response.data?.data;
+                    this.tasks[taskIndex] = updated
+                        ? { ...this.tasks[taskIndex], ...updated }
+                        : { ...this.tasks[taskIndex], status: newStatus };
                 }
 
                 return response.data;
