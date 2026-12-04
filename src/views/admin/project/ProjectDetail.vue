@@ -147,13 +147,6 @@ onMounted(async () => {
           >
             {{ getProjectStatusLabel(project.status) }}
           </span>
-          <span
-            v-if="project.priority"
-            class="px-3 py-1 rounded-full text-xs font-semibold"
-            :class="getPriorityColor(project.priority)"
-          >
-            {{ _.capitalize(project.priority) }}
-          </span>
           <RouterLink
             v-if="can('project-edit') && project.id"
             :to="{ name: 'admin.projects.edit', params: { id: project.id } }"

@@ -84,29 +84,54 @@ const storeOptions = computed(() =>
   }))
 );
 
+const picSearch = ref("");
+
+const getEmpName = (emp) => emp?.name || emp?.user?.name || "Unknown";
+const getEmpTitle = (emp) =>
+  emp?.job_title || emp?.job_information?.job_title || "Staff";
+const getEmpStore = (emp) =>
+  emp?.store_name || emp?.job_information?.store?.name || "Head Office";
+const getEmpPhoto = (emp) =>
+  emp?.profile_photo || emp?.user?.profile_photo || null;
+const isEmpEventStaff = (emp) =>
+  Boolean(emp?.is_event_staff) ||
+  emp?.work_location === "event" ||
+  emp?.job_information?.work_location === "event";
+
 const filteredEligibleMembers = computed(() => {
   const q = memberSearch.value.trim().toLowerCase();
   if (!q) return eligibleMembers.value;
   return eligibleMembers.value.filter((emp) => {
-    const name = (emp.user?.name || "").toLowerCase();
-    const title = (emp.job_information?.job_title || "").toLowerCase();
-    const storeName = (emp.job_information?.store?.name || "").toLowerCase();
+    const name = getEmpName(emp).toLowerCase();
+    const title = getEmpTitle(emp).toLowerCase();
+    const storeName = getEmpStore(emp).toLowerCase();
     return name.includes(q) || title.includes(q) || storeName.includes(q);
   });
 });
 
-const leaderOptions = computed(() =>
-  eligibleMembers.value.map((emp) => ({
+const leaderOptions = computed(() => {
+  const q = picSearch.value.trim().toLowerCase();
+  const list = q
+    ? eligibleMembers.value.filter((emp) => {
+        const name = getEmpName(emp).toLowerCase();
+        const title = getEmpTitle(emp).toLowerCase();
+        const storeName = getEmpStore(emp).toLowerCase();
+        return (
+          name.includes(q) ||
+          title.includes(q) ||
+          storeName.includes(q) ||
+          String(emp.id) === String(form.value.project_leader_id)
+        );
+      })
+    : eligibleMembers.value;
+
+  return list.map((emp) => ({
     value: String(emp.id),
-    label: `${emp.user?.name || "Employee"}${
-      emp.job_information?.job_title
-        ? ` — ${emp.job_information.job_title}`
-        : ""
-    }${
-      emp.job_information?.work_location === "event" ? " [Event Staff]" : ""
+    label: `${getEmpName(emp)} — ${getEmpTitle(emp)}${
+      isEmpEventStaff(emp) ? " [Event Staff]" : ""
     }`,
-  }))
-);
+  }));
+});
 
 const toggleMember = (empId) => {
   const numericId = Number(empId);
@@ -499,41 +524,6 @@ onMounted(async () => {
               </Input>
             </div>
 
-            <!-- Priority -->
-            <div class="md:col-span-2">
-              <label class="block text-brand-dark text-base font-semibold mb-2"
-                >Priority *</label
-              >
-              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <label
-                  v-for="opt in [
-                    { value: 'low', label: 'Low', icon: Minus, bg: 'bg-gray-50', color: 'text-gray-600' },
-                    { value: 'medium', label: 'Medium', icon: Flag, bg: 'bg-yellow-50', color: 'text-yellow-600' },
-                    { value: 'high', label: 'High', icon: Zap, bg: 'bg-red-50', color: 'text-red-600' },
-                  ]"
-                  :key="opt.value"
-                  class="flex items-center justify-between w-full rounded-[14px] border border-[#DCDEDD] p-3.5 has-[:checked]:ring-2 has-[:checked]:ring-[#0C51D9] cursor-pointer transition-all"
-                >
-                  <div class="flex items-center gap-3">
-                    <div
-                      class="w-9 h-9 rounded-[10px] flex items-center justify-center"
-                      :class="opt.bg"
-                    >
-                      <component :is="opt.icon" class="w-4 h-4" :class="opt.color" />
-                    </div>
-                    <span class="text-brand-dark text-sm font-semibold">{{ opt.label }}</span>
-                  </div>
-                  <input
-                    type="radio"
-                    name="project_priority"
-                    :value="opt.value"
-                    class="w-4 h-4 accent-[#0C51D9]"
-                    v-model="form.priority"
-                  />
-                </label>
-              </div>
-            </div>
-
             <!-- Description -->
             <div class="md:col-span-2">
               <TextArea
@@ -572,7 +562,18 @@ onMounted(async () => {
           </div>
 
           <div class="space-y-5">
-            <div>
+            <div class="space-y-2">
+              <div class="relative">
+                <Search
+                  class="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2"
+                />
+                <input
+                  type="text"
+                  v-model="picSearch"
+                  placeholder="Search PIC by name, job title, or location..."
+                  class="w-full pl-10 pr-4 py-2 border border-[#DCDEDD] rounded-[12px] text-xs focus:border-[#0C51D9] focus:outline-none"
+                />
+              </div>
               <Select
                 id="project_leader_id"
                 name="project_leader_id"
@@ -637,15 +638,15 @@ onMounted(async () => {
                 >
                   <div class="flex items-center gap-3 min-w-0">
                     <img
-                      :src="getImageUrl(emp.user?.profile_photo, emp.user?.name)"
-                      :alt="emp.user?.name"
-                      @error="(e) => handleImageError(e, emp.user?.name)"
+                      :src="getImageUrl(getEmpPhoto(emp), getEmpName(emp))"
+                      :alt="getEmpName(emp)"
+                      @error="(e) => handleImageError(e, getEmpName(emp))"
                       class="w-9 h-9 rounded-full object-cover shrink-0"
                     />
                     <div class="min-w-0">
                       <div class="flex items-center gap-1.5 flex-wrap">
                         <p class="text-sm font-semibold text-brand-dark truncate">
-                          {{ emp.user?.name }}
+                          {{ getEmpName(emp) }}
                         </p>
                         <span
                           v-if="Number(form.project_leader_id) === Number(emp.id)"
@@ -654,15 +655,14 @@ onMounted(async () => {
                           PIC
                         </span>
                         <span
-                          v-if="emp.job_information?.work_location === 'event'"
+                          v-if="isEmpEventStaff(emp)"
                           class="px-1.5 py-0.5 rounded bg-purple-100 text-purple-700 text-[10px] font-bold"
                         >
                           Event Staff
                         </span>
                       </div>
                       <p class="text-xs text-brand-light truncate">
-                        {{ emp.job_information?.job_title || "Staff" }} •
-                        {{ emp.job_information?.store?.name || "Head Office" }}
+                        {{ getEmpTitle(emp) }} • {{ getEmpStore(emp) }}
                       </p>
                     </div>
                   </div>

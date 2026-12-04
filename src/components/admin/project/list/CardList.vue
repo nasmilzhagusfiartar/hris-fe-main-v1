@@ -50,13 +50,6 @@ defineProps({
       >
         {{ getProjectTypeLabel(data.type) }}
       </div>
-      <!-- Priority Badge Overlay -->
-      <div
-        class="absolute bottom-2 left-2 px-2 py-1 rounded-md text-xs font-semibold"
-        :class="getPriorityColor(data.priority)"
-      >
-        <span>{{ _.capitalize(data.priority) }}</span>
-      </div>
       <!-- Status Badge Overlay -->
       <div
         class="absolute bottom-2 right-2 px-2 py-1 rounded-md text-xs font-semibold"
