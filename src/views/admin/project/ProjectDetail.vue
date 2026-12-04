@@ -16,12 +16,18 @@ import {
   Store,
   Edit,
   Lock,
+  Play,
+  CheckCircle2,
+  XCircle,
+  AlertTriangle,
 } from "lucide-vue-next";
 import { useRoute } from "vue-router";
 import router from "@/router";
 import { onMounted, ref, computed } from "vue";
 import { formatDate, calculateDuration } from "@/utils/dateUtils";
 import { formatRupiah } from "@/utils/formatUtils";
+import { parseSalaryToInt, formatSalaryDisplay } from "@/utils/salaryFormat";
+import { useToastStore } from "@/stores/toast";
 import {
   getPriorityColor,
   getProjectStatusColor,
@@ -39,12 +45,130 @@ const route = useRoute();
 const id = route.params.id;
 
 const projectStore = useProjectStore();
-const { fetchProject } = projectStore;
+const { fetchProject, startProject, completeProject, cancelProject } = projectStore;
+const toast = useToastStore();
 
 const taskStore = useTaskStore();
 const { tasks } = storeToRefs(taskStore);
 
 const project = ref({});
+const actionLoading = ref(false);
+
+// Complete modal state
+const showCompleteModal = ref(false);
+const completeForm = ref({
+  actual_cost_display: "",
+  actual_sales_display: "",
+  cost_notes: "",
+});
+const completeError = ref("");
+const unfinishedTasks = ref([]);
+
+// Cancel modal state
+const showCancelModal = ref(false);
+const cancelReason = ref("");
+const cancelError = ref("");
+
+const handleStartProject = async () => {
+  actionLoading.value = true;
+  try {
+    const updated = await startProject(id);
+    if (updated) {
+      project.value = updated;
+      toast.success("Project started successfully.");
+    }
+  } catch (err) {
+    toast.error(err?.response?.data?.message || "Failed to start project.");
+  } finally {
+    actionLoading.value = false;
+  }
+};
+
+const openCompleteModal = () => {
+  completeForm.value = {
+    actual_cost_display: project.value.actual_cost != null ? formatSalaryDisplay(project.value.actual_cost) : "",
+    actual_sales_display: project.value.actual_sales != null ? formatSalaryDisplay(project.value.actual_sales) : "",
+    cost_notes: project.value.cost_notes || "",
+  };
+  completeError.value = "";
+  unfinishedTasks.value = [];
+  showCompleteModal.value = true;
+};
+
+const onActualCostInput = (e) => {
+  completeForm.value.actual_cost_display = formatSalaryDisplay(e.target.value);
+};
+
+const onActualSalesInput = (e) => {
+  completeForm.value.actual_sales_display = formatSalaryDisplay(e.target.value);
+};
+
+const submitCompleteProject = async () => {
+  completeError.value = "";
+  unfinishedTasks.value = [];
+
+  if (!String(completeForm.value.actual_cost_display || "").trim()) {
+    completeError.value = "Actual cost is required.";
+    return;
+  }
+  const requiresSales = project.value.supports_sales_target && project.value.target_sales !== null && project.value.target_sales !== undefined;
+  if (requiresSales && !String(completeForm.value.actual_sales_display || "").trim()) {
+    completeError.value = "Actual sales is required because this project has a Target Sales.";
+    return;
+  }
+
+  actionLoading.value = true;
+  try {
+    const payload = {
+      actual_cost: parseSalaryToInt(completeForm.value.actual_cost_display),
+      cost_notes: completeForm.value.cost_notes || null,
+    };
+    if (project.value.supports_sales_target && String(completeForm.value.actual_sales_display || "").trim() !== "") {
+      payload.actual_sales = parseSalaryToInt(completeForm.value.actual_sales_display);
+    }
+    const updated = await completeProject(id, payload);
+    if (updated) {
+      project.value = updated;
+      showCompleteModal.value = false;
+      toast.success("Project completed successfully.");
+    }
+  } catch (err) {
+    const resp = err?.response?.data;
+    completeError.value = resp?.message || "Failed to complete project.";
+    if (Array.isArray(resp?.data?.unfinished_tasks)) {
+      unfinishedTasks.value = resp.data.unfinished_tasks;
+    }
+  } finally {
+    actionLoading.value = false;
+  }
+};
+
+const openCancelModal = () => {
+  cancelReason.value = "";
+  cancelError.value = "";
+  showCancelModal.value = true;
+};
+
+const submitCancelProject = async () => {
+  cancelError.value = "";
+  if (cancelReason.value.trim().length < 10) {
+    cancelError.value = "Cancellation reason must be at least 10 characters.";
+    return;
+  }
+  actionLoading.value = true;
+  try {
+    const updated = await cancelProject(id, cancelReason.value.trim());
+    if (updated) {
+      project.value = updated;
+      showCancelModal.value = false;
+      toast.success("Project cancelled successfully.");
+    }
+  } catch (err) {
+    cancelError.value = err?.response?.data?.message || "Failed to cancel project.";
+  } finally {
+    actionLoading.value = false;
+  }
+};
 
 const handleFetchProject = async () => {
   try {
@@ -70,19 +194,16 @@ const hasBudgetAccess = computed(
 );
 
 const projectProgress = computed(() => {
-  if (tasks.value && tasks.value.length > 0) {
-    const totalTasks = tasks.value.length;
-    const completedTasks = tasks.value.filter(
-      (task) => task.status === "done"
-    ).length;
-    return Math.round((completedTasks / totalTasks) * 100);
-  }
-  if (project.value?.tasks && project.value.tasks.length > 0) {
-    const totalTasks = project.value.tasks.length;
-    const completedTasks = project.value.tasks.filter(
-      (task) => task.status === "done"
-    ).length;
-    return Math.round((completedTasks / totalTasks) * 100);
+  const sourceTasks =
+    tasks.value && tasks.value.length > 0
+      ? tasks.value
+      : project.value?.tasks || [];
+
+  if (sourceTasks.length > 0) {
+    const activeTasks = sourceTasks.filter((t) => t.status !== "cancelled");
+    if (activeTasks.length === 0) return 0;
+    const completedTasks = activeTasks.filter((t) => t.status === "done").length;
+    return Math.round((completedTasks / activeTasks.length) * 100);
   }
   if (
     project.value?.progress !== undefined &&
@@ -102,12 +223,17 @@ onMounted(async () => {
   <!-- Read-only notice when completed/cancelled -->
   <div
     v-if="project.is_read_only"
-    class="mb-4 p-4 rounded-[16px] bg-amber-50 border border-amber-200 flex items-center gap-3 text-amber-800 text-sm font-medium"
+    class="mb-4 p-4 rounded-[16px] bg-amber-50 border border-amber-200 flex items-start gap-3 text-amber-800 text-sm font-medium"
   >
-    <Lock class="w-4 h-4 shrink-0" />
-    <span>
-      This project is marked as <strong>{{ getProjectStatusLabel(project.status) }}</strong>. Tasks are read-only (only Super Admin / Admin can modify tasks).
-    </span>
+    <Lock class="w-4 h-4 shrink-0 mt-0.5" />
+    <div>
+      <span>
+        This project is marked as <strong>{{ getProjectStatusLabel(project.status) }}</strong> and is strictly read-only.
+      </span>
+      <p v-if="project.status === 'cancelled' && project.cancellation_reason" class="text-xs text-amber-700 mt-1">
+        <strong>Cancellation Reason:</strong> {{ project.cancellation_reason }}
+      </p>
+    </div>
   </div>
 
   <!-- Project Information Section -->
@@ -141,14 +267,50 @@ onMounted(async () => {
             {{ getProjectTypeLabel(project.type) }}
           </span>
           <span
+            v-if="project.is_overdue"
+            class="px-3 py-1 rounded-full text-xs font-semibold bg-red-600 text-white"
+          >
+            Overdue
+          </span>
+          <span
             v-if="project.status"
             class="px-3 py-1 rounded-full text-xs font-semibold"
             :class="getProjectStatusColor(project.status)"
           >
             {{ getProjectStatusLabel(project.status) }}
           </span>
+          <button
+            v-if="project.can_start"
+            type="button"
+            :disabled="actionLoading"
+            @click="handleStartProject"
+            class="px-3 py-1.5 rounded-[8px] bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold flex items-center gap-1.5 disabled:opacity-50"
+          >
+            <Play class="w-3.5 h-3.5" />
+            Start Project
+          </button>
+          <button
+            v-if="project.can_complete"
+            type="button"
+            :disabled="actionLoading"
+            @click="openCompleteModal"
+            class="px-3 py-1.5 rounded-[8px] bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold flex items-center gap-1.5 disabled:opacity-50"
+          >
+            <CheckCircle2 class="w-3.5 h-3.5" />
+            Complete Project
+          </button>
+          <button
+            v-if="project.can_cancel"
+            type="button"
+            :disabled="actionLoading"
+            @click="openCancelModal"
+            class="px-3 py-1.5 rounded-[8px] border border-red-300 text-red-600 hover:bg-red-50 text-xs font-semibold flex items-center gap-1.5 disabled:opacity-50"
+          >
+            <XCircle class="w-3.5 h-3.5" />
+            Cancel Project
+          </button>
           <RouterLink
-            v-if="can('project-edit') && project.id"
+            v-if="can('project-edit') && project.id && !project.is_read_only"
             :to="{ name: 'admin.projects.edit', params: { id: project.id } }"
             class="px-3 py-1.5 rounded-[8px] border border-[#DCDEDD] hover:border-[#0C51D9] text-xs font-semibold text-brand-dark flex items-center gap-1.5"
           >
@@ -418,5 +580,134 @@ onMounted(async () => {
   </div>
 
   <!-- Tasks Section -->
-  <TaskBoard :project="project" />
+  <TaskBoard :project="project" @updated="handleFetchProject" />
+
+  <!-- Complete Project Modal -->
+  <div
+    v-if="showCompleteModal"
+    class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+  >
+    <div class="bg-white rounded-[20px] max-w-lg w-full p-6 space-y-4 shadow-xl">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-bold text-brand-dark">Complete Project</h3>
+        <button type="button" @click="showCompleteModal = false" class="text-gray-400 hover:text-gray-600">&times;</button>
+      </div>
+
+      <div v-if="completeError" class="p-3 rounded-[12px] bg-red-50 border border-red-200 text-red-700 text-sm">
+        <p class="font-semibold">{{ completeError }}</p>
+        <ul v-if="unfinishedTasks.length > 0" class="mt-2 list-disc list-inside text-xs space-y-1">
+          <li v-for="ut in unfinishedTasks" :key="ut.id">
+            {{ ut.name }} <span class="uppercase font-semibold">({{ ut.status }})</span>
+          </li>
+        </ul>
+      </div>
+
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-semibold text-brand-dark mb-1">Actual Cost (Rp) *</label>
+          <input
+            type="text"
+            inputmode="numeric"
+            :value="completeForm.actual_cost_display"
+            @input="onActualCostInput"
+            placeholder="e.g. 12.500.000"
+            class="w-full px-3.5 py-2.5 border border-[#DCDEDD] rounded-[12px] text-sm focus:border-[#0C51D9] focus:outline-none"
+          />
+        </div>
+
+        <div v-if="project.supports_sales_target">
+          <label class="block text-xs font-semibold text-brand-dark mb-1">
+            Actual Sales (Rp) {{ project.target_sales != null ? '*' : '(Optional)' }}
+          </label>
+          <input
+            type="text"
+            inputmode="numeric"
+            :value="completeForm.actual_sales_display"
+            @input="onActualSalesInput"
+            placeholder="e.g. 50.000.000"
+            class="w-full px-3.5 py-2.5 border border-[#DCDEDD] rounded-[12px] text-sm focus:border-[#0C51D9] focus:outline-none"
+          />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-brand-dark mb-1">Cost Notes (Optional)</label>
+          <textarea
+            v-model="completeForm.cost_notes"
+            rows="3"
+            placeholder="Summary of actual spending or variance..."
+            class="w-full px-3.5 py-2.5 border border-[#DCDEDD] rounded-[12px] text-sm focus:border-[#0C51D9] focus:outline-none"
+          ></textarea>
+        </div>
+      </div>
+
+      <div class="flex justify-end gap-2 pt-2">
+        <button
+          type="button"
+          @click="showCompleteModal = false"
+          class="px-4 py-2 rounded-[8px] border border-[#DCDEDD] text-sm font-semibold text-gray-700 hover:bg-gray-50"
+        >
+          Cancel
+        </button>
+        <button
+          type="button"
+          :disabled="actionLoading"
+          @click="submitCompleteProject"
+          class="px-4 py-2 rounded-[8px] bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold disabled:opacity-50"
+        >
+          {{ actionLoading ? "Completing..." : "Confirm Complete" }}
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Cancel Project Modal -->
+  <div
+    v-if="showCancelModal"
+    class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+  >
+    <div class="bg-white rounded-[20px] max-w-md w-full p-6 space-y-4 shadow-xl">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-bold text-red-700 flex items-center gap-2">
+          <AlertTriangle class="w-5 h-5" /> Cancel Project
+        </h3>
+        <button type="button" @click="showCancelModal = false" class="text-gray-400 hover:text-gray-600">&times;</button>
+      </div>
+
+      <p class="text-xs text-gray-600">
+        Cancelling this project will mark it as read-only. Please provide a clear reason (minimum 10 characters).
+      </p>
+
+      <div v-if="cancelError" class="p-3 rounded-[12px] bg-red-50 border border-red-200 text-red-700 text-xs font-medium">
+        {{ cancelError }}
+      </div>
+
+      <div>
+        <label class="block text-xs font-semibold text-brand-dark mb-1">Cancellation Reason *</label>
+        <textarea
+          v-model="cancelReason"
+          rows="3"
+          placeholder="Explain why this project is being cancelled..."
+          class="w-full px-3.5 py-2.5 border border-[#DCDEDD] rounded-[12px] text-sm focus:border-red-500 focus:outline-none"
+        ></textarea>
+      </div>
+
+      <div class="flex justify-end gap-2 pt-2">
+        <button
+          type="button"
+          @click="showCancelModal = false"
+          class="px-4 py-2 rounded-[8px] border border-[#DCDEDD] text-sm font-semibold text-gray-700 hover:bg-gray-50"
+        >
+          Back
+        </button>
+        <button
+          type="button"
+          :disabled="actionLoading"
+          @click="submitCancelProject"
+          class="px-4 py-2 rounded-[8px] bg-red-600 hover:bg-red-700 text-white text-sm font-semibold disabled:opacity-50"
+        >
+          {{ actionLoading ? "Cancelling..." : "Confirm Cancel" }}
+        </button>
+      </div>
+    </div>
+  </div>
 </template>
