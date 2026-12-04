@@ -484,7 +484,7 @@ const submit = async () => {
                   <input v-model="fam.occupation" type="text" class="w-full px-3 py-2 border border-[#DCDEDD] rounded-lg bg-white text-sm" />
                 </div>
                 <div class="sm:col-span-2">
-                  <PhoneInput v-model="fam.phone" label="Phone Number (Optional)" placeholder="81234567890" />
+                  <PhoneInput v-model="fam.phone" label="Phone Number (Optional)" placeholder="081234567890" />
                 </div>
               </div>
               <div class="flex items-center justify-between">

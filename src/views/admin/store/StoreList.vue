@@ -823,9 +823,9 @@ onMounted(async () => {
               name="phone"
               v-model="form.phone"
               label="Store Phone Number (Optional)"
-              placeholder="81234567890"
+              placeholder="081234567890"
               :error="formErrors.phone?.[0] || ''"
-              hint="Indonesian mobile number without leading 0 (e.g. 81234567890)"
+              hint="Format: 08xxxxxxxxxx (10–13 digits)"
             />
           </div>
 

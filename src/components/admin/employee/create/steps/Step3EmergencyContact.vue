@@ -114,14 +114,14 @@ const form = computed({
               name="emergency_contact_phone"
               v-model="form.emergency_contact_phone"
               label="Phone Number"
-              placeholder="81234567890"
+              placeholder="081234567890"
               :required="true"
               :error="
                 props.errors?.['emergency_contacts.0.phone']?.join?.(', ') ||
                 props.errors?.emergency_contact_phone?.join?.(', ') ||
                 props.errors?.emergency_contact_phone
               "
-              hint="Indonesian mobile number without leading 0 (e.g. 81234567890)"
+              hint="Format: 08xxxxxxxxxx (10–13 digits)"
             />
           </div>
 

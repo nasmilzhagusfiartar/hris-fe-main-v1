@@ -9,34 +9,25 @@
       <span v-if="required" class="text-danger">*</span>
     </label>
 
-    <div
+    <input
+      :id="id"
+      :name="name"
+      type="tel"
+      inputmode="numeric"
+      :value="displayValue"
+      :placeholder="placeholder"
+      :required="required"
+      :disabled="disabled"
+      maxlength="13"
       :class="[
-        'flex items-center w-full border rounded-[16px] overflow-hidden transition-all duration-300 bg-white',
+        'w-full px-3.5 py-3 border rounded-[16px] bg-white text-brand-dark font-medium text-sm transition-all duration-300 focus:outline-none placeholder:text-gray-400',
         error
           ? 'border-[#DC2626] ring-2 ring-[#DC2626]/20'
-          : 'border-[#DCDEDD] hover:border-[#0C51D9] focus-within:border-[#0C51D9] focus-within:ring-2 focus-within:ring-[#0C51D9]/15',
+          : 'border-[#DCDEDD] hover:border-[#0C51D9] focus:border-[#0C51D9] focus:ring-2 focus:ring-[#0C51D9]/15',
         disabled ? 'bg-gray-50 opacity-75 cursor-not-allowed' : '',
       ]"
-    >
-      <span
-        class="inline-flex items-center px-3.5 py-3 text-sm font-semibold text-gray-700 bg-gray-50 border-r border-[#DCDEDD] select-none shrink-0"
-      >
-        +62
-      </span>
-      <input
-        :id="id"
-        :name="name"
-        type="tel"
-        inputmode="numeric"
-        :value="localDigits"
-        :placeholder="placeholder"
-        :required="required"
-        :disabled="disabled"
-        maxlength="12"
-        class="w-full px-3.5 py-3 bg-transparent text-brand-dark font-medium text-sm focus:outline-none placeholder:text-gray-400"
-        @input="onInput"
-      />
-    </div>
+      @input="onInput"
+    />
 
     <p v-if="error" class="mt-1.5 text-xs text-danger font-medium">
       {{ error }}
@@ -49,10 +40,7 @@
 
 <script setup>
 import { computed } from "vue";
-import {
-  stripToLocalIndonesianDigits,
-  toIndonesianE164,
-} from "@/utils/phoneFormat";
+import { normalizeToLocalIndonesianPhone } from "@/utils/phoneFormat";
 
 const props = defineProps({
   modelValue: {
@@ -73,7 +61,7 @@ const props = defineProps({
   },
   placeholder: {
     type: String,
-    default: "81234567890",
+    default: "081234567890",
   },
   required: {
     type: Boolean,
@@ -95,13 +83,13 @@ const props = defineProps({
 
 const emit = defineEmits(["update:modelValue"]);
 
-const localDigits = computed(() =>
-  stripToLocalIndonesianDigits(props.modelValue)
+const displayValue = computed(() =>
+  normalizeToLocalIndonesianPhone(props.modelValue)
 );
 
 const onInput = (event) => {
-  const cleaned = stripToLocalIndonesianDigits(event.target.value);
-  event.target.value = cleaned;
-  emit("update:modelValue", cleaned ? toIndonesianE164(cleaned) : "");
+  const normalized = normalizeToLocalIndonesianPhone(event.target.value);
+  event.target.value = normalized;
+  emit("update:modelValue", normalized);
 };
 </script>

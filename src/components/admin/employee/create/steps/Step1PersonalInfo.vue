@@ -472,10 +472,10 @@ const setHighestEducation = (index: number) => {
               name="phone"
               v-model="form.phone"
               label="Phone Number"
-              placeholder="81234567890"
+              placeholder="081234567890"
               :required="true"
               :error="errors?.phone?.join(', ')"
-              hint="Indonesian mobile number without leading 0 (e.g. 81234567890)"
+              hint="Format: 08xxxxxxxxxx (10–13 digits)"
             />
           </div>
 
@@ -1059,7 +1059,7 @@ const setHighestEducation = (index: number) => {
                   :name="`family_members[${idx}][phone]`"
                   v-model="fam.phone"
                   label="Phone Number (Optional)"
-                  placeholder="81234567890"
+                  placeholder="081234567890"
                   :error="errors?.[`family_members.${idx}.phone`]?.join(', ') || ''"
                 />
               </div>

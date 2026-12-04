@@ -121,7 +121,7 @@ const submit = async () => {
               name="phone"
               v-model="form.phone"
               label="Phone Number"
-              placeholder="81234567890"
+              placeholder="081234567890"
               :required="true"
               :error="errors.phone?.[0] || ''"
             />
@@ -202,7 +202,7 @@ const submit = async () => {
                 name="emergency_contact_phone"
                 v-model="form.emergency_contact_phone"
                 label="Emergency Phone"
-                placeholder="81234567890"
+                placeholder="081234567890"
                 :error="errors.emergency_contact_phone?.[0] || ''"
               />
               <div>
