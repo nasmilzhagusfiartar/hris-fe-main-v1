@@ -28,6 +28,8 @@ import { can } from "@/helpers/permissionHelper";
 import { translateApiMessage } from "@/utils/apiMessage";
 import { useDismissibleModal } from "@/composables/useDismissibleModal";
 import Pagination from "@/components/common/Pagination.vue";
+import PhoneInput from "@/components/common/form/PhoneInput.vue";
+import { formatIndonesianPhone } from "@/utils/phoneFormat";
 import SearchInput from "@/components/common/SearchInput.vue";
 import FilterSelect from "@/components/common/FilterSelect.vue";
 
@@ -119,6 +121,7 @@ const form = ref({
   brand: "Toys City",
   city: "",
   address: "",
+  phone: "",
   head_user_id: "",
   is_active: true,
 });
@@ -159,6 +162,7 @@ const openEditModal = (item) => {
     brand: item.brand || (item.type === "head_office" ? "PT Hero Intiputra" : "Toys City"),
     city: item.city || "",
     address: item.address || "",
+    phone: item.phone || "",
     head_user_id: item.head_user_id ? String(item.head_user_id) : "",
     is_active: Boolean(item.is_active),
   };
@@ -203,6 +207,7 @@ const handleSubmit = async () => {
       brand: form.value.brand,
       city: form.value.city,
       address: form.value.address || null,
+      phone: form.value.phone || null,
       head_user_id: form.value.type === "store" && form.value.head_user_id ? Number(form.value.head_user_id) : null,
       is_active: Boolean(form.value.is_active),
     };
@@ -414,6 +419,9 @@ onMounted(async () => {
                       </p>
                       <p v-if="item.address" class="text-xs text-gray-500 mt-0.5 line-clamp-1">
                         {{ item.address }}
+                      </p>
+                      <p v-if="item.phone" class="text-xs text-gray-500 mt-0.5">
+                        {{ formatIndonesianPhone(item.phone) }}
                       </p>
                     </div>
                   </div>
@@ -807,6 +815,18 @@ onMounted(async () => {
               class="w-full px-3.5 py-2.5 text-sm border border-[#DCDEDD] rounded-xl focus:outline-none focus:border-[#0C51D9]"
             ></textarea>
             <p v-if="formErrors.address" class="text-xs text-red-600 mt-1">{{ formErrors.address[0] }}</p>
+          </div>
+
+          <div>
+            <PhoneInput
+              id="store_phone"
+              name="phone"
+              v-model="form.phone"
+              label="Store Phone Number (Optional)"
+              placeholder="81234567890"
+              :error="formErrors.phone?.[0] || ''"
+              hint="Indonesian mobile number without leading 0 (e.g. 81234567890)"
+            />
           </div>
 
           <div>

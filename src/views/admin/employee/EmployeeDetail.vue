@@ -1004,6 +1004,7 @@ onMounted(() => {
                 {{ capitalize(fam.relationship) }}
                 <span v-if="fam.occupation"> &middot; {{ fam.occupation }}</span>
                 <span v-if="fam.date_of_birth"> &middot; DOB: {{ formatDate(fam.date_of_birth) }}</span>
+                <span v-if="fam.phone"> &middot; {{ formatIndonesianPhone(fam.phone) }}</span>
               </p>
             </div>
             <span

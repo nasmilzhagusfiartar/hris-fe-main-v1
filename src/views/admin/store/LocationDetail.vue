@@ -18,6 +18,7 @@ import {
   ShieldAlert,
   Calendar,
   Sparkles,
+  Phone,
 } from "lucide-vue-next";
 import ConfirmationModal from "@/components/common/ConfirmationModal.vue";
 import { useStoreStore } from "@/stores/store";
@@ -27,6 +28,7 @@ import { useAuthStore } from "@/stores/auth";
 import { useToastStore } from "@/stores/toast";
 import { can } from "@/helpers/permissionHelper";
 import { getImageUrl, handleImageError } from "@/helpers/imageHelper";
+import { formatIndonesianPhone } from "@/utils/phoneFormat";
 import { useDismissibleModal } from "@/composables/useDismissibleModal";
 import {
   getProjectStatusColor,
@@ -276,6 +278,10 @@ onMounted(loadLocation);
               </div>
               <p v-if="location.address" class="text-sm text-gray-500">
                 {{ location.address }}
+              </p>
+              <p v-if="location.phone" class="text-sm text-gray-600 flex items-center gap-1.5 mt-1">
+                <Phone class="w-3.5 h-3.5 text-gray-400" />
+                <span>{{ formatIndonesianPhone(location.phone) }}</span>
               </p>
             </div>
           </div>

@@ -220,6 +220,7 @@ const addFamilyMemberRow = () => {
     relationship: "spouse",
     date_of_birth: "",
     occupation: "",
+    phone: "",
     is_dependent: false,
   });
   openSections.value.family = true;
@@ -1051,6 +1052,16 @@ const setHighestEducation = (index: number) => {
               <div>
                 <label class="block text-xs font-semibold text-brand-dark mb-1">Occupation</label>
                 <input v-model="fam.occupation" type="text" placeholder="Optional" class="w-full px-3 py-2 border border-[#DCDEDD] rounded-[10px] bg-white text-sm" />
+              </div>
+              <div class="md:col-span-2" :data-field="`family_members.${idx}.phone`">
+                <PhoneInput
+                  :id="`family_phone_${idx}`"
+                  :name="`family_members[${idx}][phone]`"
+                  v-model="fam.phone"
+                  label="Phone Number (Optional)"
+                  placeholder="81234567890"
+                  :error="errors?.[`family_members.${idx}.phone`]?.join(', ') || ''"
+                />
               </div>
             </div>
             <div class="flex items-center justify-between pt-1">

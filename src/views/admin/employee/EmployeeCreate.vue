@@ -631,6 +631,7 @@ const handleSubmit = async () => {
         formData.append(`family_members[${idx}][relationship]`, fam.relationship || "spouse");
         if (fam.date_of_birth) formData.append(`family_members[${idx}][date_of_birth]`, fam.date_of_birth);
         if (fam.occupation) formData.append(`family_members[${idx}][occupation]`, fam.occupation);
+        if (fam.phone) formData.append(`family_members[${idx}][phone]`, fam.phone);
         formData.append(`family_members[${idx}][is_dependent]`, fam.is_dependent ? "1" : "0");
       });
 
