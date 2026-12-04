@@ -10,6 +10,7 @@ import {
   Mail,
 } from "lucide-vue-next";
 import { Input, TextArea, Select } from "@/components/common/form";
+import PhoneInput from "@/components/common/form/PhoneInput.vue";
 import RightSidebarStep3 from "@/components/admin/employee/create/RightSidebarStep3.vue";
 import { focusAndHighlightField } from "@/utils/focusFormField";
 
@@ -108,23 +109,20 @@ const form = computed({
 
           <!-- Emergency Contact Phone -->
           <div class="mb-4" data-field="emergency_contacts.0.phone">
-            <Input
+            <PhoneInput
               id="emergency_contact_phone"
               name="emergency_contact_phone"
               v-model="form.emergency_contact_phone"
-              label="Phone Number *"
-              placeholder="+1 (555) 123-4567"
+              label="Phone Number"
+              placeholder="81234567890"
+              :required="true"
               :error="
                 props.errors?.['emergency_contacts.0.phone']?.join?.(', ') ||
                 props.errors?.emergency_contact_phone?.join?.(', ') ||
                 props.errors?.emergency_contact_phone
               "
-              required
-            >
-              <template #icon>
-                <Phone class="w-5 h-5 text-gray-400" />
-              </template>
-            </Input>
+              hint="Indonesian mobile number without leading 0 (e.g. 81234567890)"
+            />
           </div>
 
           <!-- Emergency Contact Email -->

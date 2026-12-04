@@ -3,6 +3,7 @@ import { ref, onMounted, computed } from "vue";
 import { getStatusColor, getLevelColor } from "@/utils/styleHelpers.js";
 import { formatDateLong as formatDate, formatTenureAtHip } from "@/utils/dateUtils.js";
 import { formatWorkPeriod } from "@/utils/formatMonthYear";
+import { formatIndonesianPhone } from "@/utils/phoneFormat";
 import {
   formatRupiah as formatCurrency,
   capitalize,
@@ -517,7 +518,7 @@ onMounted(() => {
           <div class="flex justify-between items-center">
             <span class="text-brand-light text-base">Phone</span>
             <span class="text-brand-dark text-base font-medium">
-              {{ employee.phone }}
+              {{ formatIndonesianPhone(employee.phone) }}
             </span>
           </div>
           <div class="flex justify-between items-center">
@@ -612,7 +613,7 @@ onMounted(() => {
           <div class="flex justify-between items-center">
             <span class="text-brand-light text-base">Phone</span>
             <span class="text-brand-dark text-base font-medium">
-              {{ employee.emergency_contacts[0].phone }}
+              {{ formatIndonesianPhone(employee.emergency_contacts[0].phone) }}
             </span>
           </div>
           <div class="flex justify-between items-center">

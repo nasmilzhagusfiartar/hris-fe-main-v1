@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Input, PasswordInput, TextArea, Select } from "@/components/common/form";
+import PhoneInput from "@/components/common/form/PhoneInput.vue";
 import {
   User,
   Mail,
@@ -464,20 +465,17 @@ const setHighestEducation = (index: number) => {
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
-          <div class="mb-4">
-            <Input
+          <div class="mb-4" data-field="phone">
+            <PhoneInput
               id="phone"
               name="phone"
-              type="tel"
               v-model="form.phone"
-              label="Phone Number *"
-              placeholder="+1 (555) 123-4567"
+              label="Phone Number"
+              placeholder="81234567890"
+              :required="true"
               :error="errors?.phone?.join(', ')"
-            >
-              <template #icon>
-                <Phone class="h-5 w-5 text-gray-400" />
-              </template>
-            </Input>
+              hint="Indonesian mobile number without leading 0 (e.g. 81234567890)"
+            />
           </div>
 
           <div class="mb-4">

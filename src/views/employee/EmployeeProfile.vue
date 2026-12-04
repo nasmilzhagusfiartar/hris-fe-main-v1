@@ -8,6 +8,7 @@ import { storeToRefs } from "pinia";
 import { getStatusColor, getLevelColor } from "@/utils/styleHelpers.js";
 import { formatDateLong as formatDate, formatTenureAtHip } from "@/utils/dateUtils.js";
 import { formatWorkPeriod } from "@/utils/formatMonthYear";
+import { formatIndonesianPhone } from "@/utils/phoneFormat";
 import {
   formatRupiah as formatCurrency,
   capitalize,
@@ -307,7 +308,7 @@ onMounted(() => {
             <div class="flex justify-between items-center">
               <span class="text-brand-light text-base">Phone</span>
               <span class="text-brand-dark text-base font-medium">{{
-                profile?.phone || "-"
+                formatIndonesianPhone(profile?.phone)
               }}</span>
             </div>
             <div class="flex justify-between items-center">
@@ -584,7 +585,7 @@ onMounted(() => {
             <div class="flex justify-between items-center">
               <span class="text-brand-light text-base">Phone Number</span>
               <span class="text-brand-dark text-base font-medium">{{
-                profile.emergency_contacts[0]?.phone || "-"
+                formatIndonesianPhone(profile.emergency_contacts[0]?.phone)
               }}</span>
             </div>
             <div class="flex justify-between items-center">

@@ -9,6 +9,7 @@ import {
 
 import { formatTenureAtHip } from "@/utils/dateUtils";
 import { formatWorkPeriod } from "@/utils/formatMonthYear";
+import { formatIndonesianPhone } from "@/utils/phoneFormat";
 
 interface Props {
   step1Data: any;
@@ -126,7 +127,7 @@ const formatText = (text: string) => {
             Phone Number
           </p>
           <p class="text-brand-dark text-base font-semibold">
-            {{ step1Data.phone || "-" }}
+            {{ formatIndonesianPhone(step1Data.phone) }}
           </p>
         </div>
         <div>
@@ -440,7 +441,7 @@ const formatText = (text: string) => {
             Phone Number
           </p>
           <p class="text-brand-dark text-base font-semibold">
-            {{ step3Data.emergency_contact_phone || "-" }}
+            {{ formatIndonesianPhone(step3Data.emergency_contact_phone) }}
           </p>
         </div>
         <div>
