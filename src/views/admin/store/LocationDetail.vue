@@ -17,7 +17,9 @@ import {
   XCircle,
   ShieldAlert,
   Calendar,
+  Sparkles,
 } from "lucide-vue-next";
+import ConfirmationModal from "@/components/common/ConfirmationModal.vue";
 import { useStoreStore } from "@/stores/store";
 import { useProjectStore } from "@/stores/project";
 import { useEmployeeStore } from "@/stores/employee";
@@ -55,6 +57,8 @@ const forbidden = ref(false);
 const showAssignHeadModal = ref(false);
 const savingHead = ref(false);
 const selectedHeadUserId = ref("");
+const showGenerateTeamsModal = ref(false);
+const generatingTeams = ref(false);
 
 const isStoreHeadUser = computed(() => Boolean(authStore.user?.is_store_head));
 const canAssignHead = computed(() => can("store-edit"));
@@ -155,6 +159,26 @@ const handleSaveHead = async () => {
     toast.error(err?.response?.data?.message || "Failed to update store head.");
   } finally {
     savingHead.value = false;
+  }
+};
+
+const handleGenerateDefaultTeams = async () => {
+  if (!location.value) return;
+  generatingTeams.value = true;
+  try {
+    const res = await storeStore.generateDefaultTeams(location.value.id);
+    const createdCount = Number(res?.data?.created_count || 0);
+    if (createdCount > 0) {
+      toast.success(`${createdCount} ${createdCount === 1 ? "team" : "teams"} created.`);
+    } else {
+      toast.info("All default teams already exist (0 teams created).");
+    }
+    showGenerateTeamsModal.value = false;
+    await loadLocation();
+  } catch (err) {
+    toast.error(err?.response?.data?.message || "Failed to generate default teams.");
+  } finally {
+    generatingTeams.value = false;
   }
 };
 
@@ -377,7 +401,17 @@ onMounted(loadLocation);
             </button>
           </div>
 
-          <div class="flex items-center gap-2">
+          <div class="flex flex-wrap items-center gap-2">
+            <button
+              v-if="activeTab === 'teams' && location.type === 'store' && can('team-create')"
+              type="button"
+              :disabled="generatingTeams"
+              @click="showGenerateTeamsModal = true"
+              class="rounded-[12px] border border-[#0C51D9] bg-blue-50/60 hover:bg-blue-50 px-4 py-2.5 text-[#0C51D9] text-sm font-semibold inline-flex items-center gap-2 transition-colors cursor-pointer disabled:opacity-50"
+            >
+              <Sparkles class="w-4 h-4" />
+              <span>Generate Default Teams</span>
+            </button>
             <button
               v-if="activeTab === 'teams' && can('team-create')"
               type="button"
@@ -627,5 +661,17 @@ onMounted(loadLocation);
         </div>
       </div>
     </div>
+
+    <ConfirmationModal
+      :show="showGenerateTeamsModal"
+      title="Generate Default Teams"
+      :message="`Generate missing default teams (Store Management, Cashier, Warehouse, E-Commerce, IT Support, Sales Counter) for '${location?.name || ''}'? Existing teams will not be duplicated.`"
+      confirmText="Generate Teams"
+      cancelText="Cancel"
+      type="info"
+      :loading="generatingTeams"
+      @confirm="handleGenerateDefaultTeams"
+      @cancel="showGenerateTeamsModal = false"
+    />
   </div>
 </template>

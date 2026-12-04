@@ -71,6 +71,20 @@ export const useStoreStore = defineStore("store", {
       }
     },
 
+    async generateDefaultTeams(id) {
+      this.loading = true;
+      this.error = null;
+      try {
+        const response = await axiosInstance.post(`/stores/${id}/generate-default-teams`);
+        return response.data;
+      } catch (error) {
+        this.error = handleError(error);
+        throw error;
+      } finally {
+        this.loading = false;
+      }
+    },
+
     async createStore(payload) {
       this.loading = true;
       this.error = null;
