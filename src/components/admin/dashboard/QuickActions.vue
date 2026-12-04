@@ -4,8 +4,9 @@ import { RouterLink } from "vue-router";
 import { useI18n } from "vue-i18n";
 import { useDashboardStore } from "@/stores/dashboard";
 import { useAuthStore } from "@/stores/auth";
-import { can } from "@/helpers/permissionHelper";
+import { can, canOneOf } from "@/helpers/permissionHelper";
 import { quickActionsConfig } from "@/config/quickActions";
+import { getQuickActionsSubtitle } from "@/utils/pageMeta";
 
 const { t, te } = useI18n();
 const dashboardStore = useDashboardStore();
@@ -29,25 +30,8 @@ const visibleActions = computed(() => {
 });
 
 const quickActionsSubtitle = computed(() => {
-  const roles = (authStore.user?.roles || []).map((r: any) =>
-    typeof r === "string" ? r.toLowerCase() : (r?.name || "").toLowerCase()
-  );
-  if (roles.includes("super-admin") || roles.includes("admin")) {
-    return "Administrative shortcuts across HRIS and security modules";
-  }
-  if (roles.includes("security")) {
-    return "Security monitoring, threat intelligence, and audit shortcuts";
-  }
-  if (roles.includes("finance")) {
-    return "Payroll processing and financial reporting shortcuts";
-  }
-  if (roles.includes("hr")) {
-    return "Employee management, attendance, and HR workflow shortcuts";
-  }
-  if (roles.includes("manager")) {
-    return "Team attendance, leave approvals, and store operations shortcuts";
-  }
-  return "Your daily personal workspace shortcuts";
+  void authStore.user?.permissions;
+  return getQuickActionsSubtitle(can, canOneOf);
 });
 
 const getBadgeValue = (badgeKey?: string): number => {

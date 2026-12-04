@@ -21,7 +21,8 @@ import { axiosInstance } from "@/plugins/axios";
 import { useAuthStore } from "@/stores/auth";
 import { useOptionStore } from "@/stores/option";
 import { storeToRefs } from "pinia";
-import { can } from "@/helpers/permissionHelper";
+import { can, canOneOf } from "@/helpers/permissionHelper";
+import { getPageTitleOverride, getPageSubtitle } from "@/utils/pageMeta";
 import { getImageUrl, handleImageError } from "@/helpers/imageHelper";
 import FilterSelect from "@/components/common/FilterSelect.vue";
 
@@ -80,185 +81,187 @@ const isEmployeeOnly = computed(() => {
 });
 
 // Frontend Menu / Page index (searched locally without API request)
-const menuCatalog = [
-  {
-    id: "menu-dashboard",
-    title: "Dashboard Overview",
-    subtitle: "Home • Statistics & key metrics summary",
-    keywords: ["dashboard", "home", "overview", "statistics"],
-    route: { name: "admin.dashboard" },
-    roles: ["manager", "admin", "hr", "finance", "employee"],
-  },
-  {
-    id: "menu-employees",
-    title: "Employees",
-    subtitle: "Management • Manage all employee records",
-    keywords: ["employees", "staff", "hr", "directory"],
-    route: { name: "admin.employees" },
-    roles: ["manager", "admin", "hr"],
-    permission: "employee-menu",
-  },
-  {
-    id: "menu-employee-create",
-    title: "Add New Employee",
-    subtitle: "Form • Create a new employee profile",
-    keywords: ["add employee", "create employee", "new employee", "recruit"],
-    route: { name: "admin.employees.create" },
-    roles: ["manager", "admin", "hr"],
-    permission: "employee-create",
-  },
-  {
-    id: "menu-teams",
-    title: "Our Teams",
-    subtitle: "Management • Manage teams and department units",
-    keywords: ["teams", "department", "division", "organization"],
-    route: { name: "admin.teams" },
-    roles: ["manager", "admin", "hr"],
-    permission: "team-menu",
-  },
-  {
-    id: "menu-team-create",
-    title: "Create New Team",
-    subtitle: "Form • Create a new team or organizational unit",
-    keywords: ["create team", "add team", "new team"],
-    route: { name: "admin.team.create" },
-    roles: ["manager", "admin", "hr"],
-    permission: "team-create",
-  },
-  {
-    id: "menu-attendances",
-    title: "Attendance & Leave Management",
-    subtitle: "Management • Manage attendance and leave approvals",
-    keywords: ["attendance", "leave", "approval", "clock"],
-    route: { name: "admin.attendances" },
-    roles: ["manager", "admin", "hr", "finance"],
-    permission: "attendance-menu",
-  },
-  {
-    id: "menu-projects",
-    title: "Projects & Tasks",
-    subtitle: "Management • Manage projects and task boards",
-    keywords: ["projects", "tasks", "kanban", "board"],
-    route: { name: "admin.projects" },
-    roles: ["manager", "admin", "hr"],
-    permission: "project-menu",
-  },
-  {
-    id: "menu-payroll",
-    title: "Payroll",
-    subtitle: "Management • Manage payroll and salary disbursements",
-    keywords: ["payroll", "salary", "finance", "payment"],
-    route: { name: "admin.payroll.dashboard" },
-    roles: ["manager", "admin", "finance"],
-    permission: "payroll-menu",
-  },
-  {
-    id: "menu-brand-protection",
-    title: "Brand Protection & Email Breach (CTI)",
-    subtitle: "Cyber Threat Intel • Monitor domains, SSL, DNS & email breaches",
-    keywords: ["brand protection", "cti", "breach", "typosquatting", "ssl", "dns", "email"],
-    route: { name: "admin.cti.brand-protection" },
-    roles: ["manager", "admin", "hr", "security"],
-  },
-  {
-    id: "menu-audit-user",
-    title: "Audit User & Session Info",
-    subtitle: "Cyber Threat Intel • User session & device information",
-    keywords: ["audit", "session", "user", "log", "cti"],
-    route: { name: "admin.cti.audit-user" },
-    roles: ["manager", "admin", "hr", "security"],
-  },
-  {
-    id: "menu-reports",
-    title: "Reports",
-    subtitle: "Others • Executive reports & PDF export",
-    keywords: ["reports", "analytics", "pdf", "export"],
-    route: { name: "admin.reports" },
-    roles: ["manager", "admin", "hr", "finance"],
-  },
-  {
-    id: "menu-roles",
-    title: "Roles & Access Control",
-    subtitle: "Management • Manage user roles",
-    keywords: ["roles", "access control", "rbac"],
-    route: { name: "admin.roles" },
-    roles: ["super-admin"],
-  },
-  {
-    id: "menu-permissions",
-    title: "Permissions",
-    subtitle: "Management • System module permission list",
-    keywords: ["permissions", "access", "rbac"],
-    route: { name: "admin.permissions" },
-    roles: ["super-admin"],
-  },
-  {
-    id: "menu-settings",
-    title: "Settings",
-    subtitle: "Others • HIP HRIS application configuration",
-    keywords: ["settings", "configuration", "preferences"],
-    route: { name: "admin.settings" },
-    roles: ["manager", "admin", "hr"],
-  },
-  {
-    id: "menu-clock",
-    title: "Clock In / Clock Out",
-    subtitle: "Workspace • Record your daily attendance",
-    keywords: ["clock in", "clock out", "check in", "check out", "attendance"],
-    route: { name: "employee.attendance.clock" },
-    roles: ["employee", "manager", "admin", "hr", "finance"],
-  },
-  {
-    id: "menu-my-attendance",
-    title: "My Attendance & Leave Request",
-    subtitle: "Workspace • Personal attendance history & leave requests",
-    keywords: ["my attendance", "leave request", "request leave"],
-    route: { name: "employee.attendance.my-attendances" },
-    roles: ["employee", "manager", "admin", "hr", "finance"],
-  },
-  {
-    id: "menu-my-payslips",
-    title: "My Payslips",
-    subtitle: "Workspace • View and download monthly payslips",
-    keywords: ["payslips", "salary", "payroll"],
-    route: { name: "employee.payslips" },
-    roles: ["employee", "manager", "admin", "hr", "finance"],
-  },
-  {
-    id: "menu-my-team",
-    title: "My Team",
-    subtitle: "Workspace • View your team members and team projects",
-    keywords: ["my team", "team members"],
-    route: { name: "employee.team" },
-    roles: ["employee", "manager", "admin", "hr", "finance"],
-  },
-  {
-    id: "menu-my-profile",
-    title: "My Profile",
-    subtitle: "Workspace • Manage personal information and account",
-    keywords: ["profile", "account", "password"],
-    route: { name: "employee.profile" },
-    roles: ["employee", "manager", "admin", "hr", "finance"],
-  },
-];
+const menuCatalog = computed(() => {
+  void user.value?.permissions;
+  const hasBrandProtection = can("cti.brand-protection.view");
+
+  return [
+    {
+      id: "menu-dashboard",
+      title: "Dashboard Overview",
+      subtitle: `Home • ${getPageSubtitle("admin_dashboard", can, canOneOf)}`,
+      keywords: ["dashboard", "home", "overview", "statistics"],
+      route: { name: "admin.dashboard" },
+      permission: "dashboard-view",
+    },
+    {
+      id: "menu-employees",
+      title: "Employees",
+      subtitle: `Management • ${getPageSubtitle("admin_employees", can, canOneOf)}`,
+      keywords: ["employees", "staff", "hr", "directory"],
+      route: { name: "admin.employees" },
+      permission: "employee-list",
+    },
+    {
+      id: "menu-employee-create",
+      title: "Add New Employee",
+      subtitle: "Form • Create a new employee profile",
+      keywords: ["add employee", "create employee", "new employee", "recruit"],
+      route: { name: "admin.employees.create" },
+      permission: "employee-create",
+    },
+    {
+      id: "menu-teams",
+      title: "Our Teams",
+      subtitle: `Management • ${getPageSubtitle("admin_teams", can, canOneOf)}`,
+      keywords: ["teams", "department", "division", "organization"],
+      route: { name: "admin.teams" },
+      permission: "team-menu",
+    },
+    {
+      id: "menu-team-create",
+      title: "Create New Team",
+      subtitle: "Form • Create a new team or organizational unit",
+      keywords: ["create team", "add team", "new team"],
+      route: { name: "admin.team.create" },
+      permission: "team-create",
+    },
+    {
+      id: "menu-attendances",
+      title: "Attendance & Leave",
+      subtitle: `Management • ${getPageSubtitle("admin_attendances", can, canOneOf)}`,
+      keywords: ["attendance", "leave", "approval", "clock"],
+      route: { name: "admin.attendances" },
+      permission: "attendance-menu",
+    },
+    {
+      id: "menu-projects",
+      title: "Projects & Tasks",
+      subtitle: `Management • ${getPageSubtitle("admin_projects", can, canOneOf)}`,
+      keywords: ["projects", "tasks", "kanban", "board"],
+      route: { name: "admin.projects" },
+      permission: "project-menu",
+    },
+    {
+      id: "menu-payroll",
+      title: "Payroll",
+      subtitle: `Management • ${getPageSubtitle("admin_payroll_dashboard", can, canOneOf)}`,
+      keywords: ["payroll", "salary", "finance", "payment"],
+      route: { name: "admin.payroll.dashboard" },
+      permission: "payroll-menu",
+    },
+    {
+      id: "menu-brand-protection",
+      title: getPageTitleOverride("admin_cti_brand-protection", can) || "Email Breach",
+      subtitle: `Cyber Threat Intel • ${getPageSubtitle("admin_cti_brand-protection", can, canOneOf)}`,
+      keywords: hasBrandProtection
+        ? ["brand protection", "cti", "breach", "typosquatting", "ssl", "dns", "email"]
+        : ["email breach", "breach", "email", "cti"],
+      route: { name: "admin.cti.brand-protection" },
+      permissionAny: ["cti.brand-protection.view", "cti.email-breach.check-any", "cti.email-breach.check-own", "cti-menu"],
+    },
+    {
+      id: "menu-audit-user",
+      title: "Audit Log",
+      subtitle: `Cyber Threat Intel • ${getPageSubtitle("admin_cti_audit-user", can, canOneOf)}`,
+      keywords: ["audit", "session", "user", "log", "cti"],
+      route: { name: "admin.cti.audit-user" },
+      permission: "audit-log.view",
+    },
+    {
+      id: "menu-reports",
+      title: "Reports",
+      subtitle: `Others • ${getPageSubtitle("admin_reports", can, canOneOf)}`,
+      keywords: ["reports", "analytics", "pdf", "export"],
+      route: { name: "admin.reports" },
+      permission: "report-view",
+    },
+    {
+      id: "menu-roles",
+      title: "Roles & Access Control",
+      subtitle: "Management • Manage user roles",
+      keywords: ["roles", "access control", "rbac"],
+      route: { name: "admin.roles" },
+      roles: ["super-admin"],
+    },
+    {
+      id: "menu-permissions",
+      title: "Permissions",
+      subtitle: "Management • System module permission list",
+      keywords: ["permissions", "access", "rbac"],
+      route: { name: "admin.permissions" },
+      roles: ["super-admin"],
+    },
+    {
+      id: "menu-settings",
+      title: "Settings",
+      subtitle: `Others • ${getPageSubtitle("admin_settings", can, canOneOf)}`,
+      keywords: ["settings", "configuration", "preferences"],
+      route: { name: "admin.settings" },
+      permissionAny: ["setting-menu", "setting-view"],
+    },
+    {
+      id: "menu-clock",
+      title: "Clock In / Clock Out",
+      subtitle: `Workspace • ${getPageSubtitle("employee_attendance_clock", can, canOneOf)}`,
+      keywords: ["clock in", "clock out", "check in", "check out", "attendance"],
+      route: { name: "employee.attendance.clock" },
+      permissionAny: ["attendance-check-in", "attendance-check-out"],
+    },
+    {
+      id: "menu-my-attendance",
+      title: "My Attendance & Leave Request",
+      subtitle: `Workspace • ${getPageSubtitle("employee_attendance_my-attendances", can, canOneOf)}`,
+      keywords: ["my attendance", "leave request", "request leave"],
+      route: { name: "employee.attendance.my-attendances" },
+      permissionAny: ["attendance-my-attendances", "leave-request-my-requests"],
+    },
+    {
+      id: "menu-my-payslips",
+      title: "My Payslips",
+      subtitle: `Workspace • ${getPageSubtitle("employee_payslips", can, canOneOf)}`,
+      keywords: ["payslips", "salary", "payroll"],
+      route: { name: "employee.payslips" },
+      permission: "profile-view",
+    },
+    {
+      id: "menu-my-team",
+      title: "My Team",
+      subtitle: `Workspace • ${getPageSubtitle("employee_team", can, canOneOf)}`,
+      keywords: ["my team", "team members"],
+      route: { name: "employee.team" },
+      permission: "team-view",
+    },
+    {
+      id: "menu-my-profile",
+      title: "My Profile",
+      subtitle: `Workspace • ${getPageSubtitle("employee_profile", can, canOneOf)}`,
+      keywords: ["profile", "account", "password"],
+      route: { name: "employee.profile" },
+      permission: "profile-view",
+    },
+  ];
+});
 
 const matchedMenuResults = computed<SearchResultItem[]>(() => {
   const q = searchQuery.value.trim().toLowerCase();
   if (q.length < 2) return [];
 
-  return menuCatalog
-    .filter((item) => {
-      const hasRole = item.roles.some((r) => userRoles.value.includes(r));
-      const hasPerm = item.permission ? can(item.permission) : false;
-      if (isEmployeeOnly.value && !item.roles.includes("employee")) {
-        return false;
+  return menuCatalog.value
+    .filter((item: any) => {
+      if (item.roles) {
+        const hasRole = item.roles.some((r: string) => userRoles.value.includes(r));
+        if (!hasRole) return false;
+      } else if (item.permissionAny) {
+        if (!canOneOf(item.permissionAny)) return false;
+      } else if (item.permission) {
+        if (!can(item.permission)) return false;
       }
-      if (!hasRole && !hasPerm) return false;
 
       return (
         item.title.toLowerCase().includes(q) ||
         item.subtitle.toLowerCase().includes(q) ||
-        item.keywords.some((k) => k.includes(q))
+        item.keywords.some((k: string) => k.includes(q))
       );
     })
     .slice(0, 6)

@@ -134,7 +134,11 @@ const handlePerPageChange = (perPage) => {
             Store Events &amp; Projects
           </h3>
           <p class="text-brand-light text-sm font-normal">
-            View and manage location-based store events, exhibitions, and operational projects
+            {{
+              can("project-create") || can("project-edit")
+                ? "View and manage location-based store events, exhibitions, and operational projects"
+                : "View store events, exhibitions, and projects assigned to you"
+            }}
           </p>
         </div>
       </div>
