@@ -52,8 +52,64 @@ const pageKey = computed(() => {
   return te(`header.pages.${name}.title`) ? name : "admin_dashboard";
 });
 
+const roleBucket = computed(() => {
+  const roles = (user.value?.roles || []).map((r) =>
+    typeof r === "string" ? r.toLowerCase() : (r?.name || "").toLowerCase()
+  );
+  if (roles.includes("super-admin") || roles.includes("admin")) return "admin";
+  if (roles.includes("security")) return "security";
+  if (roles.includes("hr")) return "hr";
+  if (roles.includes("finance")) return "finance";
+  if (roles.includes("manager")) return "manager";
+  return "employee";
+});
+
+const roleAwareSubtitles = {
+  admin_dashboard: {
+    employee: "Track your daily attendance, leave requests, and personal tasks",
+    security: "Monitor brand protection, email breaches, and security audit logs",
+    finance: "Monitor payroll runs, disbursements, and financial reports",
+    manager: "Monitor your team attendance, leave approvals, and store operations",
+    hr: "Monitor workforce attendance, employee onboarding, and leave requests",
+    admin: "Monitor organization performance, operations, and key metrics",
+  },
+  admin_reports: {
+    manager: "Analyze your team attendance and operational metrics",
+    hr: "Analyze workforce attendance and employee metrics",
+    finance: "Analyze payroll disbursements and financial summaries",
+    admin: "Analyze company attendance, payroll, and employee metrics",
+  },
+  admin_locations: {
+    manager: "View your assigned store, teams, and active staff",
+  },
+  admin_stores: {
+    manager: "View your assigned store location and teams",
+  },
+  admin_locations_detail: {
+    manager: "View your store teams, head, and active staff summary",
+  },
+  admin_employees: {
+    manager: "View employees in your assigned location",
+  },
+  admin_attendances: {
+    manager: "Review your team attendance records and leave approvals",
+  },
+  admin_projects: {
+    manager: "Manage projects and events for your location",
+  },
+  admin_settings: {
+    employee: "Manage your personal display and account preferences",
+    security: "Manage your personal display and account preferences",
+    finance: "Manage your personal display and account preferences",
+    manager: "Manage your personal display and account preferences",
+  },
+};
+
 const pageTitle = computed(() => t(`header.pages.${pageKey.value}.title`));
-const pageSubtitle = computed(() => t(`header.pages.${pageKey.value}.subtitle`));
+const pageSubtitle = computed(() => {
+  const override = roleAwareSubtitles[pageKey.value]?.[roleBucket.value];
+  return override || t(`header.pages.${pageKey.value}.subtitle`);
+});
 
 const formattedUserRoles = computed(() => {
   const roles = user.value?.roles || [];

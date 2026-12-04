@@ -28,6 +28,28 @@ const visibleActions = computed(() => {
   });
 });
 
+const quickActionsSubtitle = computed(() => {
+  const roles = (authStore.user?.roles || []).map((r: any) =>
+    typeof r === "string" ? r.toLowerCase() : (r?.name || "").toLowerCase()
+  );
+  if (roles.includes("super-admin") || roles.includes("admin")) {
+    return "Administrative shortcuts across HRIS and security modules";
+  }
+  if (roles.includes("security")) {
+    return "Security monitoring, threat intelligence, and audit shortcuts";
+  }
+  if (roles.includes("finance")) {
+    return "Payroll processing and financial reporting shortcuts";
+  }
+  if (roles.includes("hr")) {
+    return "Employee management, attendance, and HR workflow shortcuts";
+  }
+  if (roles.includes("manager")) {
+    return "Team attendance, leave approvals, and store operations shortcuts";
+  }
+  return "Your daily personal workspace shortcuts";
+});
+
 const getBadgeValue = (badgeKey?: string): number => {
   if (!badgeKey) return 0;
   const counts = dashboardStore.quickActionCounts as Record<string, number>;
@@ -55,7 +77,7 @@ onMounted(() => {
           {{ t("quickActions.title") }}
         </h3>
         <p class="text-xs text-gray-500 mt-0.5">
-          {{ t("quickActions.subtitle") }}
+          {{ quickActionsSubtitle }}
         </p>
       </div>
       <span
