@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, onMounted, computed } from "vue";
-import { getStatusColor, getLevelColor } from "@/utils/styleHelpers.js";
+import { getStatusColor } from "@/utils/styleHelpers.js";
 import { formatDateLong as formatDate, formatTenureAtHip } from "@/utils/dateUtils.js";
 import { formatWorkPeriod } from "@/utils/formatMonthYear";
 import { formatIndonesianPhone } from "@/utils/phoneFormat";

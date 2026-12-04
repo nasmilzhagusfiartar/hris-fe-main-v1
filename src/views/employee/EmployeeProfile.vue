@@ -5,7 +5,7 @@ import { useTaskStore } from "@/stores/task";
 import { useToastStore } from "@/stores/toast";
 import { axiosInstance } from "@/plugins/axios";
 import { storeToRefs } from "pinia";
-import { getStatusColor, getLevelColor } from "@/utils/styleHelpers.js";
+import { getStatusColor } from "@/utils/styleHelpers.js";
 import { formatDateLong as formatDate, formatTenureAtHip } from "@/utils/dateUtils.js";
 import { formatWorkPeriod } from "@/utils/formatMonthYear";
 import { formatIndonesianPhone } from "@/utils/phoneFormat";
@@ -83,10 +83,6 @@ const loadProfile = async () => {
 
 const statusBadgeClass = computed(() => {
   return getStatusColor(profile.value?.job_information?.status);
-});
-
-const skillLevelBadgeClass = computed(() => {
-  return getLevelColor(capitalize(profile.value?.job_information?.skill_level));
 });
 
 const mapTaskStatusClass = (status: string) => {

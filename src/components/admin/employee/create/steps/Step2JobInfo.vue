@@ -104,7 +104,7 @@ const { teams } = storeToRefs(teamStore);
 // Option store
 const { t } = useI18n();
 const optionStore = useOptionStore();
-const { departments, employmentTypes, jobStatuses, workLocations, skillLevels } =
+const { departments, employmentTypes, jobStatuses, workLocations } =
   storeToRefs(optionStore);
 
 // Store store (retail branches)
@@ -299,7 +299,6 @@ onMounted(async () => {
     optionStore.fetchEmploymentTypes(),
     optionStore.fetchJobStatuses(),
     optionStore.fetchWorkLocations(),
-    optionStore.fetchSkillLevels(),
   ]);
   if (form.value.team_id && form.value.store_id) {
     const matched = activeLocationTeams.value.find(

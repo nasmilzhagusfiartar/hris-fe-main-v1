@@ -156,11 +156,6 @@ const confirmResetMfa = async () => {
           {{ data.job_information.store.name }}
         </p>
       </div>
-      <span
-        class="px-2 py-1 rounded-md text-xs font-semibold bg-[#EBF8FF] text-[#1E40AF]"
-      >
-        {{ _.capitalize(data?.job_information?.skill_level) }}
-      </span>
     </div>
 
     <!-- Divider -->
