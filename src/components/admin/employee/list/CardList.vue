@@ -165,7 +165,7 @@ const confirmResetMfa = async () => {
     <div class="space-y-2 mb-4">
       <div class="flex items-center gap-2 text-sm text-gray-500">
         <Building class="w-3.5 h-3.5" />
-        <span>{{ _.capitalize(data?.job_information?.work_location) }}</span>
+        <span>{{ data?.job_information?.store?.name || "—" }}</span>
       </div>
       <div class="flex items-center gap-2 text-sm text-gray-500">
         <User class="w-3.5 h-3.5" />

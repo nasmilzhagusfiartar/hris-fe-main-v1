@@ -111,7 +111,7 @@ const getEmpName = (emp) => emp?.name || emp?.user?.name || "Unknown";
 const getEmpTitle = (emp) =>
   emp?.job_title || emp?.job_information?.job_title || "Staff";
 const getEmpStore = (emp) =>
-  emp?.store_name || emp?.job_information?.store?.name || "Head Office";
+  emp?.store_name || emp?.job_information?.store?.name || "—";
 const getEmpPhoto = (emp) =>
   emp?.profile_photo || emp?.user?.profile_photo || null;
 const isEmpEventStaff = (emp) =>

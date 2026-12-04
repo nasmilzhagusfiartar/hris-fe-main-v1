@@ -354,7 +354,7 @@ onMounted(async () => {
                 </div>
               </td>
               <td class="px-5 py-3.5">
-                <p class="text-sm font-medium text-brand-dark">{{ req.employee?.store_name || "Head Office" }}</p>
+                <p class="text-sm font-medium text-brand-dark">{{ req.employee?.store_name || "—" }}</p>
                 <p class="text-xs text-gray-500">{{ req.employee?.job_title || "-" }}</p>
               </td>
               <td class="px-5 py-3.5">
@@ -435,7 +435,7 @@ onMounted(async () => {
                 <div class="flex flex-wrap items-center gap-3 text-xs text-gray-600 mt-1">
                   <span class="inline-flex items-center gap-1">
                     <Building2 class="w-3.5 h-3.5 text-gray-400" />
-                    {{ selectedRequest.employee?.store_name || "Head Office" }}
+                    {{ selectedRequest.employee?.store_name || "—" }}
                   </span>
                   <span class="inline-flex items-center gap-1">
                     <Briefcase class="w-3.5 h-3.5 text-gray-400" />

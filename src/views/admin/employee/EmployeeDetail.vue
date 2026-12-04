@@ -306,7 +306,7 @@ onMounted(() => {
             <div class="flex items-center gap-2">
               <Building class="w-4 h-4" />
               <span>{{
-                capitalize(employee.job_information?.work_location)
+                employee.job_information?.store?.name || "—"
               }}</span>
             </div>
             <div class="flex items-center gap-2">
@@ -719,10 +719,10 @@ onMounted(() => {
               {{ employee.job_information?.department_name || capitalize(employee.job_information.department.replace(/_/g, ' ')) }}
             </span>
           </div>
-          <div class="flex justify-between items-center" v-if="employee.job_information?.store?.name">
-            <span class="text-brand-light text-base">Store</span>
+          <div class="flex justify-between items-center">
+            <span class="text-brand-light text-base">Location</span>
             <span class="text-brand-dark text-base font-medium">
-              {{ employee.job_information.store.name }} ({{ employee.job_information.store.brand }})
+              {{ employee.job_information?.store?.name || "—" }}
             </span>
           </div>
           <div class="flex justify-between items-center" v-if="employee.job_information?.employment_type === 'vendor' && employee.job_information?.vendor_name">
