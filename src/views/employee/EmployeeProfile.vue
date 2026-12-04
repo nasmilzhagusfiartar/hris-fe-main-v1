@@ -63,7 +63,8 @@ const isVendor = computed(() => {
 const locationDisplayName = computed(() => {
   const storeName = profile.value?.job_information?.store?.name;
   if (storeName) return storeName;
-  return "Head Office";
+  const wl = profile.value?.job_information?.work_location;
+  return wl ? capitalize(wl) : "-";
 });
 
 const formatJoinedDate = (raw?: string | null) => {
