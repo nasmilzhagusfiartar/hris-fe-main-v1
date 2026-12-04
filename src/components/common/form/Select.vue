@@ -29,7 +29,12 @@
         @change="modelValue = $event.target.value"
       >
         <option v-if="placeholder" value="">{{ placeholder }}</option>
-        <option v-for="opt in options" :key="opt.value" :value="opt.value">
+        <option
+          v-for="opt in options"
+          :key="opt.value"
+          :value="opt.value"
+          :disabled="Boolean(opt.disabled)"
+        >
           {{ opt.label }}
         </option>
       </select>

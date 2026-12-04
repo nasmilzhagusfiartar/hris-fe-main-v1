@@ -65,10 +65,27 @@ const isEditingSuperAdmin = computed(() => {
   return String(form.value?.role || "").toLowerCase() === "super-admin";
 });
 
+const selectedStoreObj = computed(() =>
+  (stores.value || []).find((s: any) => String(s.id) === String(form.value?.store_id)) || null
+);
+
+const isNonHeadOfficeStoreSelected = computed(() =>
+  Boolean(selectedStoreObj.value && selectedStoreObj.value.type !== "head_office")
+);
+
 const roleOptions = computed(() => {
+  const hoOnlyDisabled = isNonHeadOfficeStoreSelected.value;
   const base = [
-    { value: "hr", label: "HR" },
-    { value: "finance", label: "Finance" },
+    {
+      value: "hr",
+      label: hoOnlyDisabled ? "HR (Head Office only)" : "HR",
+      disabled: hoOnlyDisabled,
+    },
+    {
+      value: "finance",
+      label: hoOnlyDisabled ? "Finance (Head Office only)" : "Finance",
+      disabled: hoOnlyDisabled,
+    },
     { value: "employee", label: "Employee" },
     { value: "manager", label: "Manager" },
     { value: "security", label: "Security" },
@@ -393,6 +410,12 @@ watch(
                 <Crown class="h-5 w-5 text-gray-400" />
               </template>
             </Select>
+            <p
+              v-if="isNonHeadOfficeStoreSelected"
+              class="text-xs text-amber-700 mt-1 font-medium"
+            >
+              HR and Finance roles can only be assigned to Head Office employees.
+            </p>
           </div>
 
           <!-- Store / Location (required before selecting a Team) -->
