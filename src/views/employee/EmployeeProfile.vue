@@ -15,6 +15,7 @@ import {
 } from "@/utils/formatUtils.js";
 import { getImageUrl, handleImageError } from "@/helpers/imageHelper";
 import { downloadFile } from "@/utils/downloadFile";
+import MfaSecuritySection from "@/components/employee/MfaSecuritySection.vue";
 import {
   Download,
   Loader2,
@@ -741,6 +742,11 @@ onMounted(() => {
           </div>
         </div>
       </div>
+    </div>
+
+    <!-- Account Security & MFA Self-Service (available for all roles) -->
+    <div v-if="profile" class="mt-6">
+      <MfaSecuritySection />
     </div>
   </div>
 </template>
