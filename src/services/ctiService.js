@@ -1,4 +1,4 @@
-// Fetch is used instead of Axios to avoid global baseURL conflicts
+import { axiosInstance } from "@/plugins/axios";
 
 const VIRUSTOTAL_API_KEY = import.meta.env.VITE_VIRUSTOTAL_API_KEY || "";
 const ABUSEIPDB_API_KEY = import.meta.env.VITE_ABUSEIPDB_API_KEY || "";
@@ -16,17 +16,26 @@ export default {
   },
 
   async resolveIp(domain) {
+    if (!domain) return null;
     try {
-      const response = await fetch(`https://dns.google/resolve?name=${encodeURIComponent(domain)}&type=A`);
-      if (!response.ok) return null;
-      const data = await response.json();
-      if (data.Answer && data.Answer.length > 0) {
-        return data.Answer[0].data;
-      }
-      return null;
+      const response = await axiosInstance.get("/cti/resolve-ip", {
+        params: { domain },
+      });
+      return response.data?.data?.ip || null;
     } catch (error) {
       return null;
     }
+  },
+
+  async getDnsMonitor() {
+    const response = await axiosInstance.get("/cti/dns-monitor");
+    return Array.isArray(response.data?.data) ? response.data.data : [];
+  },
+
+  async refreshDnsMonitor(domain = null) {
+    const payload = domain ? { domain } : {};
+    const response = await axiosInstance.post("/cti/dns-monitor/refresh", payload);
+    return response.data?.data || null;
   },
 
   async checkAbuseIPDB(ip) {

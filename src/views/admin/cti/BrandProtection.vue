@@ -174,14 +174,57 @@
     </div>
 
     <!-- TAB 3: DNS MONITOR -->
-    <div v-if="hasFullBrandProtectionAccess" v-show="currentTab === 'dns'" class="space-y-8">
-      <div v-for="(dns, i) in dnsMonitorData" :key="i" class="bg-white border border-gray-300 rounded-lg shadow-sm overflow-hidden">
-        <div class="bg-gray-100 border-b border-gray-300 px-6 py-4 flex items-center justify-between">
-          <h3 class="text-lg font-bold text-gray-900 flex items-center gap-2">
-            <GlobeIcon class="w-5 h-5 text-gray-500" />
-            {{ dns.domain }}
-          </h3>
-          <span class="bg-green-600 text-white text-xs px-3 py-1 rounded-full font-bold">LIVE</span>
+    <div v-if="hasFullBrandProtectionAccess" v-show="currentTab === 'dns'" class="space-y-6">
+      <div class="flex flex-wrap items-center justify-between gap-3 bg-white border border-gray-300 rounded-lg px-5 py-3.5 shadow-sm">
+        <div>
+          <h3 class="text-base font-bold text-gray-900">DNS Monitor Snapshots</h3>
+          <p class="text-xs text-gray-500">
+            Cached DNS records load immediately; refresh runs in background queue.
+          </p>
+        </div>
+        <button
+          type="button"
+          @click="refreshDnsAll"
+          :disabled="dnsRefreshing"
+          class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-blue-600 text-white text-sm font-semibold hover:bg-blue-700 disabled:opacity-60 cursor-pointer"
+        >
+          <span>{{ dnsRefreshing ? 'Checking...' : 'Refresh All DNS' }}</span>
+        </button>
+      </div>
+
+      <div v-for="(dns, i) in dnsMonitorData" :key="dns.domain || i" class="bg-white border border-gray-300 rounded-lg shadow-sm overflow-hidden">
+        <div class="bg-gray-100 border-b border-gray-300 px-6 py-4 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 class="text-lg font-bold text-gray-900 flex items-center gap-2">
+              <GlobeIcon class="w-5 h-5 text-gray-500" />
+              {{ dns.domain }}
+            </h3>
+            <p class="text-xs text-gray-500 mt-0.5">
+              <span v-if="dns.last_checked_at">
+                Last checked at {{ new Date(dns.last_checked_at).toLocaleString() }}
+              </span>
+              <span v-else>Not checked yet</span>
+              <span v-if="dns.resolved_ip" class="ml-2 font-mono text-gray-700">• IP: {{ dns.resolved_ip }}</span>
+            </p>
+          </div>
+          <span
+            v-if="dns.status === 'checking'"
+            class="bg-amber-500 text-white text-xs px-3 py-1 rounded-full font-bold animate-pulse"
+          >
+            Checking...
+          </span>
+          <span
+            v-else-if="dns.status === 'failed'"
+            class="bg-red-600 text-white text-xs px-3 py-1 rounded-full font-bold"
+          >
+            FAILED
+          </span>
+          <span
+            v-else
+            class="bg-green-600 text-white text-xs px-3 py-1 rounded-full font-bold"
+          >
+            CACHED
+          </span>
         </div>
         <div class="p-6">
           <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -1942,20 +1985,43 @@ const loadSslData = async () => {
   }
 };
 
+const dnsRefreshing = ref(false);
+let dnsPollTimer = null;
+
 const loadDnsData = async () => {
-  const types = ['A', 'AAAA', 'MX', 'NS', 'TXT'];
-  for (let i=0; i<dnsMonitorData.value.length; i++) {
-    const d = dnsMonitorData.value[i].domain;
-    dnsMonitorData.value[i].error = null;
-    for (const t of types) {
-      try {
-        const records = await ctiService.checkDns(d, t);
-        dnsMonitorData.value[i].records[t] = records;
-      } catch(e) {
-        dnsMonitorData.value[i].records[t] = [];
-        dnsMonitorData.value[i].error = e?.message || 'Failed to resolve DNS records';
-      }
+  try {
+    const snapshots = await ctiService.getDnsMonitor();
+    dnsMonitorData.value = snapshots.map((item) => ({
+      domain: item.domain,
+      resolved_ip: item.resolved_ip || null,
+      status: item.status || 'ready',
+      last_checked_at: item.last_checked_at || null,
+      error: item.error || null,
+      records: item.records || { A: [], AAAA: [], MX: [], NS: [], TXT: [] },
+    }));
+
+    const anyChecking = dnsMonitorData.value.some((d) => d.status === 'checking');
+    if (dnsPollTimer) {
+      clearTimeout(dnsPollTimer);
+      dnsPollTimer = null;
     }
+    if (anyChecking) {
+      dnsPollTimer = setTimeout(() => {
+        loadDnsData();
+      }, 3000);
+    }
+  } catch (e) {
+    // Keep existing cached snapshot on transient failure
+  }
+};
+
+const refreshDnsAll = async () => {
+  dnsRefreshing.value = true;
+  try {
+    await ctiService.refreshDnsMonitor();
+    await loadDnsData();
+  } finally {
+    dnsRefreshing.value = false;
   }
 };
 
