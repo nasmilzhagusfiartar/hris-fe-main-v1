@@ -26,7 +26,6 @@ const formData = ref({
   name: "",
   description: "",
   assignee_id: "",
-  priority: "medium",
   status: "todo",
   due_date: "",
   project_id: props.projectId,
@@ -42,7 +41,6 @@ watch(
         name: "",
         description: "",
         assignee_id: "",
-        priority: "medium",
         status: "todo",
         due_date: "",
         project_id: props.projectId,
@@ -112,33 +110,21 @@ const handleSubmit = async () => {
           <form @submit.prevent="handleSubmit" class="p-6 space-y-5">
             <div>
               <label class="block text-sm font-semibold text-gray-700 mb-2">
-                Task Name <span class="text-red-500">*</span>
+                Title <span class="text-red-500">*</span>
               </label>
               <input
                 v-model="formData.name"
                 type="text"
                 class="w-full px-4 py-3 border border-gray-200 rounded-lg focus:border-[#0C51D9] focus:ring-2 focus:ring-[#0C51D9] focus:ring-opacity-20 transition-all"
-                placeholder="Enter task name"
+                placeholder="Enter task title"
                 required
               />
-            </div>
-
-            <div>
-              <label class="block text-sm font-semibold text-gray-700 mb-2">
-                Description
-              </label>
-              <textarea
-                v-model="formData.description"
-                rows="3"
-                class="w-full px-4 py-3 border border-gray-200 rounded-lg focus:border-[#0C51D9] focus:ring-2 focus:ring-[#0C51D9] focus:ring-opacity-20 transition-all resize-none"
-                placeholder="Enter task description"
-              ></textarea>
             </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label class="block text-sm font-semibold text-gray-700 mb-2">
-                  Assignee (Active Project Members)
+                  Assignee (Optional)
                 </label>
                 <select
                   v-model="formData.assignee_id"
@@ -158,7 +144,7 @@ const handleSubmit = async () => {
 
               <div>
                 <label class="block text-sm font-semibold text-gray-700 mb-2">
-                  Due Date
+                  Due Date (Optional)
                 </label>
                 <input
                   v-model="formData.due_date"
@@ -168,36 +154,16 @@ const handleSubmit = async () => {
               </div>
             </div>
 
-            <div class="grid grid-cols-2 gap-4">
-              <div>
-                <label class="block text-sm font-semibold text-gray-700 mb-2">
-                  Priority
-                </label>
-                <select
-                  v-model="formData.priority"
-                  class="w-full px-4 py-3 border border-gray-200 rounded-lg focus:border-[#0C51D9] bg-white"
-                >
-                  <option value="low">Low</option>
-                  <option value="medium">Medium</option>
-                  <option value="high">High</option>
-                  <option value="urgent">Urgent</option>
-                </select>
-              </div>
-
-              <div>
-                <label class="block text-sm font-semibold text-gray-700 mb-2">
-                  Status
-                </label>
-                <select
-                  v-model="formData.status"
-                  class="w-full px-4 py-3 border border-gray-200 rounded-lg focus:border-[#0C51D9] bg-white"
-                >
-                  <option value="todo">To Do</option>
-                  <option value="in_progress">In Progress</option>
-                  <option value="review">Review</option>
-                  <option value="done">Done</option>
-                </select>
-              </div>
+            <div>
+              <label class="block text-sm font-semibold text-gray-700 mb-2">
+                Notes (Optional)
+              </label>
+              <textarea
+                v-model="formData.description"
+                rows="3"
+                class="w-full px-4 py-3 border border-gray-200 rounded-lg focus:border-[#0C51D9] focus:ring-2 focus:ring-[#0C51D9] focus:ring-opacity-20 transition-all resize-none"
+                placeholder="Add optional notes for this task"
+              ></textarea>
             </div>
 
             <div class="flex items-center justify-end gap-3 pt-4">

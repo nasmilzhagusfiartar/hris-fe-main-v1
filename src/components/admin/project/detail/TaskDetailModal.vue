@@ -13,8 +13,7 @@ import {
   Pencil,
   Check,
 } from "lucide-vue-next";
-import { getPriorityColor } from "@/utils/styleHelpers";
-import { formatDate } from "@/utils/dateUtils";
+import { formatDateOnly } from "@/utils/dateUtils";
 import { useTaskStore } from "@/stores/task";
 import { useToastStore } from "@/stores/toast";
 import { getImageUrl, handleImageError } from "@/helpers/imageHelper";
@@ -46,6 +45,10 @@ const props = defineProps({
     type: Boolean,
     default: false,
   },
+  currentEmployeeId: {
+    type: [Number, String, null],
+    default: null,
+  },
 });
 
 const emit = defineEmits(["close", "deleted", "assigneeChanged", "updated"]);
@@ -64,6 +67,16 @@ const showDeleteConfirmModal = ref(false);
 const canDeleteTask = computed(
   () => can("task-delete") && !props.readOnly && !props.isProjectLocked
 );
+
+const canChangeStatus = computed(() => {
+  if (props.isProjectLocked || !props.task) return false;
+  if (!props.readOnly) return true;
+  return (
+    props.currentEmployeeId !== null &&
+    props.task.assignee_id !== null &&
+    Number(props.task.assignee_id) === Number(props.currentEmployeeId)
+  );
+});
 
 const filteredMembers = computed(() => {
   const q = searchAssignee.value.trim().toLowerCase();
@@ -232,24 +245,9 @@ watch(
               <div class="lg:col-span-2 space-y-6">
                 <div>
                   <div class="flex items-center gap-2 mb-3">
-                    <Tag class="w-4 h-4 text-gray-500" />
-                    <h3 class="text-sm font-semibold text-gray-700">
-                      Priority
-                    </h3>
-                  </div>
-                  <span
-                    :class="getPriorityColor(task.priority)"
-                    class="px-3 py-1.5 rounded-lg text-sm font-semibold capitalize"
-                  >
-                    {{ task.priority }}
-                  </span>
-                </div>
-
-                <div>
-                  <div class="flex items-center gap-2 mb-3">
                     <AlignLeft class="w-4 h-4 text-gray-500" />
                     <h3 class="text-sm font-semibold text-gray-700">
-                      Description
+                      Notes
                     </h3>
                   </div>
                   <div
@@ -257,7 +255,7 @@ watch(
                   >
                     <p v-if="task.description">{{ task.description }}</p>
                     <p v-else class="text-gray-400 italic">
-                      No description added
+                      No notes added
                     </p>
                   </div>
                 </div>
@@ -414,7 +412,7 @@ watch(
                       <Calendar class="w-4 h-4 text-gray-600" />
                     </div>
                     <p class="text-sm font-medium text-gray-900">
-                      {{ task.due_date ? formatDate(task.due_date) : "Not set" }}
+                      {{ task.due_date ? formatDateOnly(task.due_date) : "Not set" }}
                     </p>
                   </div>
 
@@ -452,14 +450,13 @@ watch(
                     Status
                   </h3>
                   <select
-                    v-if="!isProjectLocked"
-                    :value="task.status"
+                    v-if="canChangeStatus"
+                    :value="task.status === 'review' ? 'in_progress' : task.status"
                     @change="handleStatusChange"
                     class="w-full px-3 py-2 bg-white border border-gray-200 rounded-lg text-sm font-medium text-gray-700"
                   >
                     <option value="todo">To Do</option>
                     <option value="in_progress">In Progress</option>
-                    <option value="review">Review</option>
                     <option value="done">Done</option>
                   </select>
                   <div

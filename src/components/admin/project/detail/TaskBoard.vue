@@ -1,9 +1,8 @@
 <script setup>
 import { ref, computed, onMounted } from "vue";
-import { ListChecks, Plus, Lock, Sparkles } from "lucide-vue-next";
+import { ListChecks, Plus, Lock } from "lucide-vue-next";
 import { VueDraggableNext } from "vue-draggable-next";
 import { useTaskStore } from "@/stores/task";
-import { useProjectStore } from "@/stores/project";
 import { useAuthStore } from "@/stores/auth";
 import { useToastStore } from "@/stores/toast";
 import { storeToRefs } from "pinia";
@@ -31,35 +30,23 @@ const { tasks } = storeToRefs(taskStore);
 const { fetchProjectTasks, updateTaskStatus, createTask, deleteTask } =
   taskStore;
 
-const projectStore = useProjectStore();
-const applyingTemplate = ref(false);
-
-const handleApplyTemplate = async () => {
-  if (!route.params.id || applyingTemplate.value) return;
-  applyingTemplate.value = true;
-  try {
-    await projectStore.applyChecklistTemplate(route.params.id);
-    await fetchProjectTasks(route.params.id);
-    toast.success("Checklist template tasks added.");
-  } catch (err) {
-    toast.error(err?.response?.data?.message || "Failed to apply checklist template.");
-  } finally {
-    applyingTemplate.value = false;
-  }
-};
-
 const searchQuery = ref("");
 const isModalOpen = ref(false);
 const selectedTaskId = ref(null);
 const isCreateModalOpen = ref(false);
+const activeMobileColumn = ref("todo");
 
 const isProjectLocked = computed(() => Boolean(props.project?.is_read_only));
 
 const isReviewer = computed(
-  () => Boolean(props.project?.is_owner || props.project?.is_pic) && !isProjectLocked.value
+  () =>
+    Boolean(props.project?.is_owner || props.project?.is_pic) &&
+    !isProjectLocked.value
 );
 
-const currentEmployeeId = computed(() => user.value?.employee_profile?.id ?? null);
+const currentEmployeeId = computed(
+  () => user.value?.employee_profile?.id ?? null
+);
 
 const canCreateTask = computed(
   () => isReviewer.value && (can("task-create") || Boolean(props.project?.is_pic))
@@ -193,25 +180,19 @@ onMounted(async () => {
         <div>
           <h3 class="text-brand-dark text-xl font-bold">Project Tasks</h3>
           <p class="text-brand-light text-sm font-normal">
-            Manage and track all event/project tasks
+            Drag cards or use the card menu to move tasks
           </p>
         </div>
       </div>
 
-      <div v-if="isProjectLocked" class="flex items-center gap-1.5 text-xs font-semibold text-amber-700 bg-amber-50 px-3 py-2 rounded-lg border border-amber-200">
+      <div
+        v-if="isProjectLocked"
+        class="flex items-center gap-1.5 text-xs font-semibold text-amber-700 bg-amber-50 px-3 py-2 rounded-lg border border-amber-200"
+      >
         <Lock class="w-3.5 h-3.5" />
         Tasks Read-Only
       </div>
       <div v-else-if="canCreateTask" class="flex flex-wrap items-center gap-2">
-        <button
-          type="button"
-          :disabled="applyingTemplate"
-          @click="handleApplyTemplate"
-          class="rounded-[8px] border border-[#DCDEDD] hover:border-[#0C51D9] bg-white px-3.5 py-2.5 flex items-center gap-1.5 text-xs font-semibold text-brand-dark disabled:opacity-50"
-        >
-          <Sparkles class="w-3.5 h-3.5 text-purple-600" />
-          <span>{{ applyingTemplate ? "Adding..." : "Use checklist template" }}</span>
-        </button>
         <button
           type="button"
           @click="openCreateModal"
@@ -235,117 +216,187 @@ onMounted(async () => {
 
     <!-- Tasks Filter & 3-Column Board (To Do, In Progress, Done) -->
     <template v-else>
-    <div class="mb-6">
-      <SearchInput
-        v-model="searchQuery"
-        placeholder="Search tasks by title, description, or assignee..."
-        aria-label="Search project tasks"
-      />
-    </div>
-
-    <!-- Task Management Columns -->
-    <div
-      class="grid grid-cols-1 md:grid-cols-3 gap-4 pb-2"
-    >
-      <!-- To Do Column -->
-      <div class="bg-gray-50 rounded-[16px] p-4">
-        <div class="flex items-center justify-between mb-4">
-          <div class="flex items-center gap-2">
-            <div class="w-3 h-3 bg-gray-400 rounded-full"></div>
-            <h4 class="text-brand-dark text-base font-semibold">To Do</h4>
-          </div>
-          <span
-            class="bg-gray-200 text-gray-700 px-2 py-1 rounded-full text-xs font-medium"
-          >
-            {{ todoTask.length }}
-          </span>
-        </div>
-        <VueDraggableNext
-          v-model="todoTask"
-          group="tasks"
-          :disabled="isProjectLocked"
-          class="space-y-3 min-h-[260px] max-h-[600px] overflow-y-auto scrollbar-thin scrollbar-thumb-gray-300 scrollbar-track-transparent pr-1"
-          :animation="200"
-        >
-          <TaskCard
-            v-for="task in todoTask"
-            :key="task.id"
-            :task="task"
-            :is-reviewer="isReviewer"
-            :current-employee-id="currentEmployeeId"
-            :is-locked="isProjectLocked"
-            @click="openTaskDetail(task)"
-            @transition="(st) => moveTaskToStatus(task, st)"
-          />
-        </VueDraggableNext>
+      <div class="mb-4">
+        <SearchInput
+          v-model="searchQuery"
+          placeholder="Search tasks by title, notes, or assignee..."
+          aria-label="Search project tasks"
+        />
       </div>
 
-      <!-- In Progress Column -->
-      <div class="bg-blue-50 rounded-[16px] p-4">
-        <div class="flex items-center justify-between mb-4">
-          <div class="flex items-center gap-2">
-            <div class="w-3 h-3 bg-blue-500 rounded-full"></div>
-            <h4 class="text-brand-dark text-base font-semibold">In Progress</h4>
-          </div>
-          <span
-            class="bg-blue-200 text-blue-700 px-2 py-1 rounded-full text-xs font-medium"
-          >
-            {{ inProgressTasks.length }}
-          </span>
-        </div>
-        <VueDraggableNext
-          v-model="inProgressTasks"
-          group="tasks"
-          :disabled="isProjectLocked"
-          class="space-y-3 min-h-[260px] max-h-[600px] overflow-y-auto scrollbar-thin scrollbar-thumb-gray-300 scrollbar-track-transparent pr-1"
-          :animation="200"
+      <!-- Mobile Column Tabs (shown only on small screens) -->
+      <div class="grid grid-cols-3 gap-2 mb-4 md:hidden">
+        <button
+          type="button"
+          @click="activeMobileColumn = 'todo'"
+          :class="
+            activeMobileColumn === 'todo'
+              ? 'bg-gray-800 text-white border-gray-800'
+              : 'bg-gray-50 text-gray-700 border-gray-200'
+          "
+          class="px-2 py-2 rounded-xl border text-xs font-semibold text-center transition-colors"
         >
-          <TaskCard
-            v-for="task in inProgressTasks"
-            :key="task.id"
-            :task="task"
-            :is-reviewer="isReviewer"
-            :current-employee-id="currentEmployeeId"
-            :is-locked="isProjectLocked"
-            @click="openTaskDetail(task)"
-            @transition="(st) => moveTaskToStatus(task, st)"
-          />
-        </VueDraggableNext>
+          To Do ({{ todoTask.length }})
+        </button>
+        <button
+          type="button"
+          @click="activeMobileColumn = 'in_progress'"
+          :class="
+            activeMobileColumn === 'in_progress'
+              ? 'bg-blue-600 text-white border-blue-600'
+              : 'bg-blue-50 text-blue-700 border-blue-200'
+          "
+          class="px-2 py-2 rounded-xl border text-xs font-semibold text-center transition-colors"
+        >
+          In Progress ({{ inProgressTasks.length }})
+        </button>
+        <button
+          type="button"
+          @click="activeMobileColumn = 'done'"
+          :class="
+            activeMobileColumn === 'done'
+              ? 'bg-green-600 text-white border-green-600'
+              : 'bg-green-50 text-green-700 border-green-200'
+          "
+          class="px-2 py-2 rounded-xl border text-xs font-semibold text-center transition-colors"
+        >
+          Done ({{ doneTasks.length }})
+        </button>
       </div>
 
-      <!-- Done Column -->
-      <div class="bg-green-50 rounded-[16px] p-4">
-        <div class="flex items-center justify-between mb-4">
-          <div class="flex items-center gap-2">
-            <div class="w-3 h-3 bg-green-500 rounded-full"></div>
-            <h4 class="text-brand-dark text-base font-semibold">Done</h4>
-          </div>
-          <span
-            class="bg-green-200 text-green-700 px-2 py-1 rounded-full text-xs font-medium"
-          >
-            {{ doneTasks.length }}
-          </span>
-        </div>
-        <VueDraggableNext
-          v-model="doneTasks"
-          group="tasks"
-          :disabled="isProjectLocked"
-          class="space-y-3 min-h-[260px] max-h-[600px] overflow-y-auto scrollbar-thin scrollbar-thumb-gray-300 scrollbar-track-transparent pr-1"
-          :animation="200"
+      <!-- Task Management Columns -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4 pb-2">
+        <!-- To Do Column -->
+        <div
+          :class="[
+            'bg-gray-50 rounded-[16px] p-4',
+            activeMobileColumn === 'todo' ? 'block' : 'hidden md:block',
+          ]"
         >
-          <TaskCard
-            v-for="task in doneTasks"
-            :key="task.id"
-            :task="task"
-            :is-reviewer="isReviewer"
-            :current-employee-id="currentEmployeeId"
-            :is-locked="isProjectLocked"
-            @click="openTaskDetail(task)"
-            @transition="(st) => moveTaskToStatus(task, st)"
-          />
-        </VueDraggableNext>
+          <div class="flex items-center justify-between mb-4">
+            <div class="flex items-center gap-2">
+              <div class="w-3 h-3 bg-gray-400 rounded-full"></div>
+              <h4 class="text-brand-dark text-base font-semibold">To Do</h4>
+            </div>
+            <span
+              class="bg-gray-200 text-gray-700 px-2 py-1 rounded-full text-xs font-medium"
+            >
+              {{ todoTask.length }}
+            </span>
+          </div>
+          <VueDraggableNext
+            v-model="todoTask"
+            group="tasks"
+            filter=".task-locked"
+            :prevent-on-filter="false"
+            :delay="150"
+            :delay-on-touch-only="true"
+            :touch-start-threshold="5"
+            :disabled="isProjectLocked"
+            class="space-y-3 min-h-[260px] max-h-[600px] overflow-y-auto scrollbar-thin scrollbar-thumb-gray-300 scrollbar-track-transparent pr-1"
+            :animation="200"
+          >
+            <TaskCard
+              v-for="task in todoTask"
+              :key="task.id"
+              :task="task"
+              :is-reviewer="isReviewer"
+              :current-employee-id="currentEmployeeId"
+              :is-locked="isProjectLocked"
+              @click="openTaskDetail(task)"
+              @transition="(st) => moveTaskToStatus(task, st)"
+            />
+          </VueDraggableNext>
+        </div>
+
+        <!-- In Progress Column -->
+        <div
+          :class="[
+            'bg-blue-50 rounded-[16px] p-4',
+            activeMobileColumn === 'in_progress' ? 'block' : 'hidden md:block',
+          ]"
+        >
+          <div class="flex items-center justify-between mb-4">
+            <div class="flex items-center gap-2">
+              <div class="w-3 h-3 bg-blue-500 rounded-full"></div>
+              <h4 class="text-brand-dark text-base font-semibold">
+                In Progress
+              </h4>
+            </div>
+            <span
+              class="bg-blue-200 text-blue-700 px-2 py-1 rounded-full text-xs font-medium"
+            >
+              {{ inProgressTasks.length }}
+            </span>
+          </div>
+          <VueDraggableNext
+            v-model="inProgressTasks"
+            group="tasks"
+            filter=".task-locked"
+            :prevent-on-filter="false"
+            :delay="150"
+            :delay-on-touch-only="true"
+            :touch-start-threshold="5"
+            :disabled="isProjectLocked"
+            class="space-y-3 min-h-[260px] max-h-[600px] overflow-y-auto scrollbar-thin scrollbar-thumb-gray-300 scrollbar-track-transparent pr-1"
+            :animation="200"
+          >
+            <TaskCard
+              v-for="task in inProgressTasks"
+              :key="task.id"
+              :task="task"
+              :is-reviewer="isReviewer"
+              :current-employee-id="currentEmployeeId"
+              :is-locked="isProjectLocked"
+              @click="openTaskDetail(task)"
+              @transition="(st) => moveTaskToStatus(task, st)"
+            />
+          </VueDraggableNext>
+        </div>
+
+        <!-- Done Column -->
+        <div
+          :class="[
+            'bg-green-50 rounded-[16px] p-4',
+            activeMobileColumn === 'done' ? 'block' : 'hidden md:block',
+          ]"
+        >
+          <div class="flex items-center justify-between mb-4">
+            <div class="flex items-center gap-2">
+              <div class="w-3 h-3 bg-green-500 rounded-full"></div>
+              <h4 class="text-brand-dark text-base font-semibold">Done</h4>
+            </div>
+            <span
+              class="bg-green-200 text-green-700 px-2 py-1 rounded-full text-xs font-medium"
+            >
+              {{ doneTasks.length }}
+            </span>
+          </div>
+          <VueDraggableNext
+            v-model="doneTasks"
+            group="tasks"
+            filter=".task-locked"
+            :prevent-on-filter="false"
+            :delay="150"
+            :delay-on-touch-only="true"
+            :touch-start-threshold="5"
+            :disabled="isProjectLocked"
+            class="space-y-3 min-h-[260px] max-h-[600px] overflow-y-auto scrollbar-thin scrollbar-thumb-gray-300 scrollbar-track-transparent pr-1"
+            :animation="200"
+          >
+            <TaskCard
+              v-for="task in doneTasks"
+              :key="task.id"
+              :task="task"
+              :is-reviewer="isReviewer"
+              :current-employee-id="currentEmployeeId"
+              :is-locked="isProjectLocked"
+              @click="openTaskDetail(task)"
+              @transition="(st) => moveTaskToStatus(task, st)"
+            />
+          </VueDraggableNext>
+        </div>
       </div>
-    </div>
     </template>
 
     <!-- Task Detail Modal -->
@@ -356,6 +407,7 @@ onMounted(async () => {
       :members="projectMembers"
       :read-only="!canManageTasks"
       :is-project-locked="isProjectLocked"
+      :current-employee-id="currentEmployeeId"
       @close="closeTaskDetail"
       @deleted="handleDeleteTask"
     />
