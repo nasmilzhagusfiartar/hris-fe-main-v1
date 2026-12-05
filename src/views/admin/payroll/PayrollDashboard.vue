@@ -90,9 +90,9 @@ const viewDetails = (id) => {
 <template>
   <div>
     <!-- Stats Layout -->
-    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-6">
       <!-- Total Payroll Amount Card (spans 2 rows on the left) -->
-      <div class="main-card lg:row-span-2 rounded-[20px] border border-[#0B1042] relative overflow-hidden p-5">
+      <div class="main-card col-span-2 lg:col-span-1 lg:row-span-2 rounded-[20px] border border-[#0B1042] relative overflow-hidden p-5">
         <div class="flex flex-col justify-center h-full relative z-10">
           <!-- Trending Badge (only when real salary_change is non-zero) -->
           <div v-if="!loading && statistics.salary_change" class="flex items-center gap-2 mb-3">

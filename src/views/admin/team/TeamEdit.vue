@@ -662,7 +662,7 @@ watch(
   </div>
 
   <div
-    class="fixed inset-0 backdrop-blur-sm z-50 flex items-center justify-center"
+    class="fixed inset-0 backdrop-blur-sm z-50 flex items-center justify-center p-4"
     v-if="leadModal"
     @click.self="leadModal = false"
   >

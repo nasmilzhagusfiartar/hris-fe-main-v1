@@ -77,7 +77,7 @@ onMounted(() => {
     </div>
 
     <!-- 6 CTI & MFA Metric Cards -->
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+    <div class="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
       <!-- 1. Suspicious Domains -->
       <div
         class="bg-white border border-[#DCDEDD] rounded-[20px] p-5 hover:border-[#0C51D9] transition-all"

@@ -174,10 +174,10 @@ onMounted(async () => {
   <div class="flex-1 flex flex-col overflow-hidden">
     <!-- Main Content Area -->
     <!-- Stats Cards Layout -->
-    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-6">
       <!-- Total Present Today - Highlighted Card -->
       <div
-        class="main-card rounded-[20px] border border-[#0B1042] relative overflow-hidden p-5"
+        class="main-card col-span-2 lg:col-span-1 rounded-[20px] border border-[#0B1042] relative overflow-hidden p-5"
       >
         <div class="flex flex-col justify-center h-full relative z-10">
           <!-- Trending Badge -->
@@ -604,7 +604,7 @@ onMounted(async () => {
     <!-- Approve Modal -->
     <div
       v-if="showApproveModalState"
-      class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50"
+      class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4"
       @click.self="closeApproveModal"
     >
       <div class="bg-white rounded-[20px] p-5 sm:p-8 max-w-md w-full mx-4 max-h-[90vh] overflow-y-auto">
@@ -672,7 +672,7 @@ onMounted(async () => {
     <!-- Reject Modal -->
     <div
       v-if="showRejectModalState"
-      class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50"
+      class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4"
       @click.self="closeRejectModal"
     >
       <div class="bg-white rounded-[20px] p-5 sm:p-8 max-w-md w-full mx-4 max-h-[90vh] overflow-y-auto">

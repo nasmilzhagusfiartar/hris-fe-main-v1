@@ -371,7 +371,7 @@ const exportPdf = async () => {
     />
 
     <!-- Overview stat cards -->
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-6">
       <div class="bg-white border border-[#DCDEDD] rounded-[20px] p-5">
         <div class="flex items-center justify-between mb-3">
           <div class="w-12 h-12 bg-blue-50 rounded-[12px] flex items-center justify-center">

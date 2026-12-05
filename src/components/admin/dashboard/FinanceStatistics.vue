@@ -41,7 +41,7 @@ onMounted(() => {
 <template>
   <div class="space-y-6">
     <!-- Finance Payroll Summary Cards -->
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
       <div class="bg-white border border-[#DCDEDD] rounded-[20px] p-5">
         <div class="flex items-center justify-between mb-3">
           <div

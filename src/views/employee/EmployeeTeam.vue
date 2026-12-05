@@ -245,7 +245,7 @@ onMounted(() => {
         </div>
 
         <!-- Team Statistics (Simplified: Active Members, Active Projects / Events, Team Lead) -->
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+        <div class="grid grid-cols-2 md:grid-cols-3 gap-3 sm:gap-4 mb-6">
           <div
             class="bg-white border border-[#DCDEDD] rounded-[20px] p-5"
           >
@@ -282,7 +282,7 @@ onMounted(() => {
             </div>
           </div>
 
-          <div class="bg-white border border-[#DCDEDD] rounded-[20px] p-5">
+          <div class="col-span-2 md:col-span-1 bg-white border border-[#DCDEDD] rounded-[20px] p-5">
             <div class="flex items-center justify-between">
               <div class="min-w-0">
                 <p class="text-brand-dark text-sm font-medium">Team Lead</p>

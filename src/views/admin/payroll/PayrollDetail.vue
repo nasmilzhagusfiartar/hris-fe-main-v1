@@ -290,7 +290,7 @@ const handleMarkAsPaid = async () => {
     </button>
 
     <!-- Payroll Summary Cards -->
-    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
       <!-- Total Employees Card -->
       <div
         class="bg-white border border-[#DCDEDD] rounded-[20px] hover:border-[#0C51D9] hover:border-2 transition-all duration-300 p-6">
@@ -601,8 +601,8 @@ const handleMarkAsPaid = async () => {
     <!-- Mark as Paid Modal -->
     <Teleport to="body">
       <div v-if="showMarkAsPaidModal"
-        class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-[9999]"
-        @click.self="closeMarkAsPaidModal" style="margin: 0; padding: 0">
+        class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-[9999] p-4"
+        @click.self="closeMarkAsPaidModal">
         <div class="bg-white rounded-[20px] p-5 sm:p-6 max-w-md w-full mx-4 max-h-[90vh] overflow-y-auto">
           <div class="flex items-center justify-between mb-4">
             <h3 class="text-brand-dark text-xl font-bold">

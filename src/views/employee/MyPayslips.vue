@@ -151,9 +151,9 @@ const totalDeductions = computed(() => {
     </div>
 
     <!-- Statistics Cards -->
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+    <div class="grid grid-cols-2 md:grid-cols-3 gap-3 sm:gap-4 mb-6">
       <div
-        class="bg-gradient-to-br from-blue-600 to-blue-700 rounded-[20px] p-6 text-white"
+        class="col-span-2 md:col-span-1 bg-gradient-to-br from-blue-600 to-blue-700 rounded-[20px] p-5 sm:p-6 text-white"
       >
         <div class="flex items-center justify-between mb-3">
           <div

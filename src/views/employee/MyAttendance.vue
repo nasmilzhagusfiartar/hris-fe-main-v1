@@ -452,11 +452,11 @@ onMounted(async () => {
     <Teleport to="body">
       <div
         v-if="showLeaveRequestModal"
-        class="fixed inset-0 backdrop-blur-sm z-50 flex items-center justify-center"
+        class="fixed inset-0 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-4"
         @click.self="closeLeaveRequestModal"
       >
         <div
-          class="bg-white rounded-[20px] border border-[#DCDEDD] w-full max-w-3xl mx-4 max-h-[90vh] overflow-hidden"
+          class="bg-white rounded-[20px] border border-[#DCDEDD] w-full max-w-3xl max-h-[90vh] overflow-y-auto"
         >
           <!-- Modal Header -->
           <div class="p-6 border-b border-[#DCDEDD]">
@@ -642,11 +642,11 @@ onMounted(async () => {
     <Teleport to="body">
       <div
         v-if="showLeaveDetailsModal && selectedLeaveRequest"
-        class="fixed inset-0 backdrop-blur-sm z-50 flex items-center justify-center"
+        class="fixed inset-0 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-4"
         @click.self="closeLeaveDetailsModal"
       >
         <div
-          class="bg-white rounded-[20px] border border-[#DCDEDD] w-full max-w-2xl mx-4 max-h-[90vh] overflow-hidden"
+          class="bg-white rounded-[20px] border border-[#DCDEDD] w-full max-w-2xl max-h-[90vh] overflow-y-auto"
         >
           <!-- Modal Header -->
           <div class="p-6 border-b border-[#DCDEDD]">
