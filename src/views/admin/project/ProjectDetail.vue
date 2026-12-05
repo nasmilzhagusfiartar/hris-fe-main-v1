@@ -20,6 +20,7 @@ import {
   CheckCircle2,
   XCircle,
   AlertTriangle,
+  Trash2,
 } from "lucide-vue-next";
 import { useRoute } from "vue-router";
 import router from "@/router";
@@ -45,7 +46,13 @@ const route = useRoute();
 const id = route.params.id;
 
 const projectStore = useProjectStore();
-const { fetchProject, updateProject, cancelProject } = projectStore;
+const {
+  fetchProject,
+  updateProject,
+  markProjectFinished,
+  cancelProject,
+  deleteProject,
+} = projectStore;
 const toast = useToastStore();
 
 const taskStore = useTaskStore();
@@ -53,6 +60,14 @@ const { tasks } = storeToRefs(taskStore);
 
 const project = ref({});
 const actionLoading = ref(false);
+
+// Finish modal state
+const showFinishModal = ref(false);
+const finishError = ref("");
+
+// Delete modal state
+const showDeleteModal = ref(false);
+const deleteError = ref("");
 
 // Cancel modal state (optional reason)
 const showCancelModal = ref(false);
@@ -79,6 +94,58 @@ const saveDescriptionOnly = async () => {
     }
   } catch (err) {
     toast.error(err?.response?.data?.message || "Failed to update description.");
+  } finally {
+    actionLoading.value = false;
+  }
+};
+
+const openFinishModal = () => {
+  finishError.value = "";
+  showFinishModal.value = true;
+};
+
+const submitMarkFinished = async () => {
+  finishError.value = "";
+  actionLoading.value = true;
+  try {
+    const updated = await markProjectFinished(id);
+    if (updated) {
+      project.value = updated;
+      showFinishModal.value = false;
+      toast.success("Project marked as finished.");
+    }
+  } catch (err) {
+    finishError.value =
+      err?.response?.data?.message || "Failed to mark project as finished.";
+  } finally {
+    actionLoading.value = false;
+  }
+};
+
+const openDeleteModal = () => {
+  deleteError.value = "";
+  showDeleteModal.value = true;
+};
+
+const submitDeleteProject = async () => {
+  deleteError.value = "";
+  actionLoading.value = true;
+  try {
+    const ok = await deleteProject(id);
+    if (ok) {
+      showDeleteModal.value = false;
+      toast.success("Project deleted successfully.");
+      router.push({ name: "admin.projects" });
+    } else {
+      deleteError.value =
+        projectStore.error?.message ||
+        (typeof projectStore.error === "string"
+          ? projectStore.error
+          : "Failed to delete project.");
+    }
+  } catch (err) {
+    deleteError.value =
+      err?.response?.data?.message || "Failed to delete project.";
   } finally {
     actionLoading.value = false;
   }
@@ -231,6 +298,16 @@ onMounted(async () => {
             {{ getProjectStatusLabel(project.status) }}
           </span>
           <button
+            v-if="project.can_mark_finished"
+            type="button"
+            :disabled="actionLoading"
+            @click="openFinishModal"
+            class="px-3 py-1.5 rounded-[8px] border border-green-300 text-green-700 hover:bg-green-50 text-xs font-semibold flex items-center gap-1.5 disabled:opacity-50"
+          >
+            <CheckCircle2 class="w-3.5 h-3.5" />
+            Mark as Finished
+          </button>
+          <button
             v-if="project.can_cancel"
             type="button"
             :disabled="actionLoading"
@@ -248,6 +325,16 @@ onMounted(async () => {
             <Edit class="w-3.5 h-3.5" />
             Edit
           </RouterLink>
+          <button
+            v-if="project.can_delete"
+            type="button"
+            :disabled="actionLoading"
+            @click="openDeleteModal"
+            class="px-3 py-1.5 rounded-[8px] border border-red-300 text-red-600 hover:bg-red-50 text-xs font-semibold flex items-center gap-1.5 disabled:opacity-50"
+          >
+            <Trash2 class="w-3.5 h-3.5" />
+            Delete
+          </button>
         </div>
       </div>
 
@@ -558,6 +645,88 @@ onMounted(async () => {
 
   <!-- Tasks Section -->
   <TaskBoard :project="project" @updated="handleFetchProject" />
+
+  <!-- Mark as Finished Modal -->
+  <div
+    v-if="showFinishModal"
+    class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+  >
+    <div class="bg-white rounded-[20px] max-w-md w-full p-6 space-y-4 shadow-xl">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-bold text-green-700 flex items-center gap-2">
+          <CheckCircle2 class="w-5 h-5" /> Mark Project as Finished
+        </h3>
+        <button type="button" @click="showFinishModal = false" class="text-gray-400 hover:text-gray-600">&times;</button>
+      </div>
+
+      <p class="text-sm text-gray-600">
+        Mark <strong>{{ project.name }}</strong> as Finished? Once finished, this project and its tasks will become read-only.
+      </p>
+
+      <div v-if="finishError" class="p-3 rounded-[12px] bg-red-50 border border-red-200 text-red-700 text-xs font-medium">
+        {{ finishError }}
+      </div>
+
+      <div class="flex justify-end gap-2 pt-2">
+        <button
+          type="button"
+          @click="showFinishModal = false"
+          class="px-4 py-2 rounded-[8px] border border-[#DCDEDD] text-sm font-semibold text-gray-700 hover:bg-gray-50"
+        >
+          Back
+        </button>
+        <button
+          type="button"
+          :disabled="actionLoading"
+          @click="submitMarkFinished"
+          class="px-4 py-2 rounded-[8px] bg-green-600 hover:bg-green-700 text-white text-sm font-semibold disabled:opacity-50"
+        >
+          {{ actionLoading ? "Saving..." : "Confirm Finish" }}
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Delete Project Modal -->
+  <div
+    v-if="showDeleteModal"
+    class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+  >
+    <div class="bg-white rounded-[20px] max-w-md w-full p-6 space-y-4 shadow-xl">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-bold text-red-700 flex items-center gap-2">
+          <Trash2 class="w-5 h-5" /> Delete Project
+        </h3>
+        <button type="button" @click="showDeleteModal = false" class="text-gray-400 hover:text-gray-600">&times;</button>
+      </div>
+
+      <p class="text-sm text-gray-600">
+        Are you sure you want to delete <strong>{{ project.name }}</strong>? This project will be removed from lists, dashboards, and reports.
+      </p>
+
+      <div v-if="deleteError" class="p-3 rounded-[12px] bg-red-50 border border-red-200 text-red-700 text-xs font-medium">
+        {{ deleteError }}
+      </div>
+
+      <div class="flex justify-end gap-2 pt-2">
+        <button
+          type="button"
+          @click="showDeleteModal = false"
+          class="px-4 py-2 rounded-[8px] border border-[#DCDEDD] text-sm font-semibold text-gray-700 hover:bg-gray-50"
+        >
+          Cancel
+        </button>
+        <button
+          type="button"
+          :disabled="actionLoading"
+          @click="submitDeleteProject"
+          class="px-4 py-2 rounded-[8px] bg-red-600 hover:bg-red-700 text-white text-sm font-semibold disabled:opacity-50"
+        >
+          {{ actionLoading ? "Deleting..." : "Confirm Delete" }}
+        </button>
+      </div>
+    </div>
+  </div>
 
   <!-- Cancel Project Modal -->
   <div
