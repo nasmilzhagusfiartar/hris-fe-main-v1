@@ -1,5 +1,6 @@
 <script setup>
-import { ref, computed, onMounted, reactive } from "vue";
+import { ref, computed, onMounted, reactive, watch } from "vue";
+import { useRoute } from "vue-router";
 import { useI18n } from "vue-i18n";
 import { storeToRefs } from "pinia";
 import {
@@ -15,7 +16,9 @@ import PasswordInput from "@/components/common/form/PasswordInput.vue";
 import Select from "@/components/common/form/Select.vue";
 import TextArea from "@/components/common/form/TextArea.vue";
 import Alert from "@/components/common/Alert.vue";
+import MfaSecuritySection from "@/components/employee/MfaSecuritySection.vue";
 
+const route = useRoute();
 const { t } = useI18n();
 const settingsStore = useSettingsStore();
 const authStore = useAuthStore();
@@ -46,7 +49,24 @@ const tabs = computed(() => {
   return list;
 });
 
-const activeTab = ref("general");
+const resolveTabFromQuery = (queryTab) => {
+  if (authStore.user?.mfa_setup_required) {
+    return "security";
+  }
+  if (queryTab === "security") return "security";
+  if (queryTab === "notifications") return "notifications";
+  if (queryTab === "general" && canEditCompany.value) return "general";
+  return canEditCompany.value ? "general" : "notifications";
+};
+
+const activeTab = ref(resolveTabFromQuery(route.query.tab));
+
+watch(
+  () => route.query.tab,
+  (tab) => {
+    activeTab.value = resolveTabFromQuery(tab);
+  }
+);
 
 const timezoneOptions = [
   { value: "Asia/Jakarta", label: "WIB - Asia/Jakarta" },
@@ -97,8 +117,9 @@ const toggleWorkDay = (location, dayNum) => {
 };
 
 onMounted(async () => {
-  if (!canEditCompany.value) {
-    activeTab.value = "notifications";
+  activeTab.value = resolveTabFromQuery(route.query.tab);
+  if (authStore.user?.mfa_setup_required) {
+    return;
   }
   await settingsStore.fetchSettings();
   Object.assign(companyForm, company.value);
@@ -171,20 +192,21 @@ const submitPasswordChange = async () => {
     />
 
     <!-- Tab Navigation -->
-    <div class="bg-white border border-[#DCDEDD] rounded-[16px] p-6 mb-6">
+    <div class="bg-white border border-[#DCDEDD] rounded-[16px] p-4 sm:p-6 mb-6">
       <div class="flex items-center gap-2 flex-wrap">
         <button
           v-for="tab in tabs"
           :key="tab.key"
           type="button"
+          :disabled="authStore.user?.mfa_setup_required && tab.key !== 'security'"
           @click="activeTab = tab.key"
           :class="
             activeTab === tab.key
-              ? 'px-6 py-3 rounded-[12px] bg-gradient-to-r from-primary-500 to-primary-600 text-white font-semibold text-base transition-all duration-300'
-              : 'px-6 py-3 rounded-[12px] border border-[#DCDEDD] bg-white text-brand-dark font-medium text-base hover:border-[#0C51D9] hover:border-2 transition-all duration-300'
+              ? 'px-4 sm:px-6 py-2.5 sm:py-3 rounded-[12px] bg-gradient-to-r from-primary-500 to-primary-600 text-white font-semibold text-sm sm:text-base transition-all duration-300'
+              : 'px-4 sm:px-6 py-2.5 sm:py-3 rounded-[12px] border border-[#DCDEDD] bg-white text-brand-dark font-medium text-sm sm:text-base hover:border-[#0C51D9] hover:border-2 transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed'
           "
         >
-          <component :is="tab.icon" class="w-5 h-5 inline mr-2" />
+          <component :is="tab.icon" class="w-4 h-4 sm:w-5 sm:h-5 inline mr-2" />
           {{ tab.label }}
         </button>
       </div>
@@ -344,56 +366,62 @@ const submitPasswordChange = async () => {
     </div>
 
     <!-- Security Tab -->
-    <form v-if="activeTab === 'security'" @submit.prevent="submitPasswordChange" class="bg-white border border-[#DCDEDD] rounded-[16px] p-6">
-      <div class="flex items-center gap-3 mb-6">
-        <div class="w-12 h-12 bg-red-50 rounded-[12px] flex items-center justify-center">
-          <ShieldCheck class="w-6 h-6 text-red-600" />
+    <div v-if="activeTab === 'security'" class="space-y-6">
+      <!-- 1. Change Password -->
+      <form @submit.prevent="submitPasswordChange" class="bg-white border border-[#DCDEDD] rounded-[16px] p-6">
+        <div class="flex items-center gap-3 mb-6">
+          <div class="w-12 h-12 bg-red-50 rounded-[12px] flex items-center justify-center shrink-0">
+            <ShieldCheck class="w-6 h-6 text-red-600" />
+          </div>
+          <div>
+            <h3 class="text-brand-dark text-lg font-bold">Change Password</h3>
+            <p class="text-brand-light text-sm">Use a strong and unique password to keep your account secure.</p>
+          </div>
         </div>
-        <div>
-          <h3 class="text-brand-dark text-lg font-bold">Change Password</h3>
-          <p class="text-brand-light text-sm">Use a strong and unique password to keep your account secure.</p>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <PasswordInput
+            ref="currentPasswordRef"
+            id="current_password"
+            label="Current Password"
+            v-model="passwordForm.current_password"
+            autocomplete="current-password"
+            required
+          />
+          <div class="hidden md:block"></div>
+          <PasswordInput
+            ref="newPasswordRef"
+            id="new_password"
+            label="New Password"
+            v-model="passwordForm.new_password"
+            autocomplete="new-password"
+            required
+          />
+          <PasswordInput
+            ref="confirmPasswordRef"
+            id="new_password_confirmation"
+            label="Confirm New Password"
+            v-model="passwordForm.new_password_confirmation"
+            autocomplete="new-password"
+            required
+          />
         </div>
-      </div>
 
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
-        <PasswordInput
-          ref="currentPasswordRef"
-          id="current_password"
-          label="Current Password"
-          v-model="passwordForm.current_password"
-          autocomplete="current-password"
-          required
-        />
-        <div></div>
-        <PasswordInput
-          ref="newPasswordRef"
-          id="new_password"
-          label="New Password"
-          v-model="passwordForm.new_password"
-          autocomplete="new-password"
-          required
-        />
-        <PasswordInput
-          ref="confirmPasswordRef"
-          id="new_password_confirmation"
-          label="Confirm New Password"
-          v-model="passwordForm.new_password_confirmation"
-          autocomplete="new-password"
-          required
-        />
-      </div>
+        <div class="flex justify-end mt-6">
+          <button
+            type="submit"
+            :disabled="loading"
+            class="btn-primary w-full sm:w-auto rounded-[12px] border border-[#2151A0] blue-gradient blue-btn-shadow hover:brightness-110 transition-all duration-300 px-6 py-3 disabled:opacity-60"
+          >
+            <span class="text-brand-white text-sm font-semibold">
+              {{ loading ? "Updating..." : "Update Password" }}
+            </span>
+          </button>
+        </div>
+      </form>
 
-      <div class="flex justify-end mt-6">
-        <button
-          type="submit"
-          :disabled="loading"
-          class="btn-primary rounded-[12px] border border-[#2151A0] blue-gradient blue-btn-shadow hover:brightness-110 transition-all duration-300 px-6 py-3 disabled:opacity-60"
-        >
-          <span class="text-brand-white text-sm font-semibold">
-            {{ loading ? "Updating..." : "Update Password" }}
-          </span>
-        </button>
-      </div>
-    </form>
+      <!-- 2. Two-Factor Authentication (MFA) -->
+      <MfaSecuritySection />
+    </div>
   </div>
 </template>

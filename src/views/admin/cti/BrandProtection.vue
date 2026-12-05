@@ -358,7 +358,7 @@
             </div>
           </div>
           <RouterLink
-            :to="{ name: 'employee.profile.edit', query: { tab: 'security' } }"
+            :to="{ name: 'admin.settings', query: { tab: 'security' } }"
             class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold transition-colors shrink-0"
           >
             <LockIcon class="w-4 h-4" />

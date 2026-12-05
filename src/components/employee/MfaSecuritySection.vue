@@ -229,7 +229,7 @@ onMounted(fetchStatus);
 </script>
 
 <template>
-  <div class="bg-white border border-[#DCDEDD] rounded-[20px] p-6 space-y-6">
+  <div class="bg-white border border-[#DCDEDD] rounded-[16px] p-6 space-y-6">
     <!-- Header -->
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-gray-100 pb-5">
       <div class="flex items-center gap-3">
@@ -241,8 +241,8 @@ onMounted(fetchStatus);
           <ShieldAlert v-else class="w-6 h-6" />
         </div>
         <div>
-          <h3 class="text-brand-dark text-xl font-bold">
-            Multi-Factor Authentication (MFA)
+          <h3 class="text-brand-dark text-lg font-bold">
+            Two-Factor Authentication (MFA)
           </h3>
           <p class="text-brand-light text-sm">
             Protect your account with a 6-digit TOTP authenticator app (Google Authenticator, Authy, 1Password).
@@ -462,13 +462,13 @@ onMounted(fetchStatus);
           </p>
         </div>
 
-        <div class="flex items-center flex-wrap gap-2.5 shrink-0">
+        <div class="flex flex-col sm:flex-row sm:items-center flex-wrap gap-2.5 shrink-0 w-full sm:w-auto">
           <button
             v-if="!status.mfa_enabled"
             type="button"
             @click="startSetup"
             :disabled="loadingSetup"
-            class="btn-primary rounded-xl border border-[#2151A0] blue-gradient blue-btn-shadow px-5 py-2.5 text-white text-sm font-semibold inline-flex items-center gap-2 cursor-pointer disabled:opacity-50"
+            class="btn-primary w-full sm:w-auto justify-center rounded-xl border border-[#2151A0] blue-gradient blue-btn-shadow px-5 py-2.5 text-white text-sm font-semibold inline-flex items-center gap-2 cursor-pointer disabled:opacity-50"
           >
             <Loader2 v-if="loadingSetup" class="w-4 h-4 animate-spin" />
             <ShieldCheck v-else class="w-4 h-4" />
@@ -479,7 +479,7 @@ onMounted(fetchStatus);
             <button
               type="button"
               @click="openActionModal('regenerate')"
-              class="px-4 py-2.5 rounded-xl border border-[#DCDEDD] bg-white hover:border-[#0C51D9] text-sm font-semibold text-brand-dark inline-flex items-center gap-2 cursor-pointer"
+              class="w-full sm:w-auto justify-center px-4 py-2.5 rounded-xl border border-[#DCDEDD] bg-white hover:border-[#0C51D9] text-sm font-semibold text-brand-dark inline-flex items-center gap-2 cursor-pointer"
             >
               <RefreshCw class="w-4 h-4" />
               <span>Regenerate Recovery Codes</span>
@@ -489,7 +489,7 @@ onMounted(fetchStatus);
               v-if="!status.mfa_required_by_role"
               type="button"
               @click="openActionModal('disable')"
-              class="px-4 py-2.5 rounded-xl border border-red-200 bg-red-50 hover:bg-red-100 text-sm font-semibold text-red-700 inline-flex items-center gap-2 cursor-pointer"
+              class="w-full sm:w-auto justify-center px-4 py-2.5 rounded-xl border border-red-200 bg-red-50 hover:bg-red-100 text-sm font-semibold text-red-700 inline-flex items-center gap-2 cursor-pointer"
             >
               <ShieldAlert class="w-4 h-4" />
               <span>Disable MFA</span>

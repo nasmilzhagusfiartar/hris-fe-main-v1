@@ -14,7 +14,6 @@ import {
 } from "@/utils/formatUtils.js";
 import { getImageUrl, handleImageError } from "@/helpers/imageHelper";
 import { downloadFile } from "@/utils/downloadFile";
-import MfaSecuritySection from "@/components/employee/MfaSecuritySection.vue";
 import DirectProfileEditModal from "@/components/employee/DirectProfileEditModal.vue";
 import ProfileChangeRequestModal from "@/components/employee/ProfileChangeRequestModal.vue";
 import MyChangeRequestsTab from "@/components/employee/MyChangeRequestsTab.vue";
@@ -752,9 +751,6 @@ onMounted(() => {
           </div>
         </div>
       </div>
-
-      <!-- Account Security & MFA Self-Service -->
-      <MfaSecuritySection />
     </template>
 
     <!-- Modals -->

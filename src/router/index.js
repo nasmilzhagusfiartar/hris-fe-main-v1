@@ -170,11 +170,11 @@ router.beforeEach(async (to, from, next) => {
         }
 
         // Enforce mandatory MFA setup for enforced roles before accessing any other page
-        if (authStore.user?.mfa_setup_required && to.name !== 'employee.profile.edit') {
+        if (authStore.user?.mfa_setup_required && to.name !== 'admin.settings') {
           const toast = useToastStore()
           toast.warning(i18n.global.t('auth.mfaSetupRequiredToast'))
           return next({
-            name: 'employee.profile.edit',
+            name: 'admin.settings',
             query: { tab: 'security', enforce_mfa: '1' },
           })
         }

@@ -60,7 +60,7 @@ export const useAuthStore = defineStore("auth", {
 
                 if (data.mfa_setup_required) {
                     await router.push({
-                        name: 'employee.profile.edit',
+                        name: 'admin.settings',
                         query: { tab: 'security', enforce_mfa: '1' },
                     });
                     return;
