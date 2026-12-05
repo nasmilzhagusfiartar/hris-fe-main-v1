@@ -16,7 +16,7 @@ import {
   getProjectTypeColor,
   getProjectTypeLabel,
 } from "@/utils/badgeUtils";
-import { formatDate } from "@/utils/dateUtils";
+import { formatDateOnly } from "@/utils/dateUtils";
 
 const projectStore = useProjectStore();
 const { upcomingProjects, loadingUpcoming } = storeToRefs(projectStore);
@@ -103,9 +103,9 @@ onMounted(() => {
             <div class="flex items-center gap-1.5">
               <Calendar class="w-3.5 h-3.5 text-gray-400 shrink-0" />
               <span>
-                {{ formatDate(item.start_date) }}
+                {{ formatDateOnly(item.start_date) }}
                 <template v-if="item.end_date">
-                  - {{ formatDate(item.end_date) }}
+                  – {{ formatDateOnly(item.end_date) }}
                 </template>
               </span>
             </div>

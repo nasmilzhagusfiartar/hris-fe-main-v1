@@ -74,7 +74,6 @@ const projectPhotoInput = ref(null);
 const memberSearch = ref("");
 const SALES_ELIGIBLE_TYPES = [
   "event_exhibition",
-  "bazaar",
   "promo_campaign",
   "store_opening",
 ];
@@ -726,29 +725,6 @@ onMounted(async () => {
                   </div>
                 </div>
               </div>
-
-              <!-- Optional Member Duties -->
-              <div v-if="form.member_ids.length > 0" class="mt-4 pt-4 border-t border-gray-100 space-y-2">
-                <p class="text-xs font-semibold text-brand-dark">Member Duties (Optional, max 100 chars)</p>
-                <div
-                  v-for="empId in form.member_ids"
-                  :key="`duty-${empId}`"
-                  class="flex flex-col sm:flex-row sm:items-center gap-2"
-                >
-                  <span class="text-xs font-medium text-gray-700 sm:w-48 truncate">
-                    {{
-                      getEmpName(eligibleMembers.find((e) => Number(e.id) === Number(empId)))
-                    }}
-                  </span>
-                  <input
-                    type="text"
-                    maxlength="100"
-                    v-model="form.member_duties[empId]"
-                    placeholder="e.g., Booth keeper, Event cashier"
-                    class="flex-1 px-3 py-1.5 border border-[#DCDEDD] rounded-[10px] text-xs focus:border-[#0C51D9] focus:outline-none"
-                  />
-                </div>
-              </div>
             </div>
           </div>
         </div>
@@ -763,10 +739,10 @@ onMounted(async () => {
             </div>
             <div>
               <h3 class="text-brand-dark text-xl font-bold">
-                Settings &amp; Budget
+                Budget
               </h3>
               <p class="text-brand-light text-sm font-normal">
-                Update budget and current project status
+                Optional budget and sales target
               </p>
             </div>
           </div>
@@ -778,7 +754,7 @@ onMounted(async () => {
                 name="budget"
                 type="text"
                 v-model="form.budget"
-                label="Budget (Rp, Optional)"
+                label="Budget (Optional)"
                 placeholder="e.g., 15.000.000"
                 :error="error?.budget?.join(', ')"
               >
@@ -792,18 +768,13 @@ onMounted(async () => {
                 name="target_sales"
                 type="text"
                 v-model="form.target_sales"
-                label="Target Sales (Rp, Optional)"
+                label="Target Sales (Optional)"
                 placeholder="e.g., 50.000.000"
                 :error="error?.target_sales?.join(', ')"
               >
                 <template #icon> Rp </template>
               </Input>
             </div>
-
-            <!-- Automatic Date-Based Status Info -->
-            <p class="text-xs text-gray-500 bg-gray-50 border border-gray-200 rounded-[12px] px-3.5 py-2.5">
-              Project status (<strong>Upcoming</strong>, <strong>Ongoing</strong>, <strong>Finished</strong>) is calculated automatically from Start Date and End Date.
-            </p>
           </div>
         </div>
 

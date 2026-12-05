@@ -39,6 +39,22 @@ export const getTimezoneLabel = (timeZone = getCompanyTimezone()) => {
   }
 };
 
+export const formatDateOnly = (dateString) => {
+  if (!dateString) return "—";
+  const match = String(dateString).match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (match) {
+    const year = Number(match[1]);
+    const month = Number(match[2]) - 1;
+    const day = Number(match[3]);
+    const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    const dd = String(day).padStart(2, "0");
+    return `${dd} ${months[month] || ""} ${year}`.trim();
+  }
+  const d = new Date(dateString);
+  if (isNaN(d.getTime())) return String(dateString);
+  return d.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
+};
+
 export const formatDateTimeWithTz = (dateString, timeZone = getCompanyTimezone()) => {
   if (!dateString) return "-";
   try {

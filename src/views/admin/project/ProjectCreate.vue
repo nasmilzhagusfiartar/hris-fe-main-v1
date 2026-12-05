@@ -83,7 +83,6 @@ const projectPhotoInput = ref(null);
 const memberSearch = ref("");
 const SALES_ELIGIBLE_TYPES = [
   "event_exhibition",
-  "bazaar",
   "promo_campaign",
   "store_opening",
 ];
@@ -624,7 +623,7 @@ onMounted(async () => {
                   Project Members ({{ form.member_ids.length }} selected)
                 </label>
                 <span
-                  v-if="['event_exhibition', 'bazaar'].includes(form.type)"
+                  v-if="form.type === 'event_exhibition'"
                   class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-purple-50 text-purple-700 text-xs font-semibold"
                 >
                   <Sparkles class="w-3.5 h-3.5" />
@@ -716,29 +715,6 @@ onMounted(async () => {
                   </div>
                 </div>
               </div>
-
-              <!-- Optional Member Duties -->
-              <div v-if="form.member_ids.length > 0" class="mt-4 pt-4 border-t border-gray-100 space-y-2">
-                <p class="text-xs font-semibold text-brand-dark">Member Duties (Optional, max 100 chars)</p>
-                <div
-                  v-for="empId in form.member_ids"
-                  :key="`duty-${empId}`"
-                  class="flex flex-col sm:flex-row sm:items-center gap-2"
-                >
-                  <span class="text-xs font-medium text-gray-700 sm:w-48 truncate">
-                    {{
-                      getEmpName(eligibleMembers.find((e) => Number(e.id) === Number(empId)))
-                    }}
-                  </span>
-                  <input
-                    type="text"
-                    maxlength="100"
-                    v-model="form.member_duties[empId]"
-                    placeholder="e.g., Booth keeper, Event cashier"
-                    class="flex-1 px-3 py-1.5 border border-[#DCDEDD] rounded-[10px] text-xs focus:border-[#0C51D9] focus:outline-none"
-                  />
-                </div>
-              </div>
               <p
                 v-if="error?.member_ids"
                 class="text-red-500 text-xs mt-2 font-medium"
@@ -749,7 +725,7 @@ onMounted(async () => {
           </div>
         </div>
 
-        <!-- Settings, Budget & Checklist Template Section -->
+        <!-- Budget Section -->
         <div class="bg-white border border-[#DCDEDD] rounded-[20px] p-6">
           <div class="flex items-center gap-3 mb-5">
             <div
@@ -759,10 +735,10 @@ onMounted(async () => {
             </div>
             <div>
               <h3 class="text-brand-dark text-xl font-bold">
-                Settings, Budget &amp; Checklist
+                Budget
               </h3>
               <p class="text-brand-light text-sm font-normal">
-                Optional budget, initial status, and starter checklist tasks
+                Optional budget and sales target
               </p>
             </div>
           </div>
@@ -775,7 +751,7 @@ onMounted(async () => {
                 name="budget"
                 type="text"
                 v-model="form.budget"
-                label="Budget (Rp, Optional)"
+                label="Budget (Optional)"
                 placeholder="e.g., 15.000.000"
                 :error="error?.budget?.join(', ')"
               >
@@ -790,49 +766,12 @@ onMounted(async () => {
                 name="target_sales"
                 type="text"
                 v-model="form.target_sales"
-                label="Target Sales (Rp, Optional)"
+                label="Target Sales (Optional)"
                 placeholder="e.g., 50.000.000"
                 :error="error?.target_sales?.join(', ')"
               >
                 <template #icon> Rp </template>
               </Input>
-            </div>
-
-            <!-- Automatic Date-Based Status Info -->
-            <p class="text-xs text-gray-500 bg-gray-50 border border-gray-200 rounded-[12px] px-3.5 py-2.5">
-              Project status (<strong>Upcoming</strong>, <strong>Ongoing</strong>, <strong>Finished</strong>) is calculated automatically from Start Date and End Date.
-            </p>
-
-            <!-- Checklist Template Toggle -->
-            <div
-              class="p-4 rounded-[14px] border border-[#DCDEDD] bg-gray-50/70"
-            >
-              <label class="flex items-start gap-3 cursor-pointer">
-                <input
-                  type="checkbox"
-                  v-model="form.use_checklist_template"
-                  class="mt-1 w-4 h-4 accent-[#0C51D9]"
-                />
-                <div class="flex-1">
-                  <div class="flex items-center gap-2">
-                    <ListChecks class="w-4 h-4 text-blue-600" />
-                    <span class="text-sm font-semibold text-brand-dark">
-                      Auto-generate starter checklist tasks for this event type
-                    </span>
-                  </div>
-                  <p class="text-xs text-brand-light mt-1">
-                    Automatically creates default operational tasks in the project Kanban board.
-                  </p>
-                  <ul
-                    v-if="form.use_checklist_template && currentChecklistPreview.length"
-                    class="mt-2.5 space-y-1 text-xs text-gray-600 list-disc list-inside"
-                  >
-                    <li v-for="(item, idx) in currentChecklistPreview" :key="idx">
-                      {{ item }}
-                    </li>
-                  </ul>
-                </div>
-              </label>
             </div>
           </div>
         </div>

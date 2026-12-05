@@ -24,7 +24,7 @@ import {
 import { useRoute } from "vue-router";
 import router from "@/router";
 import { onMounted, ref, computed } from "vue";
-import { formatDate, calculateDuration } from "@/utils/dateUtils";
+import { formatDateOnly, calculateDuration } from "@/utils/dateUtils";
 import { formatRupiah } from "@/utils/formatUtils";
 import { parseSalaryToInt, formatSalaryDisplay } from "@/utils/salaryFormat";
 import { useToastStore } from "@/stores/toast";
@@ -354,7 +354,6 @@ onMounted(async () => {
                 <tr class="bg-gray-50 border-b border-[#DCDEDD] text-xs uppercase text-gray-500">
                   <th class="py-2.5 px-4">Name</th>
                   <th class="py-2.5 px-4">Job Title</th>
-                  <th class="py-2.5 px-4">Duty</th>
                 </tr>
               </thead>
               <tbody class="divide-y divide-gray-100">
@@ -392,9 +391,6 @@ onMounted(async () => {
                   </td>
                   <td class="py-2.5 px-4 text-gray-600">
                     {{ member.employee?.job_information?.job_title || "—" }}
-                  </td>
-                  <td class="py-2.5 px-4 text-gray-700">
-                    {{ member.duty || "—" }}
                   </td>
                 </tr>
               </tbody>
@@ -527,7 +523,7 @@ onMounted(async () => {
           <div>
             <p class="text-brand-dark text-xs font-medium text-gray-500">Start Date</p>
             <p class="text-brand-dark text-base font-bold mt-0.5">
-              {{ formatDate(project.start_date) || "N/A" }}
+              {{ formatDateOnly(project.start_date) }}
             </p>
           </div>
           <div class="w-10 h-10 bg-indigo-50 rounded-[12px] flex items-center justify-center">
@@ -538,7 +534,7 @@ onMounted(async () => {
           <div>
             <p class="text-brand-dark text-xs font-medium text-gray-500">End Date</p>
             <p class="text-brand-dark text-base font-bold mt-0.5">
-              {{ formatDate(project.end_date) || "N/A" }}
+              {{ formatDateOnly(project.end_date) }}
             </p>
           </div>
           <div class="w-10 h-10 bg-orange-50 rounded-[12px] flex items-center justify-center">

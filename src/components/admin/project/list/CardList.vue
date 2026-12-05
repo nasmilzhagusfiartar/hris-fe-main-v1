@@ -1,5 +1,5 @@
 <script setup>
-import { formatToClientTimezone } from "@/helpers/format";
+import { formatDateOnly } from "@/utils/dateUtils";
 import { can } from "@/helpers/permissionHelper";
 import { getImageUrl, handleImageError } from "@/helpers/imageHelper";
 import {
@@ -72,8 +72,8 @@ defineProps({
       </div>
     </div>
 
-    <div class="border-t border-[#DCDEDD] pt-3 mb-3" v-if="data.leader">
-      <div class="flex items-center gap-3">
+    <div class="border-t border-[#DCDEDD] pt-3 mb-3">
+      <div v-if="data.leader" class="flex items-center gap-3">
         <img
           :src="
             getImageUrl(
@@ -100,6 +100,10 @@ defineProps({
           <Crown class="w-3 h-3 text-green-600" />
           <span class="text-green-700 text-xs font-medium">PIC</span>
         </div>
+      </div>
+      <div v-else class="flex items-center gap-2 text-xs text-gray-400 italic py-1">
+        <Crown class="w-3.5 h-3.5 text-gray-300 shrink-0" />
+        <span>No PIC assigned</span>
       </div>
     </div>
 
@@ -142,8 +146,10 @@ defineProps({
       <div class="flex items-center gap-2">
         <Calendar class="w-4 h-4 text-gray-500 shrink-0" />
         <span>
-          {{ formatToClientTimezone(data.start_date) }} -
-          {{ data.end_date ? formatToClientTimezone(data.end_date) : "N/A" }}
+          {{ formatDateOnly(data.start_date) }}
+          <template v-if="data.end_date">
+            – {{ formatDateOnly(data.end_date) }}
+          </template>
         </span>
       </div>
     </div>
@@ -159,7 +165,7 @@ defineProps({
       <RouterLink
         :to="{ name: 'admin.projects.edit', params: { id: data.id } }"
         class="flex-1 border border-[#DCDEDD] rounded-[8px] hover:border-[#0C51D9] hover:border-2 hover:bg-gray-50 transition-all duration-300 px-3 py-2 flex items-center justify-center gap-2"
-        v-if="can('project-edit')"
+        v-if="can('project-edit') && !data.is_read_only"
       >
         <Edit class="w-4 h-4 text-gray-600" />
         <span class="text-brand-dark text-sm font-semibold">Edit</span>

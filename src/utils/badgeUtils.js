@@ -26,8 +26,7 @@ export const getPriorityColor = (priority) => {
 };
 
 export const PROJECT_TYPE_OPTIONS = [
-  { value: "event_exhibition", label: "Event & Exhibition" },
-  { value: "bazaar", label: "Bazaar / Pop-up" },
+  { value: "event_exhibition", label: "Event / Exhibition" },
   { value: "promo_campaign", label: "Promo Campaign" },
   { value: "stock_opname", label: "Stock Opname" },
   { value: "store_opening", label: "Store Opening" },
@@ -43,6 +42,7 @@ export const PROJECT_STATUS_OPTIONS = [
 ];
 
 export const getProjectTypeLabel = (type) => {
+  if (type === "bazaar") return "Event / Exhibition";
   const match = PROJECT_TYPE_OPTIONS.find((opt) => opt.value === type);
   return match ? match.label : type || "Other";
 };
