@@ -460,7 +460,7 @@ const submitPasswordChange = async () => {
           v-for="(item, key) in {
             email_leave_request: 'Email when a new leave request is submitted',
             email_payroll_processed: 'Email when payroll processing is completed',
-            email_attendance_alert: 'Email when there is a late attendance alert',
+            email_attendance_alert: 'Email when there is a missing clock-out alert',
             push_task_assigned: 'Notification when a new task is assigned',
             push_task_due_soon: 'Notification when a task is approaching its deadline',
           }"

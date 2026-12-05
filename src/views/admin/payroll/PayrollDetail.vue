@@ -451,7 +451,7 @@ const handleMarkAsPaid = async () => {
             <template v-for="emp in filteredEmployees" :key="emp.id">
             <tr
               @click="toggleRowBreakdown(emp.id)"
-              :title="`${t('payroll.breakdown.present')}: ${emp.present_days} | ${t('payroll.breakdown.late')}: ${emp.late_days} | ${t('payroll.breakdown.sick')}: ${emp.sick_days} | ${t('payroll.breakdown.permission')}: ${emp.permission_days} | ${t('payroll.breakdown.leave')}: ${emp.leave_days} | ${t('payroll.breakdown.absent')}: ${emp.absent_days} | ${t('payroll.breakdown.workingDays')}: ${emp.total_work_days}`"
+              :title="`${t('payroll.breakdown.present')}: ${emp.attended_days ?? emp.present_days} | ${t('payroll.breakdown.sick')}: ${emp.sick_days} | ${t('payroll.breakdown.permission')}: ${emp.permission_days} | ${t('payroll.breakdown.leave')}: ${emp.leave_days} | ${t('payroll.breakdown.absent')}: ${emp.absent_days} | ${t('payroll.breakdown.workingDays')}: ${emp.total_work_days}`"
               class="border-b border-gray-100 hover:bg-blue-50/40 transition-colors duration-200 cursor-pointer">
               <td class="py-4 px-4">
                 <div class="flex items-center gap-3">
@@ -537,10 +537,7 @@ const handleMarkAsPaid = async () => {
                 <div class="flex flex-wrap items-center gap-3 text-xs">
                   <span class="font-semibold text-brand-dark">{{ t("payroll.breakdown.title") }}:</span>
                   <span class="px-2.5 py-1 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200">
-                    {{ t("payroll.breakdown.present") }}: <strong>{{ emp.present_days }}</strong>
-                  </span>
-                  <span class="px-2.5 py-1 rounded-md bg-amber-50 text-amber-700 border border-amber-200">
-                    {{ t("payroll.breakdown.late") }}: <strong>{{ emp.late_days }}</strong>
+                    {{ t("payroll.breakdown.present") }}: <strong>{{ emp.attended_days ?? emp.present_days }}</strong>
                   </span>
                   <span class="px-2.5 py-1 rounded-md bg-blue-50 text-blue-700 border border-blue-200">
                     {{ t("payroll.breakdown.sick") }}: <strong>{{ emp.sick_days }}</strong>

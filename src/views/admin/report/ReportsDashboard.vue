@@ -170,7 +170,7 @@ watch(
 // ----- Chart options -----
 const attendanceTrendOptions = computed(() => ({
   chart: { type: "line", toolbar: { show: false } },
-  colors: ["#10B981", "#F59E0B", "#DC2626"],
+  colors: ["#10B981", "#DC2626"],
   stroke: { curve: "smooth", width: 3 },
   xaxis: { categories: attendanceReport.value?.trend.categories || [] },
   legend: { position: "top" },
@@ -179,7 +179,6 @@ const attendanceTrendOptions = computed(() => ({
 
 const attendanceTrendSeries = computed(() => [
   { name: "Present", data: attendanceReport.value?.trend.present || [] },
-  { name: "Late", data: attendanceReport.value?.trend.late || [] },
   { name: "Absent", data: attendanceReport.value?.trend.absent || [] },
 ]);
 
@@ -518,7 +517,7 @@ const exportPdf = async () => {
         <div class="flex items-center justify-between mb-4">
           <div>
             <h3 class="text-brand-dark text-lg font-bold">Employee Attendance Summary</h3>
-            <p class="text-brand-light text-xs mt-0.5">Summary of present, late, leave, sick, and absent records</p>
+            <p class="text-brand-light text-xs mt-0.5">Summary of present, leave, sick, and absent records</p>
           </div>
         </div>
 
@@ -529,7 +528,6 @@ const exportPdf = async () => {
                 <th class="py-3 px-4">Employee</th>
                 <th class="py-3 px-4">Team / Department</th>
                 <th class="py-3 px-4 text-center">Present</th>
-                <th class="py-3 px-4 text-center">Late</th>
                 <th class="py-3 px-4 text-center">Leave / Permission</th>
                 <th class="py-3 px-4 text-center">Sick</th>
                 <th class="py-3 px-4 text-center">Absent</th>
@@ -538,7 +536,7 @@ const exportPdf = async () => {
             </thead>
             <tbody class="divide-y divide-gray-100">
               <tr v-if="!attendanceReport?.employees_summary?.length">
-                <td colspan="8" class="py-8 text-center text-gray-500">No employee attendance summary data available.</td>
+                <td colspan="7" class="py-8 text-center text-gray-500">No employee attendance summary data available.</td>
               </tr>
               <tr
                 v-for="emp in attendanceReport?.employees_summary || []"
@@ -553,8 +551,7 @@ const exportPdf = async () => {
                   <p class="font-medium text-gray-800">{{ emp.team_name }}</p>
                   <p class="text-xs text-gray-500">{{ emp.department }}</p>
                 </td>
-                <td class="py-3 px-4 text-center font-semibold text-emerald-700">{{ emp.present }}</td>
-                <td class="py-3 px-4 text-center font-semibold text-amber-600">{{ emp.late }}</td>
+                <td class="py-3 px-4 text-center font-semibold text-emerald-700">{{ (emp.present || 0) + (emp.late || 0) }}</td>
                 <td class="py-3 px-4 text-center font-semibold text-blue-600">{{ emp.permission }}</td>
                 <td class="py-3 px-4 text-center font-semibold text-purple-600">{{ emp.sick }}</td>
                 <td class="py-3 px-4 text-center font-semibold text-red-600">{{ emp.absent }}</td>

@@ -83,7 +83,6 @@
     "paid": "Paid",
     "finalized": "Finalized",
     "present": "Present",
-    "late": "Late",
     "absent": "Absent",
     "sick": "Sick",
     "leave": "On Leave",
@@ -607,7 +606,6 @@
     "breakdown": {
       "title": "Attendance & Deduction Breakdown",
       "present": "Present",
-      "late": "Late",
       "sick": "Sick",
       "permission": "Permission",
       "leave": "Leave",

@@ -339,18 +339,14 @@ const formatPeriod = (slip) => {
           <p class="text-xs font-bold uppercase tracking-wider text-gray-600 mb-3">
             {{ t("payroll.breakdown.title") }}
           </p>
-          <div class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-7 gap-2 text-center text-xs">
+          <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2 text-center text-xs">
             <div class="bg-white rounded-lg p-2 border border-gray-200">
               <p class="text-gray-500">{{ t("payroll.breakdown.workingDays") }}</p>
               <p class="font-bold text-brand-dark text-sm">{{ payslip.working_days }}</p>
             </div>
             <div class="bg-emerald-50 rounded-lg p-2 border border-emerald-200">
               <p class="text-emerald-700">{{ t("payroll.breakdown.present") }}</p>
-              <p class="font-bold text-emerald-800 text-sm">{{ payslip.present_days ?? payslip.attended_days ?? 0 }}</p>
-            </div>
-            <div class="bg-amber-50 rounded-lg p-2 border border-amber-200">
-              <p class="text-amber-700">{{ t("payroll.breakdown.late") }}</p>
-              <p class="font-bold text-amber-800 text-sm">{{ payslip.late_days ?? 0 }}</p>
+              <p class="font-bold text-emerald-800 text-sm">{{ payslip.attended_days ?? payslip.present_days ?? 0 }}</p>
             </div>
             <div class="bg-blue-50 rounded-lg p-2 border border-blue-200">
               <p class="text-blue-700">{{ t("payroll.breakdown.sick") }}</p>
