@@ -65,7 +65,6 @@ const hasDashboardPermission = computed(() => {
       <div class="space-y-6">
         <EmployeeStatistics />
         <UpcomingEvents v-if="can('project-list')" />
-        <SearchSection v-if="hasDashboardPermission" />
       </div>
     </template>
 
