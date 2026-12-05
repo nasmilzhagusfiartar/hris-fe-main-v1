@@ -25,6 +25,15 @@ export default [
           permission: 'audit-log.view',
         },
       },
+      {
+        path: 'account-security',
+        name: 'admin.cti.account-security',
+        component: () => import('@/views/admin/cti/AccountSecurity.vue'),
+        meta: {
+          requiresAuth: true,
+          permission: 'account-lock',
+        },
+      },
     ],
   },
 ];

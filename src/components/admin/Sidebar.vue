@@ -698,6 +698,31 @@ const portalSubtitle = computed(() => {
               {{ t("nav.auditUser") }}
             </span>
           </RouterLink>
+
+          <RouterLink
+            v-if="can('account-lock')"
+            :to="{ name: 'admin.cti.account-security' }"
+            class="nav-link border border-[#DCDEDD] rounded-[20px] hover:border-[#0C51D9] hover:border-2 focus:bg-white transition-all duration-300"
+            :class="{
+              'nav-link-active': $route.name === 'admin.cti.account-security',
+            }"
+            @click="onNavigate"
+          >
+            <ShieldCheckIcon
+              class="w-5 h-5 text-gray-600"
+              :class="{
+                'text-white': $route.name === 'admin.cti.account-security',
+              }"
+            />
+            <span
+              class="text-brand-dark text-base font-medium"
+              :class="{
+                'text-brand-white': $route.name === 'admin.cti.account-security',
+              }"
+            >
+              Account Security
+            </span>
+          </RouterLink>
         </div>
       </div>
 

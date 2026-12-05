@@ -58,6 +58,14 @@ export const useAuthStore = defineStore("auth", {
                 axiosInstance.defaults.headers.common['Authorization'] = `Bearer ${token}`;
                 this.success = response.data.message;
 
+                if (data.must_change_password) {
+                    await router.push({
+                        name: 'admin.settings',
+                        query: { tab: 'security', enforce_password: '1' },
+                    });
+                    return;
+                }
+
                 if (data.mfa_setup_required) {
                     await router.push({
                         name: 'admin.settings',
@@ -111,6 +119,14 @@ export const useAuthStore = defineStore("auth", {
                 this.user = data;
                 axiosInstance.defaults.headers.common['Authorization'] = `Bearer ${token}`;
                 this.success = response.data.message;
+
+                if (data.must_change_password) {
+                    await router.push({
+                        name: 'admin.settings',
+                        query: { tab: 'security', enforce_password: '1' },
+                    });
+                    return true;
+                }
 
                 await router.push({ name: 'admin.dashboard' });
                 return true;

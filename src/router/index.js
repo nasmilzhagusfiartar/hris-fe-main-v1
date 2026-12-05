@@ -169,6 +169,16 @@ router.beforeEach(async (to, from, next) => {
           await authStore.checkAuth()
         }
 
+        // Enforce forced password change before accessing any other page
+        if (authStore.user?.must_change_password && to.name !== 'admin.settings') {
+          const toast = useToastStore()
+          toast.warning('You must change your password before accessing other pages.')
+          return next({
+            name: 'admin.settings',
+            query: { tab: 'security', enforce_password: '1' },
+          })
+        }
+
         // Enforce mandatory MFA setup for enforced roles before accessing any other page
         if (authStore.user?.mfa_setup_required && to.name !== 'admin.settings') {
           const toast = useToastStore()

@@ -51,8 +51,12 @@ const tabs = computed(() => {
   return list;
 });
 
+const isSecurityLocked = computed(
+  () => Boolean(authStore.user?.must_change_password || authStore.user?.mfa_setup_required)
+);
+
 const resolveTabFromQuery = (queryTab) => {
-  if (authStore.user?.mfa_setup_required) {
+  if (isSecurityLocked.value) {
     return "security";
   }
   if (queryTab === "security") return "security";
@@ -120,7 +124,7 @@ const toggleWorkDay = (location, dayNum) => {
 
 onMounted(async () => {
   activeTab.value = resolveTabFromQuery(route.query.tab);
-  if (authStore.user?.mfa_setup_required) {
+  if (isSecurityLocked.value) {
     return;
   }
   await settingsStore.fetchSettings();
@@ -253,6 +257,9 @@ const submitPasswordChange = async () => {
     passwordForm.new_password_confirmation = "";
     clearPasswordFieldErrors();
     toast.success("Password updated successfully");
+    if (authStore.user?.must_change_password) {
+      await authStore.checkAuth();
+    }
   } catch (e) {
     const respData = e?.response?.data;
     const fieldErrors = respData?.errors;
@@ -309,7 +316,7 @@ const submitPasswordChange = async () => {
           v-for="tab in tabs"
           :key="tab.key"
           type="button"
-          :disabled="authStore.user?.mfa_setup_required && tab.key !== 'security'"
+          :disabled="isSecurityLocked && tab.key !== 'security'"
           @click="activeTab = tab.key"
           :class="
             activeTab === tab.key
@@ -478,6 +485,14 @@ const submitPasswordChange = async () => {
 
     <!-- Security Tab -->
     <div v-if="activeTab === 'security'" class="space-y-6">
+      <!-- Forced Password Change Notice -->
+      <div
+        v-if="authStore.user?.must_change_password"
+        class="p-4 rounded-[16px] bg-amber-50 border border-amber-300 text-amber-900 text-sm font-medium"
+      >
+        <strong>Password Change Required:</strong> Your account was unlocked by IT Security. Please update your password below before accessing other pages.
+      </div>
+
       <!-- 1. Change Password -->
       <form @submit.prevent="submitPasswordChange" class="bg-white border border-[#DCDEDD] rounded-[16px] p-6">
         <div class="flex items-center gap-3 mb-6">
