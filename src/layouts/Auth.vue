@@ -1,14 +1,22 @@
+<script setup lang="ts">
+import ThemeToggle from "@/components/common/ThemeToggle.vue";
+</script>
+
 <template>
-  <div class="flex" style="min-height: calc(100vh - 80px)">
-    <!-- Left Side - Image -->
-    <div class="hidden lg:flex lg:w-1/2 relative">
-      <img
-        src="https://images.unsplash.com/photo-1552581234-26160f608093?q=80&w=2940&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D"
-        alt="Modern office workspace"
-        class="object-cover w-full h-screen"
-      />
+  <div class="auth-page-bg min-h-screen w-full relative flex flex-col items-center justify-center px-4 py-12">
+    <!-- Top-Right Theme Toggle -->
+    <div class="fixed top-4 right-4 sm:top-6 sm:right-6 z-20">
+      <ThemeToggle />
     </div>
 
-    <RouterView />
+    <!-- Centered Auth Card Container -->
+    <main class="w-full max-w-[420px] relative z-10">
+      <RouterView />
+    </main>
+
+    <!-- Footer -->
+    <footer class="mt-6 text-center text-xs text-brand-light relative z-10">
+      &copy; 2026 PT Hero Intiputra
+    </footer>
   </div>
 </template>

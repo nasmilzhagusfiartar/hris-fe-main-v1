@@ -3,7 +3,6 @@ import { useAuthStore } from "@/stores/auth";
 import { ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import Alert from "@/components/common/Alert.vue";
-import ThemeToggle from "@/components/common/ThemeToggle.vue";
 import Input from "@/components/common/form/Input.vue";
 import PasswordInput from "@/components/common/form/PasswordInput.vue";
 import {
@@ -101,225 +100,220 @@ const handleBackToLogin = () => {
 </script>
 
 <template>
-  <!-- Right Side - Login Form -->
-  <div
-    class="w-full lg:w-1/2 flex items-center justify-center"
-    style="padding: 20px"
-  >
-    <div class="w-full max-w-md space-y-8">
-      <!-- Logo/Brand + Language Toggle -->
-      <div class="flex items-center justify-between gap-4">
-        <div class="flex items-center gap-4">
-          <div class="w-16 h-16 relative flex items-center justify-center">
-            <div
-              class="w-16 h-16 absolute bg-gradient-to-br from-primary-100 to-primary-200 rounded-full"
-            ></div>
-            <div
-              class="w-10 h-10 absolute bg-gradient-to-br from-primary-500 to-primary-600 rounded-full opacity-90"
-            ></div>
-            <BuildingIcon class="w-5 h-5 text-white relative z-10" />
-          </div>
-          <div>
-            <h1 class="text-brand-dark text-lg font-bold">HIP HRIS</h1>
-            <p class="text-brand-dark text-xs font-normal">{{ t("auth.brandSubtitle") }}</p>
-          </div>
+  <div class="bg-white border border-[#DCDEDD] rounded-[20px] p-6 sm:p-8 shadow-sm space-y-6">
+    <!-- Brand Header -->
+    <div class="flex flex-col items-center text-center space-y-3">
+      <div class="w-12 h-12 relative flex items-center justify-center">
+        <div
+          class="w-12 h-12 absolute bg-gradient-to-br from-primary-100 to-primary-200 rounded-2xl"
+        ></div>
+        <div
+          class="w-9 h-9 absolute bg-gradient-to-br from-primary-500 to-primary-600 rounded-xl opacity-95"
+        ></div>
+        <BuildingIcon class="w-5 h-5 text-white relative z-10" />
+      </div>
+      <div>
+        <h1 class="text-brand-dark text-xl font-bold tracking-tight">
+          Sign in to HIP HRIS
+        </h1>
+        <p class="text-brand-light text-xs mt-1">
+          PT Hero Intiputra — Human Resource Information System
+        </p>
+      </div>
+    </div>
+
+    <!-- STEP 1: EMAIL & PASSWORD LOGIN -->
+    <template v-if="!mfaRequired">
+      <Alert
+        type="danger"
+        :title="t('auth.invalidCredentialsTitle')"
+        :message="t('auth.invalidCredentialsMessage')"
+        :show="error === 'Unauthorized'"
+      />
+
+      <div
+        v-if="mfaLocked && error"
+        class="p-4 rounded-xl bg-red-50 border border-red-200 text-red-900 flex items-start gap-3"
+      >
+        <AlertTriangle class="w-5 h-5 text-red-600 shrink-0 mt-0.5" />
+        <div>
+          <h4 class="font-bold text-sm">{{ t("auth.accountLockedTitle") }}</h4>
+          <p class="text-xs text-red-700 mt-1 leading-relaxed">
+            {{ error }}
+          </p>
         </div>
-        <ThemeToggle />
       </div>
 
-      <!-- STEP 1: EMAIL & PASSWORD LOGIN -->
-      <template v-if="!mfaRequired">
-        <Alert
-          type="danger"
-          :title="t('auth.invalidCredentialsTitle')"
-          :message="t('auth.invalidCredentialsMessage')"
-          :show="error === 'Unauthorized'"
-        />
+      <Alert
+        v-else-if="error && typeof error === 'string' && error !== 'Unauthorized'"
+        type="danger"
+        :title="t('auth.signInFailedTitle')"
+        :message="error"
+        :show="true"
+      />
 
+      <form class="space-y-5" @submit.prevent="handleSubmit">
+        <Input
+          id="email"
+          name="email"
+          type="email"
+          v-model="form.email"
+          :label="t('auth.emailLabel')"
+          :placeholder="t('auth.emailPlaceholder')"
+          :required="true"
+          :error="error?.email?.join(', ')"
+        >
+          <template #icon>
+            <AtSign class="h-5 w-5 text-gray-400" />
+          </template>
+        </Input>
+
+        <PasswordInput
+          ref="passwordInputRef"
+          id="password"
+          name="password"
+          v-model="form.password"
+          :label="t('auth.passwordLabel')"
+          :placeholder="t('auth.passwordPlaceholder')"
+          :required="true"
+          :error="error?.password?.join(', ')"
+        >
+          <template #icon>
+            <Lock class="h-5 w-5 text-gray-400" />
+          </template>
+        </PasswordInput>
+
+        <button
+          type="submit"
+          class="btn-primary rounded-[12px] border border-[#2151A0] hover:brightness-110 focus:ring-2 focus:ring-[#0C51D9] transition-all duration-300 blue-gradient blue-btn-shadow px-4 py-3 flex items-center gap-2 w-full justify-center bg-gradient-to-l from-[#0c51d9] via-[#6f96e3] to-[#0c51d9] shadow-[inset_-2px_2px_1px_0_#6197ff,inset_2px_2px_1px_0_rgba(97,151,255,0.55)] text-white font-plus-jakarta-sans text-sm font-semibold cursor-pointer disabled:opacity-60"
+          :disabled="loading"
+        >
+          {{ loading ? t("auth.signingIn") : t("auth.signIn") }}
+        </button>
+      </form>
+    </template>
+
+    <!-- STEP 2: MFA VERIFICATION -->
+    <template v-else>
+      <div class="pt-4 border-t border-gray-100 space-y-5">
+        <div class="flex items-start gap-3">
+          <div class="w-10 h-10 rounded-[12px] bg-blue-50 border border-blue-100 flex items-center justify-center shrink-0">
+            <KeyRound v-if="useRecoveryMode" class="w-5 h-5 text-[#0C51D9]" />
+            <ShieldCheck v-else class="w-5 h-5 text-[#0C51D9]" />
+          </div>
+          <div>
+            <h2 class="text-brand-dark text-base font-bold">
+              {{ t("auth.mfaTitle") }}
+            </h2>
+            <p class="text-brand-light text-xs mt-1 leading-relaxed">
+              {{
+                useRecoveryMode
+                  ? t("auth.mfaSubtitleRecovery")
+                  : t("auth.mfaSubtitleTotp")
+              }}
+            </p>
+          </div>
+        </div>
+
+        <!-- Lockout Banner -->
         <div
-          v-if="mfaLocked && error"
+          v-if="mfaLocked"
           class="p-4 rounded-xl bg-red-50 border border-red-200 text-red-900 flex items-start gap-3"
         >
           <AlertTriangle class="w-5 h-5 text-red-600 shrink-0 mt-0.5" />
           <div>
-            <h4 class="font-bold text-sm">{{ t("auth.accountLockedTitle") }}</h4>
+            <h4 class="font-bold text-sm">{{ t("auth.mfaLockedTitle") }}</h4>
             <p class="text-xs text-red-700 mt-1 leading-relaxed">
-              {{ error }}
+              {{ mfaError || `Too many failed attempts. Please try again in ${mfaLockoutMinutes || 15} minutes.` }}
             </p>
           </div>
         </div>
 
-        <Alert
-          v-else-if="error && typeof error === 'string' && error !== 'Unauthorized'"
-          type="danger"
-          :title="t('auth.signInFailedTitle')"
-          :message="error"
-          :show="true"
-        />
+        <!-- Remaining Attempts / Error Banner -->
+        <div
+          v-else-if="mfaError"
+          class="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs space-y-1"
+        >
+          <p class="font-bold">{{ mfaError }}</p>
+          <p v-if="mfaRemainingAttempts !== null" class="text-amber-700 font-medium">
+            {{ t("auth.mfaRemainingAttempts") }} <strong>{{ mfaRemainingAttempts }}</strong>
+          </p>
+        </div>
 
-        <form class="space-y-6" @submit.prevent="handleSubmit">
-          <Input
-            id="email"
-            name="email"
-            type="email"
-            v-model="form.email"
-            :label="t('auth.emailLabel')"
-            :placeholder="t('auth.emailPlaceholder')"
-            :required="true"
-            :error="error?.email?.join(', ')"
-          >
-            <template #icon>
-              <AtSign class="h-5 w-5 text-gray-400" />
-            </template>
-          </Input>
+        <form class="space-y-4" @submit.prevent="handleMfaSubmit">
+          <div v-if="!useRecoveryMode">
+            <label
+              for="mfa-code"
+              class="block text-xs font-semibold text-brand-dark mb-1.5"
+            >
+              {{ t("auth.mfaCodeLabel") }}
+            </label>
+            <input
+              id="mfa-code"
+              v-model="totpCode"
+              type="text"
+              inputmode="numeric"
+              autocomplete="one-time-code"
+              maxlength="6"
+              placeholder="000000"
+              :disabled="loading || mfaLocked"
+              class="w-full text-center tracking-[0.5em] font-mono text-2xl font-bold py-3.5 px-4 border border-[#DCDEDD] rounded-[12px] focus:outline-none focus:border-[#0C51D9] focus:ring-2 focus:ring-blue-100 disabled:bg-gray-100"
+              autofocus
+            />
+          </div>
 
-          <PasswordInput
-            ref="passwordInputRef"
-            id="password"
-            name="password"
-            v-model="form.password"
-            :label="t('auth.passwordLabel')"
-            :placeholder="t('auth.passwordPlaceholder')"
-            :required="true"
-            :error="error?.password?.join(', ')"
-          >
-            <template #icon>
-              <Lock class="h-5 w-5 text-gray-400" />
-            </template>
-          </PasswordInput>
+          <div v-else>
+            <label
+              for="mfa-recovery-code"
+              class="block text-xs font-semibold text-brand-dark mb-1.5"
+            >
+              {{ t("auth.mfaRecoveryLabel") }}
+            </label>
+            <input
+              id="mfa-recovery-code"
+              v-model="recoveryCode"
+              type="text"
+              placeholder="XXXX-XXXX"
+              :disabled="loading || mfaLocked"
+              class="w-full text-center font-mono text-lg font-bold uppercase py-3 px-4 border border-[#DCDEDD] rounded-[12px] focus:outline-none focus:border-[#0C51D9] focus:ring-2 focus:ring-blue-100 disabled:bg-gray-100"
+              autofocus
+            />
+          </div>
 
           <button
             type="submit"
-            class="btn-primary rounded-[8px] border border-[#2151A0] hover:brightness-110 focus:ring-2 focus:ring-[#0C51D9] transition-all duration-300 blue-gradient blue-btn-shadow px-4 py-3 flex items-center gap-2 w-full justify-center bg-gradient-to-l from-[#0c51d9] via-[#6f96e3] to-[#0c51d9] shadow-[inset_-2px_2px_1px_0_#6197ff,inset_2px_2px_1px_0_rgba(97,151,255,0.55)] text-white font-plus-jakarta-sans text-[14px] font-semibold cursor-pointer disabled:opacity-60"
-            :disabled="loading"
+            :disabled="
+              loading ||
+              mfaLocked ||
+              (!useRecoveryMode && totpCode.length !== 6) ||
+              (useRecoveryMode && !recoveryCode.trim())
+            "
+            class="btn-primary rounded-[12px] border border-[#2151A0] hover:brightness-110 focus:ring-2 focus:ring-[#0C51D9] transition-all duration-300 blue-gradient blue-btn-shadow px-4 py-3 flex items-center gap-2 w-full justify-center text-white text-sm font-semibold cursor-pointer disabled:opacity-50"
           >
-            {{ loading ? t("auth.signingIn") : t("auth.signIn") }}
+            {{ loading ? t("auth.verifying") : t("auth.verifyCode") }}
           </button>
         </form>
-      </template>
 
-      <!-- STEP 2: MFA VERIFICATION -->
-      <template v-else>
-        <div class="bg-white border border-[#DCDEDD] rounded-[20px] p-6 space-y-5 shadow-sm">
-          <div class="flex items-start gap-3">
-            <div class="w-11 h-11 rounded-[12px] bg-blue-50 border border-blue-100 flex items-center justify-center shrink-0">
-              <KeyRound v-if="useRecoveryMode" class="w-5 h-5 text-[#0C51D9]" />
-              <ShieldCheck v-else class="w-5 h-5 text-[#0C51D9]" />
-            </div>
-            <div>
-              <h2 class="text-brand-dark text-lg font-bold">
-                {{ t("auth.mfaTitle") }}
-              </h2>
-              <p class="text-brand-light text-xs mt-1 leading-relaxed">
-                {{
-                  useRecoveryMode
-                    ? t("auth.mfaSubtitleRecovery")
-                    : t("auth.mfaSubtitleTotp")
-                }}
-              </p>
-            </div>
-          </div>
-
-          <!-- Lockout Banner -->
-          <div
-            v-if="mfaLocked"
-            class="p-4 rounded-xl bg-red-50 border border-red-200 text-red-900 flex items-start gap-3"
+        <div class="pt-3 border-t border-gray-100 flex items-center justify-between text-xs">
+          <button
+            type="button"
+            @click="toggleRecoveryMode"
+            :disabled="mfaLocked"
+            class="text-[#0C51D9] font-semibold hover:underline cursor-pointer disabled:opacity-50"
           >
-            <AlertTriangle class="w-5 h-5 text-red-600 shrink-0 mt-0.5" />
-            <div>
-              <h4 class="font-bold text-sm">{{ t("auth.mfaLockedTitle") }}</h4>
-              <p class="text-xs text-red-700 mt-1 leading-relaxed">
-                {{ mfaError || `Too many failed attempts. Please try again in ${mfaLockoutMinutes || 15} minutes.` }}
-              </p>
-            </div>
-          </div>
+            {{ useRecoveryMode ? t("auth.useAuthenticatorCode") : t("auth.useRecoveryCode") }}
+          </button>
 
-          <!-- Remaining Attempts / Error Banner -->
-          <div
-            v-else-if="mfaError"
-            class="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs space-y-1"
+          <button
+            type="button"
+            @click="handleBackToLogin"
+            class="inline-flex items-center gap-1 text-brand-light font-semibold hover:text-brand-dark cursor-pointer"
           >
-            <p class="font-bold">{{ mfaError }}</p>
-            <p v-if="mfaRemainingAttempts !== null" class="text-amber-700 font-medium">
-              {{ t("auth.mfaRemainingAttempts") }} <strong>{{ mfaRemainingAttempts }}</strong>
-            </p>
-          </div>
-
-          <form class="space-y-4" @submit.prevent="handleMfaSubmit">
-            <div v-if="!useRecoveryMode">
-              <label
-                for="mfa-code"
-                class="block text-xs font-semibold text-gray-700 mb-1.5"
-              >
-                {{ t("auth.mfaCodeLabel") }}
-              </label>
-              <input
-                id="mfa-code"
-                v-model="totpCode"
-                type="text"
-                inputmode="numeric"
-                autocomplete="one-time-code"
-                maxlength="6"
-                placeholder="000000"
-                :disabled="loading || mfaLocked"
-                class="w-full text-center tracking-[0.5em] font-mono text-2xl font-bold py-3.5 px-4 border border-[#DCDEDD] rounded-[12px] focus:outline-none focus:border-[#0C51D9] focus:ring-2 focus:ring-blue-100 disabled:bg-gray-100"
-                autofocus
-              />
-            </div>
-
-            <div v-else>
-              <label
-                for="mfa-recovery-code"
-                class="block text-xs font-semibold text-gray-700 mb-1.5"
-              >
-                {{ t("auth.mfaRecoveryLabel") }}
-              </label>
-              <input
-                id="mfa-recovery-code"
-                v-model="recoveryCode"
-                type="text"
-                placeholder="XXXX-XXXX"
-                :disabled="loading || mfaLocked"
-                class="w-full text-center font-mono text-lg font-bold uppercase py-3 px-4 border border-[#DCDEDD] rounded-[12px] focus:outline-none focus:border-[#0C51D9] focus:ring-2 focus:ring-blue-100 disabled:bg-gray-100"
-                autofocus
-              />
-            </div>
-
-            <button
-              type="submit"
-              :disabled="
-                loading ||
-                mfaLocked ||
-                (!useRecoveryMode && totpCode.length !== 6) ||
-                (useRecoveryMode && !recoveryCode.trim())
-              "
-              class="btn-primary rounded-[8px] border border-[#2151A0] hover:brightness-110 focus:ring-2 focus:ring-[#0C51D9] transition-all duration-300 blue-gradient blue-btn-shadow px-4 py-3 flex items-center gap-2 w-full justify-center text-white text-sm font-semibold cursor-pointer disabled:opacity-50"
-            >
-              {{ loading ? t("auth.verifying") : t("auth.verifyCode") }}
-            </button>
-          </form>
-
-          <div class="pt-3 border-t border-gray-100 flex items-center justify-between text-xs">
-            <button
-              type="button"
-              @click="toggleRecoveryMode"
-              :disabled="mfaLocked"
-              class="text-[#0C51D9] font-semibold hover:underline cursor-pointer disabled:opacity-50"
-            >
-              {{ useRecoveryMode ? t("auth.useAuthenticatorCode") : t("auth.useRecoveryCode") }}
-            </button>
-
-            <button
-              type="button"
-              @click="handleBackToLogin"
-              class="inline-flex items-center gap-1 text-gray-600 font-semibold hover:text-gray-900 cursor-pointer"
-            >
-              <ArrowLeft class="w-3.5 h-3.5" />
-              <span>{{ t("auth.backToLogin") }}</span>
-            </button>
-          </div>
+            <ArrowLeft class="w-3.5 h-3.5" />
+            <span>{{ t("auth.backToLogin") }}</span>
+          </button>
         </div>
-      </template>
-    </div>
+      </div>
+    </template>
   </div>
 </template>
