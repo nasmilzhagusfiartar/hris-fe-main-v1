@@ -75,12 +75,6 @@ const loading = computed(() => dashboardStore.loading);
               >{{ t("dashboard.activeStatus") }}</span
             >
           </div>
-          <div class="flex items-center gap-1">
-            <StarIcon class="w-3 h-3 text-white opacity-70" />
-            <span class="text-brand-white-70 text-xs font-normal"
-              >{{ t("dashboard.topPerformers") }}</span
-            >
-          </div>
         </div>
       </div>
     </div>

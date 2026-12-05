@@ -39,8 +39,10 @@ const statistics = ref({
   tasks_review: 0,
   assigned_active_projects: 0,
   led_active_projects: 0,
-  total_hours_worked: null,
-  leave_balance: null,
+  total_hours_worked: null as number | null,
+  leave_balance: null as number | null,
+  leave_eligible: true,
+  leave_eligible_from_label: null as string | null,
 });
 
 const taskStore = useTaskStore();
@@ -78,6 +80,18 @@ const onTimePercentage = computed(() => {
   if (present <= 0) return 0;
   const ontime = Math.max(0, present - late);
   return Math.round((ontime / present) * 100 * 10) / 10;
+});
+
+const performanceLabel = computed(() => {
+  const totalTracked =
+    (statistics.value.present_days || 0) +
+    (statistics.value.absent_days || 0) +
+    (statistics.value.sick_days || 0);
+  if (totalTracked === 0) return "No data yet";
+  const rate = Number(statistics.value.attendance_rate || 0);
+  if (rate >= 95) return "Excellent";
+  if (rate >= 80) return "Good";
+  return "Needs attention";
 });
 
 const getPriorityClass = (priority: string) => {
@@ -155,6 +169,10 @@ const fetchMyStatistics = async () => {
       tasks_review: tasks.review ?? 0,
       assigned_active_projects: projects.assigned_active ?? 0,
       led_active_projects: projects.led_active ?? 0,
+      total_hours_worked: data.total_hours_worked ?? 0,
+      leave_balance: data.leave_balance ?? 0,
+      leave_eligible: data.leave_eligible ?? true,
+      leave_eligible_from_label: data.leave_eligible_from_label ?? null,
     };
   } catch (error: any) {
     statsError.value = error?.response?.data?.message || "Failed to load dashboard statistics.";
@@ -245,9 +263,9 @@ onMounted(() => {
             </div>
             <div class="flex items-center gap-1">
               <StarIcon class="w-3 h-3 text-white opacity-70" />
-              <span class="text-brand-white-70 text-xs font-normal"
-                >Great Performance</span
-              >
+              <span class="text-brand-white-70 text-xs font-normal">{{
+                loading ? "..." : performanceLabel
+              }}</span>
             </div>
           </div>
         </div>
@@ -290,7 +308,13 @@ onMounted(() => {
             >
               {{ loading ? "..." : statistics.leave_balance ?? "-" }}
             </p>
-            <p class="text-gray-500 text-sm font-medium">Days remaining</p>
+            <p class="text-gray-500 text-sm font-medium">
+              {{
+                statistics.leave_eligible === false && statistics.leave_eligible_from_label
+                  ? statistics.leave_eligible_from_label
+                  : "Days remaining"
+              }}
+            </p>
           </div>
           <div
             class="w-10 h-10 sm:w-12 sm:h-12 bg-green-50 rounded-[16px] flex items-center justify-center"
