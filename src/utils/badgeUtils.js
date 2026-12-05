@@ -36,9 +36,9 @@ export const PROJECT_TYPE_OPTIONS = [
 ];
 
 export const PROJECT_STATUS_OPTIONS = [
-  { value: "planned", label: "Planned" },
+  { value: "upcoming", label: "Upcoming" },
   { value: "ongoing", label: "Ongoing" },
-  { value: "completed", label: "Completed" },
+  { value: "finished", label: "Finished" },
   { value: "cancelled", label: "Cancelled" },
 ];
 
@@ -61,20 +61,26 @@ export const getProjectTypeColor = (type) => {
 };
 
 export const getProjectStatusLabel = (status) => {
+  const legacyMap = {
+    planned: "Upcoming",
+    completed: "Finished",
+  };
+  if (legacyMap[status]) return legacyMap[status];
   const match = PROJECT_STATUS_OPTIONS.find((opt) => opt.value === status);
   return match ? match.label : status || "-";
 };
 
 export const getProjectStatusColor = (status) => {
   const statusConfig = {
+    upcoming: "bg-blue-100 text-blue-700",
     planned: "bg-blue-100 text-blue-700",
     ongoing: "bg-indigo-100 text-indigo-700",
+    finished: "bg-[#F0FDF4] text-[#166534]",
     completed: "bg-[#F0FDF4] text-[#166534]",
     cancelled: "bg-[#FEE2E2] text-[#991B1B]",
     // legacy fallbacks
     active: "bg-[#EBF8FF] text-[#1E40AF]",
     "on-hold": "bg-[#FEF3C7] text-[#92400E]",
-    overdue: "bg-[#FEE2E2] text-[#991B1B]",
   };
   return statusConfig[status] || "bg-gray-100 text-gray-500";
 };

@@ -50,14 +50,8 @@ defineProps({
       >
         {{ getProjectTypeLabel(data.type) }}
       </div>
-      <!-- Status & Overdue Badge Overlay -->
+      <!-- Status Badge Overlay -->
       <div class="absolute bottom-2 right-2 flex items-center gap-1.5">
-        <span
-          v-if="data.is_overdue"
-          class="px-2 py-1 rounded-md text-xs font-semibold bg-red-600 text-white shadow-sm"
-        >
-          Overdue
-        </span>
         <span
           class="px-2 py-1 rounded-md text-xs font-semibold"
           :class="getProjectStatusColor(data.status)"
@@ -109,15 +103,12 @@ defineProps({
       </div>
     </div>
 
-    <div class="mb-3">
+    <div v-if="data.tasks_count > 0" class="mb-3">
       <div class="flex items-center justify-between text-sm mb-1.5">
         <span class="text-brand-light">Progress</span>
         <span class="text-brand-dark font-semibold">
           {{ data.progress || 0 }}%
-          <span
-            v-if="data.tasks_count > 0"
-            class="text-xs font-normal text-gray-500"
-          >
+          <span class="text-xs font-normal text-gray-500">
             ({{ data.completed_tasks_count ?? 0 }}/{{ data.tasks_count }})
           </span>
         </span>

@@ -45,7 +45,7 @@ const route = useRoute();
 const id = route.params.id;
 
 const projectStore = useProjectStore();
-const { fetchProject, startProject, completeProject, cancelProject } = projectStore;
+const { fetchProject, updateProject, cancelProject } = projectStore;
 const toast = useToastStore();
 
 const taskStore = useTaskStore();
@@ -54,90 +54,31 @@ const { tasks } = storeToRefs(taskStore);
 const project = ref({});
 const actionLoading = ref(false);
 
-// Complete modal state
-const showCompleteModal = ref(false);
-const completeForm = ref({
-  actual_cost_display: "",
-  actual_sales_display: "",
-  cost_notes: "",
-});
-const completeError = ref("");
-const unfinishedTasks = ref([]);
-
-// Cancel modal state
+// Cancel modal state (optional reason)
 const showCancelModal = ref(false);
 const cancelReason = ref("");
 const cancelError = ref("");
 
-const handleStartProject = async () => {
+// Inline description edit for Finished / Cancelled projects (owner only)
+const editingDescription = ref(false);
+const descriptionDraft = ref("");
+
+const openEditDescription = () => {
+  descriptionDraft.value = project.value?.description || "";
+  editingDescription.value = true;
+};
+
+const saveDescriptionOnly = async () => {
   actionLoading.value = true;
   try {
-    const updated = await startProject(id);
+    const updated = await updateProject(id, { description: descriptionDraft.value });
     if (updated) {
       project.value = updated;
-      toast.success("Project started successfully.");
+      editingDescription.value = false;
+      toast.success("Project description updated.");
     }
   } catch (err) {
-    toast.error(err?.response?.data?.message || "Failed to start project.");
-  } finally {
-    actionLoading.value = false;
-  }
-};
-
-const openCompleteModal = () => {
-  completeForm.value = {
-    actual_cost_display: project.value.actual_cost != null ? formatSalaryDisplay(project.value.actual_cost) : "",
-    actual_sales_display: project.value.actual_sales != null ? formatSalaryDisplay(project.value.actual_sales) : "",
-    cost_notes: project.value.cost_notes || "",
-  };
-  completeError.value = "";
-  unfinishedTasks.value = [];
-  showCompleteModal.value = true;
-};
-
-const onActualCostInput = (e) => {
-  completeForm.value.actual_cost_display = formatSalaryDisplay(e.target.value);
-};
-
-const onActualSalesInput = (e) => {
-  completeForm.value.actual_sales_display = formatSalaryDisplay(e.target.value);
-};
-
-const submitCompleteProject = async () => {
-  completeError.value = "";
-  unfinishedTasks.value = [];
-
-  if (!String(completeForm.value.actual_cost_display || "").trim()) {
-    completeError.value = "Actual cost is required.";
-    return;
-  }
-  const requiresSales = project.value.supports_sales_target && project.value.target_sales !== null && project.value.target_sales !== undefined;
-  if (requiresSales && !String(completeForm.value.actual_sales_display || "").trim()) {
-    completeError.value = "Actual sales is required because this project has a Target Sales.";
-    return;
-  }
-
-  actionLoading.value = true;
-  try {
-    const payload = {
-      actual_cost: parseSalaryToInt(completeForm.value.actual_cost_display),
-      cost_notes: completeForm.value.cost_notes || null,
-    };
-    if (project.value.supports_sales_target && String(completeForm.value.actual_sales_display || "").trim() !== "") {
-      payload.actual_sales = parseSalaryToInt(completeForm.value.actual_sales_display);
-    }
-    const updated = await completeProject(id, payload);
-    if (updated) {
-      project.value = updated;
-      showCompleteModal.value = false;
-      toast.success("Project completed successfully.");
-    }
-  } catch (err) {
-    const resp = err?.response?.data;
-    completeError.value = resp?.message || "Failed to complete project.";
-    if (Array.isArray(resp?.data?.unfinished_tasks)) {
-      unfinishedTasks.value = resp.data.unfinished_tasks;
-    }
+    toast.error(err?.response?.data?.message || "Failed to update description.");
   } finally {
     actionLoading.value = false;
   }
@@ -151,10 +92,6 @@ const openCancelModal = () => {
 
 const submitCancelProject = async () => {
   cancelError.value = "";
-  if (cancelReason.value.trim().length < 10) {
-    cancelError.value = "Cancellation reason must be at least 10 characters.";
-    return;
-  }
   actionLoading.value = true;
   try {
     const updated = await cancelProject(id, cancelReason.value.trim());
@@ -287,38 +224,12 @@ onMounted(async () => {
             {{ getProjectTypeLabel(project.type) }}
           </span>
           <span
-            v-if="project.is_overdue"
-            class="px-3 py-1 rounded-full text-xs font-semibold bg-red-600 text-white"
-          >
-            Overdue
-          </span>
-          <span
             v-if="project.status"
             class="px-3 py-1 rounded-full text-xs font-semibold"
             :class="getProjectStatusColor(project.status)"
           >
             {{ getProjectStatusLabel(project.status) }}
           </span>
-          <button
-            v-if="project.can_start"
-            type="button"
-            :disabled="actionLoading"
-            @click="handleStartProject"
-            class="px-3 py-1.5 rounded-[8px] bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold flex items-center gap-1.5 disabled:opacity-50"
-          >
-            <Play class="w-3.5 h-3.5" />
-            Start Project
-          </button>
-          <button
-            v-if="project.can_complete"
-            type="button"
-            :disabled="actionLoading"
-            @click="openCompleteModal"
-            class="px-3 py-1.5 rounded-[8px] bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold flex items-center gap-1.5 disabled:opacity-50"
-          >
-            <CheckCircle2 class="w-3.5 h-3.5" />
-            Complete Project
-          </button>
           <button
             v-if="project.can_cancel"
             type="button"
@@ -377,18 +288,53 @@ onMounted(async () => {
         </div>
 
         <!-- About Project Section -->
-        <div v-if="aboutParagraphs.length > 0">
-          <h5 class="text-brand-dark text-base font-semibold mb-2">
-            About Project
-          </h5>
-          <div class="text-brand-light text-sm leading-relaxed space-y-2">
+        <div v-if="aboutParagraphs.length > 0 || (project.is_read_only && project.can_edit_description)">
+          <div class="flex items-center justify-between mb-2">
+            <h5 class="text-brand-dark text-base font-semibold">
+              About Project
+            </h5>
+            <button
+              v-if="project.is_read_only && project.can_edit_description && !editingDescription"
+              type="button"
+              @click="openEditDescription"
+              class="text-xs font-semibold text-[#0C51D9] hover:underline"
+            >
+              Edit Description
+            </button>
+          </div>
+          <div v-if="editingDescription" class="space-y-2">
+            <textarea
+              v-model="descriptionDraft"
+              rows="3"
+              class="w-full px-3.5 py-2.5 border border-[#DCDEDD] rounded-[12px] text-sm focus:border-[#0C51D9] focus:outline-none"
+            ></textarea>
+            <div class="flex items-center gap-2">
+              <button
+                type="button"
+                :disabled="actionLoading"
+                @click="saveDescriptionOnly"
+                class="px-3.5 py-1.5 rounded-[8px] bg-[#0C51D9] text-white text-xs font-semibold disabled:opacity-50"
+              >
+                Save Description
+              </button>
+              <button
+                type="button"
+                @click="editingDescription = false"
+                class="px-3.5 py-1.5 rounded-[8px] border border-[#DCDEDD] text-xs font-semibold text-gray-600"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+          <div v-else-if="aboutParagraphs.length > 0" class="text-brand-light text-sm leading-relaxed space-y-2">
             <p v-for="(paragraph, index) in aboutParagraphs" :key="index">
               {{ paragraph }}
             </p>
           </div>
+          <p v-else class="text-xs text-gray-400 italic">No description provided.</p>
         </div>
 
-        <!-- Project Members Section -->
+        <!-- Project Members Table: Name | Job Title | Duty -->
         <div>
           <div class="flex items-center justify-between mb-3">
             <h5 class="text-brand-dark text-base font-semibold flex items-center gap-2">
@@ -402,54 +348,57 @@ onMounted(async () => {
           >
             No active members assigned yet
           </div>
-          <div v-else class="grid grid-cols-1 md:grid-cols-2 gap-3">
-            <div
-              v-for="member in project.members"
-              :key="member.id"
-              class="border border-[#DCDEDD] rounded-[14px] hover:border-[#0C51D9] transition-all p-3.5 flex items-center gap-3"
-            >
-              <img
-                :src="
-                  getImageUrl(
-                    member.employee?.user?.profile_photo,
-                    member.employee?.user?.name || 'Member'
-                  )
-                "
-                :alt="member.employee?.user?.name"
-                @error="
-                  handleImageError(
-                    $event,
-                    member.employee?.user?.name || 'Member'
-                  )
-                "
-                class="w-10 h-10 rounded-full object-cover shrink-0"
-              />
-              <div class="flex-1 min-w-0">
-                <div class="flex items-center gap-1.5 flex-wrap">
-                  <p class="text-brand-dark text-sm font-bold truncate">
-                    {{ member.employee?.user?.name || "Employee" }}
-                  </p>
-                  <span
-                    v-if="member.role === 'PIC'"
-                    class="px-1.5 py-0.5 rounded bg-green-100 text-green-700 text-[10px] font-bold"
-                  >
-                    PIC
-                  </span>
-                  <span
-                    v-if="member.employee?.job_information?.work_location === 'event'"
-                    class="px-1.5 py-0.5 rounded bg-purple-100 text-purple-700 text-[10px] font-bold"
-                  >
-                    Event Staff
-                  </span>
-                </div>
-                <p class="text-brand-light text-xs truncate">
-                  {{ member.employee?.job_information?.job_title || "Staff" }}
-                  <template v-if="member.employee?.job_information?.store?.name">
-                    • {{ member.employee.job_information.store.name }}
-                  </template>
-                </p>
-              </div>
-            </div>
+          <div v-else class="overflow-x-auto border border-[#DCDEDD] rounded-[14px]">
+            <table class="w-full text-sm text-left border-collapse">
+              <thead>
+                <tr class="bg-gray-50 border-b border-[#DCDEDD] text-xs uppercase text-gray-500">
+                  <th class="py-2.5 px-4">Name</th>
+                  <th class="py-2.5 px-4">Job Title</th>
+                  <th class="py-2.5 px-4">Duty</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-gray-100">
+                <tr v-for="member in project.members" :key="member.id" class="hover:bg-gray-50/60">
+                  <td class="py-2.5 px-4">
+                    <div class="flex items-center gap-2.5">
+                      <img
+                        :src="
+                          getImageUrl(
+                            member.employee?.user?.profile_photo,
+                            member.employee?.user?.name || 'Member'
+                          )
+                        "
+                        :alt="member.employee?.user?.name"
+                        @error="
+                          handleImageError(
+                            $event,
+                            member.employee?.user?.name || 'Member'
+                          )
+                        "
+                        class="w-8 h-8 rounded-full object-cover shrink-0"
+                      />
+                      <div class="flex items-center gap-1.5 flex-wrap">
+                        <span class="font-semibold text-brand-dark">
+                          {{ member.employee?.user?.name || "Employee" }}
+                        </span>
+                        <span
+                          v-if="member.role === 'PIC'"
+                          class="px-1.5 py-0.5 rounded bg-green-100 text-green-700 text-[10px] font-bold"
+                        >
+                          PIC
+                        </span>
+                      </div>
+                    </div>
+                  </td>
+                  <td class="py-2.5 px-4 text-gray-600">
+                    {{ member.employee?.job_information?.job_title || "—" }}
+                  </td>
+                  <td class="py-2.5 px-4 text-gray-700">
+                    {{ member.duty || "—" }}
+                  </td>
+                </tr>
+              </tbody>
+            </table>
           </div>
         </div>
       </div>
@@ -655,84 +604,6 @@ onMounted(async () => {
   <!-- Tasks Section -->
   <TaskBoard :project="project" @updated="handleFetchProject" />
 
-  <!-- Complete Project Modal -->
-  <div
-    v-if="showCompleteModal"
-    class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
-  >
-    <div class="bg-white rounded-[20px] max-w-lg w-full p-6 space-y-4 shadow-xl">
-      <div class="flex items-center justify-between">
-        <h3 class="text-lg font-bold text-brand-dark">Complete Project</h3>
-        <button type="button" @click="showCompleteModal = false" class="text-gray-400 hover:text-gray-600">&times;</button>
-      </div>
-
-      <div v-if="completeError" class="p-3 rounded-[12px] bg-red-50 border border-red-200 text-red-700 text-sm">
-        <p class="font-semibold">{{ completeError }}</p>
-        <ul v-if="unfinishedTasks.length > 0" class="mt-2 list-disc list-inside text-xs space-y-1">
-          <li v-for="ut in unfinishedTasks" :key="ut.id">
-            {{ ut.name }} <span class="uppercase font-semibold">({{ ut.status }})</span>
-          </li>
-        </ul>
-      </div>
-
-      <div class="space-y-3">
-        <div>
-          <label class="block text-xs font-semibold text-brand-dark mb-1">Actual Cost (Rp) *</label>
-          <input
-            type="text"
-            inputmode="numeric"
-            :value="completeForm.actual_cost_display"
-            @input="onActualCostInput"
-            placeholder="e.g. 12.500.000"
-            class="w-full px-3.5 py-2.5 border border-[#DCDEDD] rounded-[12px] text-sm focus:border-[#0C51D9] focus:outline-none"
-          />
-        </div>
-
-        <div v-if="project.supports_sales_target">
-          <label class="block text-xs font-semibold text-brand-dark mb-1">
-            Actual Sales (Rp) {{ project.target_sales != null ? '*' : '(Optional)' }}
-          </label>
-          <input
-            type="text"
-            inputmode="numeric"
-            :value="completeForm.actual_sales_display"
-            @input="onActualSalesInput"
-            placeholder="e.g. 50.000.000"
-            class="w-full px-3.5 py-2.5 border border-[#DCDEDD] rounded-[12px] text-sm focus:border-[#0C51D9] focus:outline-none"
-          />
-        </div>
-
-        <div>
-          <label class="block text-xs font-semibold text-brand-dark mb-1">Cost Notes (Optional)</label>
-          <textarea
-            v-model="completeForm.cost_notes"
-            rows="3"
-            placeholder="Summary of actual spending or variance..."
-            class="w-full px-3.5 py-2.5 border border-[#DCDEDD] rounded-[12px] text-sm focus:border-[#0C51D9] focus:outline-none"
-          ></textarea>
-        </div>
-      </div>
-
-      <div class="flex justify-end gap-2 pt-2">
-        <button
-          type="button"
-          @click="showCompleteModal = false"
-          class="px-4 py-2 rounded-[8px] border border-[#DCDEDD] text-sm font-semibold text-gray-700 hover:bg-gray-50"
-        >
-          Cancel
-        </button>
-        <button
-          type="button"
-          :disabled="actionLoading"
-          @click="submitCompleteProject"
-          class="px-4 py-2 rounded-[8px] bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold disabled:opacity-50"
-        >
-          {{ actionLoading ? "Completing..." : "Confirm Complete" }}
-        </button>
-      </div>
-    </div>
-  </div>
-
   <!-- Cancel Project Modal -->
   <div
     v-if="showCancelModal"
@@ -747,7 +618,7 @@ onMounted(async () => {
       </div>
 
       <p class="text-xs text-gray-600">
-        Cancelling this project will mark it as read-only. Please provide a clear reason (minimum 10 characters).
+        Are you sure you want to cancel this project? You may optionally provide a reason.
       </p>
 
       <div v-if="cancelError" class="p-3 rounded-[12px] bg-red-50 border border-red-200 text-red-700 text-xs font-medium">
@@ -755,11 +626,11 @@ onMounted(async () => {
       </div>
 
       <div>
-        <label class="block text-xs font-semibold text-brand-dark mb-1">Cancellation Reason *</label>
+        <label class="block text-xs font-semibold text-brand-dark mb-1">Cancellation Reason (Optional)</label>
         <textarea
           v-model="cancelReason"
           rows="3"
-          placeholder="Explain why this project is being cancelled..."
+          placeholder="Optional reason for cancellation..."
           class="w-full px-3.5 py-2.5 border border-[#DCDEDD] rounded-[12px] text-sm focus:border-red-500 focus:outline-none"
         ></textarea>
       </div>

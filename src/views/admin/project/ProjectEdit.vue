@@ -67,6 +67,7 @@ const form = ref({
   target_sales: "",
   project_leader_id: "",
   member_ids: [],
+  member_duties: {},
 });
 
 const projectPhotoInput = ref(null);
@@ -283,6 +284,10 @@ const handleSubmit = async () => {
       ? Number(form.value.project_leader_id)
       : null,
     member_ids: form.value.member_ids,
+    members: form.value.member_ids.map((empId) => ({
+      employee_id: Number(empId),
+      duty: String(form.value.member_duties?.[empId] || "").trim() || null,
+    })),
   };
   if (form.value.photo instanceof File) {
     payload.photo = form.value.photo;
@@ -339,6 +344,11 @@ onMounted(async () => {
     member_ids: (project.members || [])
       .map((m) => Number(m.employee_id || m.employee?.id))
       .filter(Boolean),
+    member_duties: Object.fromEntries(
+      (project.members || [])
+        .filter((m) => Number(m.employee_id || m.employee?.id))
+        .map((m) => [Number(m.employee_id || m.employee?.id), m.duty || ""])
+    ),
   };
 
   if (form.value.store_id) {
@@ -716,6 +726,29 @@ onMounted(async () => {
                   </div>
                 </div>
               </div>
+
+              <!-- Optional Member Duties -->
+              <div v-if="form.member_ids.length > 0" class="mt-4 pt-4 border-t border-gray-100 space-y-2">
+                <p class="text-xs font-semibold text-brand-dark">Member Duties (Optional, max 100 chars)</p>
+                <div
+                  v-for="empId in form.member_ids"
+                  :key="`duty-${empId}`"
+                  class="flex flex-col sm:flex-row sm:items-center gap-2"
+                >
+                  <span class="text-xs font-medium text-gray-700 sm:w-48 truncate">
+                    {{
+                      getEmpName(eligibleMembers.find((e) => Number(e.id) === Number(empId)))
+                    }}
+                  </span>
+                  <input
+                    type="text"
+                    maxlength="100"
+                    v-model="form.member_duties[empId]"
+                    placeholder="e.g., Booth keeper, Event cashier"
+                    class="flex-1 px-3 py-1.5 border border-[#DCDEDD] rounded-[10px] text-xs focus:border-[#0C51D9] focus:outline-none"
+                  />
+                </div>
+              </div>
             </div>
           </div>
         </div>
@@ -767,40 +800,10 @@ onMounted(async () => {
               </Input>
             </div>
 
-            <div>
-              <label class="block text-brand-dark text-base font-semibold mb-2"
-                >Status *</label
-              >
-              <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                <label
-                  v-for="opt in [
-                    { value: 'planned', label: 'Planned', icon: ClipboardList, bg: 'bg-blue-50', color: 'text-blue-600' },
-                    { value: 'ongoing', label: 'Ongoing', icon: PlayCircle, bg: 'bg-indigo-50', color: 'text-indigo-600' },
-                    { value: 'completed', label: 'Completed', icon: CheckCircle2, bg: 'bg-green-50', color: 'text-green-600' },
-                    { value: 'cancelled', label: 'Cancelled', icon: XCircle, bg: 'bg-red-50', color: 'text-red-600' },
-                  ]"
-                  :key="opt.value"
-                  class="flex items-center justify-between rounded-[14px] border border-[#DCDEDD] p-3 has-[:checked]:ring-2 has-[:checked]:ring-[#0C51D9] cursor-pointer"
-                >
-                  <div class="flex items-center gap-2">
-                    <div
-                      class="w-8 h-8 rounded-[8px] flex items-center justify-center"
-                      :class="opt.bg"
-                    >
-                      <component :is="opt.icon" class="w-4 h-4" :class="opt.color" />
-                    </div>
-                    <span class="text-sm font-semibold text-brand-dark">{{ opt.label }}</span>
-                  </div>
-                  <input
-                    type="radio"
-                    name="project_status"
-                    :value="opt.value"
-                    v-model="form.status"
-                    class="w-4 h-4 accent-[#0C51D9]"
-                  />
-                </label>
-              </div>
-            </div>
+            <!-- Automatic Date-Based Status Info -->
+            <p class="text-xs text-gray-500 bg-gray-50 border border-gray-200 rounded-[12px] px-3.5 py-2.5">
+              Project status (<strong>Upcoming</strong>, <strong>Ongoing</strong>, <strong>Finished</strong>) is calculated automatically from Start Date and End Date.
+            </p>
           </div>
         </div>
 

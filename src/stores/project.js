@@ -231,45 +231,13 @@ export const useProjectStore = defineStore("project", {
       }
     },
 
-    async startProject(id) {
-      this.loading = true;
-      this.error = null;
-      this.success = null;
-      try {
-        const response = await axiosInstance.post(`projects/${id}/start`);
-        this.success = response.data.message;
-        return response.data.data;
-      } catch (error) {
-        this.error = handleError(error);
-        throw error;
-      } finally {
-        this.loading = false;
-      }
-    },
-
-    async completeProject(id, payload) {
-      this.loading = true;
-      this.error = null;
-      this.success = null;
-      try {
-        const response = await axiosInstance.post(`projects/${id}/complete`, payload);
-        this.success = response.data.message;
-        return response.data.data;
-      } catch (error) {
-        this.error = handleError(error);
-        throw error;
-      } finally {
-        this.loading = false;
-      }
-    },
-
-    async cancelProject(id, cancellationReason) {
+    async cancelProject(id, cancellationReason = "") {
       this.loading = true;
       this.error = null;
       this.success = null;
       try {
         const response = await axiosInstance.post(`projects/${id}/cancel`, {
-          cancellation_reason: cancellationReason,
+          cancellation_reason: cancellationReason || null,
         });
         this.success = response.data.message;
         return response.data.data;
