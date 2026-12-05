@@ -31,7 +31,6 @@ const statistics = ref({
   present_days: 0,
   absent_days: 0,
   sick_days: 0,
-  late_days: 0,
   tasks_done: 0,
   tasks_done_yesterday: 0,
   tasks_in_progress: 0,
@@ -75,13 +74,6 @@ const mapActivityIcon = (type: string) => {
 const loading = ref(false);
 const userName = computed(() => authStore.user?.name || "Employee");
 const currentDayOfMonth = computed(() => new Date().getDate());
-const onTimePercentage = computed(() => {
-  const present = statistics.value.present_days || 0;
-  const late = statistics.value.late_days || 0;
-  if (present <= 0) return 0;
-  const ontime = Math.max(0, present - late);
-  return Math.round((ontime / present) * 100 * 10) / 10;
-});
 
 const performanceLabel = computed(() => {
   const totalTracked =
@@ -162,7 +154,6 @@ const fetchMyStatistics = async () => {
       present_days: attendance.present_days ?? 0,
       absent_days: attendance.absent_days ?? 0,
       sick_days: attendance.sick_days ?? 0,
-      late_days: attendance.late_days ?? 0,
       tasks_done: tasks.done ?? 0,
       tasks_done_yesterday: tasks.done_yesterday ?? 0,
       tasks_in_progress: tasks.in_progress ?? 0,
@@ -260,7 +251,7 @@ onMounted(() => {
                 class="w-2 h-2 bg-green-400 rounded-full animate-pulse"
               ></div>
               <span class="text-brand-white-70 text-xs font-normal"
-                >{{ onTimePercentage }}% On Time</span
+                >{{ statistics.present_days || 0 }} {{ (statistics.present_days || 0) === 1 ? "day" : "days" }} present</span
               >
             </div>
             <div class="flex items-center gap-1">

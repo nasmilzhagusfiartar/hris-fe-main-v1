@@ -37,7 +37,7 @@ const statistics = ref({
   present_change: 0,
   absent_today: 0,
   absent_change: 0,
-  late_today: 0,
+  incomplete_checkouts: 0,
   on_leave_today: 0,
   remote_today: 0,
   attendance_rate: 0,
@@ -48,6 +48,7 @@ const leaveRequests = ref([]);
 const todayAttendances = ref([]);
 const loadingLeaveRequests = ref(false);
 const loadingAttendances = ref(false);
+const filterIncompleteOnly = ref(false);
 
 // Modal state
 const showApproveModalState = ref(false);
@@ -63,7 +64,7 @@ const loadStatistics = async () => {
       present_change: data?.present_change || 0,
       absent_today: data?.absent_today || 0,
       absent_change: data?.absent_change || 0,
-      late_today: data?.late_today || 0,
+      incomplete_checkouts: data?.incomplete_checkouts || 0,
       on_leave_today: data?.on_leave_today || 0,
       remote_today: data?.remote_today || 0,
       attendance_rate: data?.attendance_rate || 0,
@@ -90,12 +91,19 @@ const loadLeaveRequests = async () => {
 const loadTodayAttendances = async () => {
   loadingAttendances.value = true;
   try {
-    todayAttendances.value = await attendanceStore.fetchTodayAttendances(5);
+    todayAttendances.value = filterIncompleteOnly.value
+      ? await attendanceStore.fetchIncompleteCheckouts(20)
+      : await attendanceStore.fetchTodayAttendances(5);
   } catch (error) {
     console.error("Error loading attendances:", error);
   } finally {
     loadingAttendances.value = false;
   }
+};
+
+const toggleIncompleteFilter = async () => {
+  filterIncompleteOnly.value = !filterIncompleteOnly.value;
+  await loadTodayAttendances();
 };
 
 const formatDate = (date) => (date ? formatDateShort(date) : "N/A");
@@ -260,27 +268,36 @@ onMounted(async () => {
           </div>
         </div>
 
-        <!-- Late Arrivals -->
-        <div
-          class="stats-card bg-white border border-[#DCDEDD] rounded-[20px] hover:border-[#0C51D9] hover:border-2 transition-all duration-300 p-4"
+        <!-- Incomplete Check-out -->
+        <button
+          type="button"
+          @click="toggleIncompleteFilter"
+          :class="
+            filterIncompleteOnly
+              ? 'border-[#0C51D9] border-2 bg-blue-50/40'
+              : 'border-[#DCDEDD] bg-white hover:border-[#0C51D9] hover:border-2'
+          "
+          class="stats-card text-left w-full border rounded-[20px] transition-all duration-300 p-4 cursor-pointer"
         >
           <div class="flex items-center justify-between">
             <div>
-              <p class="text-brand-dark text-sm font-medium">Late Arrivals</p>
+              <p class="text-brand-dark text-sm font-medium">Incomplete Check-out</p>
               <p
                 class="text-brand-dark text-2xl font-extrabold leading-tight my-1"
               >
-                {{ statistics.late_today || 0 }}
+                {{ statistics.incomplete_checkouts || 0 }}
               </p>
-              <p class="text-warning text-xs font-medium">After 9:00 AM</p>
+              <p class="text-warning text-xs font-medium">
+                {{ filterIncompleteOnly ? "Filter active (click to reset)" : "Missing clock-out this month" }}
+              </p>
             </div>
             <div
-              class="w-10 h-10 bg-orange-50 rounded-[12px] flex items-center justify-center"
+              class="w-10 h-10 bg-orange-50 rounded-[12px] flex items-center justify-center shrink-0"
             >
               <Clock class="w-5 h-5 text-orange-600" />
             </div>
           </div>
-        </div>
+        </button>
       </div>
 
       <!-- Stacked Cards Column 2 -->

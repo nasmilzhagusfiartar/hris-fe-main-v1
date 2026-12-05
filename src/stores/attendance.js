@@ -16,7 +16,6 @@ export const useAttendanceStore = defineStore("attendance", {
             attendance_rate: 0,
             present_days: 0,
             total_working_days: 0,
-            on_time_percentage: 0,
             total_hours_worked: 0,
             leave_balance: 12,
             tasks_completed: 0,
@@ -153,14 +152,33 @@ export const useAttendanceStore = defineStore("attendance", {
                     attendance_rate: data.attendance_rate || 0,
                     present_days: data.present_days || 0,
                     total_working_days: data.total_working_days || 0,
-                    on_time_percentage: data.on_time_percentage || 0,
                     total_hours_worked: data.total_hours_worked || 0,
-                    leave_balance: data.leave_balance || 12,
+                    leave_balance: data.leave_balance ?? 0,
                     tasks_completed: data.tasks_completed || 0,
                     active_projects: data.active_projects || 0,
                 };
             } catch (error) {
                 this.error = handleError(error);
+            } finally {
+                this.loading = false;
+            }
+        },
+
+        async fetchIncompleteCheckouts(limit = 20) {
+            this.loading = true;
+            this.error = null;
+
+            try {
+                const response = await axiosInstance.get('attendances', {
+                    params: {
+                        incomplete_checkout: 1,
+                        limit,
+                    }
+                });
+                return response.data.data || [];
+            } catch (error) {
+                this.error = handleError(error);
+                throw error;
             } finally {
                 this.loading = false;
             }
