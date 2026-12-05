@@ -1,4 +1,5 @@
 <script setup>
+import { computed } from "vue";
 import { CalendarCheck, CalendarDays, Clock, Clock3 } from "lucide-vue-next";
 
 const props = defineProps({
@@ -11,86 +12,118 @@ const props = defineProps({
     default: 0,
   },
 });
+
+const hasAverageHours = computed(
+  () =>
+    props.statistics?.average_hours !== null &&
+    props.statistics?.average_hours !== undefined
+);
+
+const leaveBalanceDisplay = computed(() =>
+  props.statistics?.leave_balance !== null &&
+  props.statistics?.leave_balance !== undefined
+    ? props.statistics.leave_balance
+    : "—"
+);
 </script>
 
 <template>
-  <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+  <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-6">
     <!-- This Month Attendance -->
     <div
-      class="bg-white border border-[#DCDEDD] rounded-[20px] hover:border-[#0C51D9] hover:border-2 transition-all duration-300 p-5"
+      class="bg-white border border-[#DCDEDD] rounded-[16px] sm:rounded-[20px] hover:border-[#0C51D9] hover:border-2 transition-all duration-300 p-3.5 sm:p-5"
     >
-      <div class="flex items-center justify-between">
-        <div>
-          <p class="text-brand-dark text-sm font-medium">This Month</p>
-          <p class="text-brand-dark text-2xl font-extrabold leading-tight my-1">
-            {{ statistics.present_days }}/{{ statistics.total_days }}
+      <div class="flex items-start sm:items-center justify-between gap-2">
+        <div class="min-w-0">
+          <p class="text-brand-dark text-xs sm:text-sm font-medium truncate">
+            This Month
           </p>
-          <p class="text-success text-xs font-medium">Days present</p>
+          <p class="text-brand-dark text-xl sm:text-2xl font-extrabold leading-tight my-1">
+            {{ statistics.present_days ?? 0 }}/{{ statistics.total_days ?? 0 }}
+          </p>
+          <p class="text-success text-[11px] sm:text-xs font-medium">
+            Days present
+          </p>
         </div>
         <div
-          class="w-12 h-12 bg-green-50 rounded-[12px] flex items-center justify-center"
+          class="w-9 h-9 sm:w-12 sm:h-12 bg-green-50 rounded-[10px] sm:rounded-[12px] flex items-center justify-center shrink-0"
         >
-          <CalendarCheck class="w-6 h-6 text-green-600" />
+          <CalendarCheck class="w-4 h-4 sm:w-6 sm:h-6 text-green-600" />
         </div>
       </div>
     </div>
 
     <!-- Leave Balance -->
     <div
-      class="bg-white border border-[#DCDEDD] rounded-[20px] hover:border-[#0C51D9] hover:border-2 transition-all duration-300 p-5"
+      class="bg-white border border-[#DCDEDD] rounded-[16px] sm:rounded-[20px] hover:border-[#0C51D9] hover:border-2 transition-all duration-300 p-3.5 sm:p-5"
     >
-      <div class="flex items-center justify-between">
-        <div>
-          <p class="text-brand-dark text-sm font-medium">Leave Balance</p>
-          <p class="text-brand-dark text-2xl font-extrabold leading-tight my-1">
-            18
+      <div class="flex items-start sm:items-center justify-between gap-2">
+        <div class="min-w-0">
+          <p class="text-brand-dark text-xs sm:text-sm font-medium truncate">
+            Leave Balance
           </p>
-          <p class="text-brand-light text-xs font-medium">Days remaining</p>
+          <p class="text-brand-dark text-xl sm:text-2xl font-extrabold leading-tight my-1">
+            {{ leaveBalanceDisplay }}
+          </p>
+          <p class="text-brand-light text-[11px] sm:text-xs font-medium">
+            Days remaining
+          </p>
         </div>
         <div
-          class="w-12 h-12 bg-blue-50 rounded-[12px] flex items-center justify-center"
+          class="w-9 h-9 sm:w-12 sm:h-12 bg-blue-50 rounded-[10px] sm:rounded-[12px] flex items-center justify-center shrink-0"
         >
-          <CalendarDays class="w-6 h-6 text-blue-600" />
+          <CalendarDays class="w-4 h-4 sm:w-6 sm:h-6 text-blue-600" />
         </div>
       </div>
     </div>
 
     <!-- Pending Requests -->
     <div
-      class="bg-white border border-[#DCDEDD] rounded-[20px] hover:border-[#0C51D9] hover:border-2 transition-all duration-300 p-5"
+      class="bg-white border border-[#DCDEDD] rounded-[16px] sm:rounded-[20px] hover:border-[#0C51D9] hover:border-2 transition-all duration-300 p-3.5 sm:p-5"
     >
-      <div class="flex items-center justify-between">
-        <div>
-          <p class="text-brand-dark text-sm font-medium">Pending Requests</p>
-          <p class="text-brand-dark text-2xl font-extrabold leading-tight my-1">
+      <div class="flex items-start sm:items-center justify-between gap-2">
+        <div class="min-w-0">
+          <p class="text-brand-dark text-xs sm:text-sm font-medium truncate">
+            Pending Requests
+          </p>
+          <p class="text-brand-dark text-xl sm:text-2xl font-extrabold leading-tight my-1">
             {{ pendingRequestsCount }}
           </p>
-          <p class="text-warning text-xs font-medium">Awaiting approval</p>
+          <p class="text-warning text-[11px] sm:text-xs font-medium">
+            Awaiting approval
+          </p>
         </div>
         <div
-          class="w-12 h-12 bg-orange-50 rounded-[12px] flex items-center justify-center"
+          class="w-9 h-9 sm:w-12 sm:h-12 bg-orange-50 rounded-[10px] sm:rounded-[12px] flex items-center justify-center shrink-0"
         >
-          <Clock class="w-6 h-6 text-orange-600" />
+          <Clock class="w-4 h-4 sm:w-6 sm:h-6 text-orange-600" />
         </div>
       </div>
     </div>
 
     <!-- Average Hours -->
     <div
-      class="bg-white border border-[#DCDEDD] rounded-[20px] hover:border-[#0C51D9] hover:border-2 transition-all duration-300 p-5"
+      class="bg-white border border-[#DCDEDD] rounded-[16px] sm:rounded-[20px] hover:border-[#0C51D9] hover:border-2 transition-all duration-300 p-3.5 sm:p-5"
     >
-      <div class="flex items-center justify-between">
-        <div>
-          <p class="text-brand-dark text-sm font-medium">Average Hours</p>
-          <p class="text-brand-dark text-2xl font-extrabold leading-tight my-1">
-            8.5h
+      <div class="flex items-start sm:items-center justify-between gap-2">
+        <div class="min-w-0">
+          <p class="text-brand-dark text-xs sm:text-sm font-medium truncate">
+            Average Hours
           </p>
-          <p class="text-success text-xs font-medium">Daily average</p>
+          <p class="text-brand-dark text-xl sm:text-2xl font-extrabold leading-tight my-1">
+            {{ hasAverageHours ? `${statistics.average_hours}h` : "—" }}
+          </p>
+          <p
+            :class="hasAverageHours ? 'text-success' : 'text-brand-light'"
+            class="text-[11px] sm:text-xs font-medium"
+          >
+            {{ hasAverageHours ? "Daily average" : "No data yet" }}
+          </p>
         </div>
         <div
-          class="w-12 h-12 bg-purple-50 rounded-[12px] flex items-center justify-center"
+          class="w-9 h-9 sm:w-12 sm:h-12 bg-purple-50 rounded-[10px] sm:rounded-[12px] flex items-center justify-center shrink-0"
         >
-          <Clock3 class="w-6 h-6 text-purple-600" />
+          <Clock3 class="w-4 h-4 sm:w-6 sm:h-6 text-purple-600" />
         </div>
       </div>
     </div>

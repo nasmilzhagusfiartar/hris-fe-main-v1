@@ -189,40 +189,41 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div class="p-5">
+  <div class="p-3 sm:p-5">
     <!-- Banner Section -->
     <div
-      class="relative rounded-[20px] mb-6 overflow-hidden min-h-[180px] sm:h-[200px] bg-gradient-to-r from-[#0C1C3C] via-[#13326B] to-[#0C51D9]"
+      class="relative rounded-[20px] mb-6 overflow-hidden sm:min-h-[180px] bg-gradient-to-r from-[#0C1C3C] via-[#13326B] to-[#0C51D9]"
     >
       <!-- Subtle Overlay -->
       <div class="absolute inset-0 bg-black/15"></div>
 
-      <!-- Banner Content -->
-      <div class="relative z-10 p-6 h-full flex flex-col justify-center">
-        <div class="flex items-center gap-4">
+      <!-- Banner Content (responsive: button stacks full-width below text on <640px) -->
+      <div class="relative z-10 p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 sm:gap-6">
+        <div class="flex items-start sm:items-center gap-3.5 sm:gap-4 min-w-0">
           <div
-            class="w-16 h-16 bg-white/20 backdrop-blur-sm rounded-[16px] flex items-center justify-center"
+            class="w-12 h-12 sm:w-16 sm:h-16 bg-white/20 backdrop-blur-sm rounded-[14px] sm:rounded-[16px] flex items-center justify-center shrink-0"
           >
-            <CalendarCheck class="w-8 h-8 text-white" />
+            <CalendarCheck class="w-6 h-6 sm:w-8 sm:h-8 text-white" />
           </div>
-          <div>
-            <h3 class="text-white text-2xl font-bold">Attendance Overview</h3>
-            <p class="text-white/90 text-base font-normal">
+          <div class="min-w-0">
+            <h3 class="text-white text-xl sm:text-2xl font-bold leading-snug">
+              Attendance Overview
+            </h3>
+            <p class="text-white/90 text-sm sm:text-base font-normal mt-1 leading-relaxed">
               Track your daily presence and manage leave requests efficiently
             </p>
           </div>
         </div>
-      </div>
 
-      <!-- Overlapped Action Buttons -->
-      <div v-if="canCreateLeave" class="absolute bottom-4 right-6 flex items-center gap-[10px] z-20">
-        <button
-          @click="openLeaveRequestModal"
-          class="btn-primary rounded-[8px] border border-[#2151A0] hover:brightness-110 focus:ring-2 focus:ring-[#0C51D9] transition-all duration-300 blue-gradient blue-btn-shadow px-4 py-3 flex items-center gap-2 shadow-lg"
-        >
-          <Plus class="w-4 h-4 text-white" />
-          <span class="text-white text-sm font-semibold">Request Leave</span>
-        </button>
+        <div v-if="canCreateLeave" class="w-full sm:w-auto shrink-0">
+          <button
+            @click="openLeaveRequestModal"
+            class="btn-primary w-full sm:w-auto justify-center rounded-[10px] border border-[#2151A0] hover:brightness-110 focus:ring-2 focus:ring-[#0C51D9] transition-all duration-300 blue-gradient blue-btn-shadow px-4 py-3 flex items-center gap-2 shadow-lg cursor-pointer"
+          >
+            <Plus class="w-4 h-4 text-white" />
+            <span class="text-white text-sm font-semibold">Request Leave</span>
+          </button>
+        </div>
       </div>
     </div>
 
