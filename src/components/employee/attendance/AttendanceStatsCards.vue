@@ -69,8 +69,14 @@ const leaveBalanceDisplay = computed(() =>
             {{
               statistics.leave_eligible === false && statistics.leave_eligible_from_label
                 ? statistics.leave_eligible_from_label
-                : "Days remaining"
+                : "Remaining"
             }}
+          </p>
+          <p
+            v-if="statistics.leave_pending > 0"
+            class="text-warning text-[11px] font-semibold mt-0.5"
+          >
+            Pending: {{ statistics.leave_pending }} {{ statistics.leave_pending === 1 ? "day" : "days" }}
           </p>
         </div>
         <div

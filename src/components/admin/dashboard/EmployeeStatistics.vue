@@ -41,6 +41,7 @@ const statistics = ref({
   led_active_projects: 0,
   total_hours_worked: null as number | null,
   leave_balance: null as number | null,
+  leave_pending: 0,
   leave_eligible: true,
   leave_eligible_from_label: null as string | null,
 });
@@ -171,6 +172,7 @@ const fetchMyStatistics = async () => {
       led_active_projects: projects.led_active ?? 0,
       total_hours_worked: data.total_hours_worked ?? 0,
       leave_balance: data.leave_balance ?? 0,
+      leave_pending: data.leave_pending ?? 0,
       leave_eligible: data.leave_eligible ?? true,
       leave_eligible_from_label: data.leave_eligible_from_label ?? null,
     };
@@ -312,8 +314,14 @@ onMounted(() => {
               {{
                 statistics.leave_eligible === false && statistics.leave_eligible_from_label
                   ? statistics.leave_eligible_from_label
-                  : "Days remaining"
+                  : "Remaining"
               }}
+            </p>
+            <p
+              v-if="statistics.leave_pending > 0"
+              class="text-warning text-xs font-semibold mt-0.5"
+            >
+              Pending: {{ statistics.leave_pending }} {{ statistics.leave_pending === 1 ? "day" : "days" }}
             </p>
           </div>
           <div
