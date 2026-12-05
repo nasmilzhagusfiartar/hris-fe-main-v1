@@ -132,23 +132,12 @@ const hasBudgetAccess = computed(
     (project.value && Object.prototype.hasOwnProperty.call(project.value, "budget"))
 );
 
-const budgetVariance = computed(() => {
-  if (project.value?.actual_cost == null) return null;
-  const budget = Number(project.value.budget || 0);
-  return Number(project.value.actual_cost) - budget;
-});
-
-const isOverBudget = computed(() => {
-  if (project.value?.actual_cost == null) return false;
-  const budget = Number(project.value.budget || 0);
-  return budget > 0 && Number(project.value.actual_cost) > budget;
-});
-
-const salesAchievementPct = computed(() => {
-  const target = Number(project.value?.target_sales || 0);
-  if (!target || project.value?.actual_sales == null) return null;
-  return Math.round((Number(project.value.actual_sales) / target) * 1000) / 10;
-});
+const hasAnyBudgetInfo = computed(
+  () =>
+    hasBudgetAccess.value &&
+    (project.value?.budget != null ||
+      (project.value?.supports_sales_target && project.value?.target_sales != null))
+);
 
 const hasActiveTasks = computed(() => {
   const sourceTasks =
@@ -500,77 +489,35 @@ onMounted(async () => {
         </div>
       </div>
 
-      <!-- Financial Summary Card (ONLY shown for authorized roles: owner, PIC, HR, Finance, Admin) -->
+      <!-- Budget & Target Sales Info Card (ONLY shown if filled and user is authorized) -->
       <div
-        v-if="hasBudgetAccess"
-        class="bg-white border border-[#DCDEDD] rounded-[20px] p-5 space-y-4"
+        v-if="hasAnyBudgetInfo"
+        class="bg-white border border-[#DCDEDD] rounded-[20px] p-5 space-y-3"
       >
         <div class="flex items-center justify-between">
-          <div>
-            <p class="text-brand-dark text-sm font-bold">Financial Summary</p>
-            <p class="text-xs text-gray-500">Budget realization &amp; sales target</p>
-          </div>
+          <p class="text-brand-dark text-sm font-bold">Budget &amp; Target</p>
           <div
-            class="w-10 h-10 bg-green-50 rounded-[12px] flex items-center justify-center"
+            class="w-9 h-9 bg-green-50 rounded-[10px] flex items-center justify-center"
           >
-            <DollarSign class="w-5 h-5 text-green-600" />
+            <DollarSign class="w-4 h-4 text-green-600" />
           </div>
         </div>
-
         <div class="space-y-2 text-sm border-t border-gray-100 pt-3">
-          <div class="flex items-center justify-between">
+          <div v-if="project.budget != null" class="flex items-center justify-between">
             <span class="text-gray-500">Budget</span>
             <span class="font-bold text-brand-dark">
-              {{ project.budget != null ? formatRupiah(project.budget) : "-" }}
+              {{ formatRupiah(project.budget) }}
             </span>
           </div>
-          <div class="flex items-center justify-between">
-            <span class="text-gray-500">Actual Cost</span>
-            <span class="font-bold text-brand-dark">
-              {{ project.actual_cost != null ? formatRupiah(project.actual_cost) : "-" }}
-            </span>
-          </div>
-          <div v-if="budgetVariance !== null" class="flex items-center justify-between">
-            <span class="text-gray-500">Variance</span>
-            <span
-              class="font-bold"
-              :class="isOverBudget ? 'text-red-600' : 'text-emerald-600'"
-            >
-              {{ budgetVariance > 0 ? "+" : "" }}{{ formatRupiah(budgetVariance) }}
-              <span v-if="isOverBudget" class="text-[11px] font-semibold">(Over budget)</span>
-            </span>
-          </div>
-        </div>
-
-        <div
-          v-if="project.supports_sales_target"
-          class="space-y-2 text-sm border-t border-gray-100 pt-3"
-        >
-          <div class="flex items-center justify-between">
+          <div
+            v-if="project.supports_sales_target && project.target_sales != null"
+            class="flex items-center justify-between"
+          >
             <span class="text-gray-500">Target Sales</span>
             <span class="font-bold text-brand-dark">
-              {{ project.target_sales != null ? formatRupiah(project.target_sales) : "-" }}
+              {{ formatRupiah(project.target_sales) }}
             </span>
           </div>
-          <div class="flex items-center justify-between">
-            <span class="text-gray-500">Actual Sales</span>
-            <span class="font-bold text-brand-dark">
-              {{ project.actual_sales != null ? formatRupiah(project.actual_sales) : "-" }}
-            </span>
-          </div>
-          <div v-if="salesAchievementPct !== null" class="flex items-center justify-between">
-            <span class="text-gray-500">Achievement</span>
-            <span
-              class="px-2 py-0.5 rounded-full text-xs font-bold"
-              :class="salesAchievementPct >= 100 ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'"
-            >
-              {{ salesAchievementPct }}%
-            </span>
-          </div>
-        </div>
-
-        <div v-if="project.cost_notes" class="border-t border-gray-100 pt-2 text-xs text-gray-600">
-          <span class="font-semibold text-gray-700">Cost Notes:</span> {{ project.cost_notes }}
         </div>
       </div>
 
