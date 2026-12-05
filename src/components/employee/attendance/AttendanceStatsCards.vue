@@ -66,7 +66,11 @@ const leaveBalanceDisplay = computed(() =>
             {{ leaveBalanceDisplay }}
           </p>
           <p class="text-brand-light text-[11px] sm:text-xs font-medium">
-            Days remaining
+            {{
+              statistics.leave_eligible === false && statistics.leave_eligible_from_label
+                ? statistics.leave_eligible_from_label
+                : "Days remaining"
+            }}
           </p>
         </div>
         <div

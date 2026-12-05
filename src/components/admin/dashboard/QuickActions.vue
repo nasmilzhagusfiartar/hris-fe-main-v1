@@ -22,7 +22,7 @@ const getActionLabel = (action: { key: string; label: string }) => {
 const visibleActions = computed(() => {
   const isVendor = Boolean(authStore.user?.is_vendor);
   return quickActionsConfig.filter((item) => {
-    if (isVendor && (item.key === "self-payslips" || item.key === "self-leave-create")) {
+    if (isVendor && item.key === "self-payslips") {
       return false;
     }
     return can(item.permission);

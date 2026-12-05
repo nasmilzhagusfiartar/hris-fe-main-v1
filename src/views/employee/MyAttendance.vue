@@ -23,8 +23,7 @@ import { storeToRefs } from "pinia";
 
 const authStore = useAuthStore();
 const toast = useToastStore();
-const isVendor = computed(() => Boolean(authStore.user?.is_vendor));
-const canCreateLeave = computed(() => !isVendor.value && can("leave-request-create"));
+const canCreateLeave = computed(() => can("leave-request-create"));
 
 // Utils
 import {
@@ -140,8 +139,16 @@ const submitLeaveRequest = async () => {
     closeLeaveRequestModal();
     await fetchMyLeaveRequests();
   } catch (error) {
-    console.error("Failed to submit leave request:", error);
-    toast.error("Failed to submit leave request. Please try again.");
+    const respErrors = error?.response?.data?.errors;
+    const firstFieldError =
+      respErrors && typeof respErrors === "object"
+        ? Object.values(respErrors).flat()[0]
+        : null;
+    toast.error(
+      firstFieldError ||
+        error?.response?.data?.message ||
+        "Failed to submit leave request. Please try again."
+    );
   }
 };
 
@@ -181,7 +188,7 @@ onMounted(async () => {
   if (can("attendance-my-attendances")) {
     tasks.push(fetchAttendances(), fetchStatistics());
   }
-  if (!isVendor.value && can("leave-request-my-requests")) {
+  if (can("leave-request-my-requests")) {
     tasks.push(fetchMyLeaveRequests(), fetchLeaveTypes());
   }
   await Promise.all(tasks);

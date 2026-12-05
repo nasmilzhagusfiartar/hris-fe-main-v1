@@ -647,6 +647,22 @@ onMounted(async () => {
             <p class="text-brand-light text-sm mt-2">
               {{ selectedLeaveRequest.reason }}
             </p>
+            <div
+              v-if="selectedLeaveRequest.employee_leave_balance"
+              class="mt-3 pt-2.5 border-t border-gray-100 text-xs text-gray-600 flex items-center justify-between gap-2"
+            >
+              <span class="font-medium">Annual Leave Balance:</span>
+              <span
+                v-if="selectedLeaveRequest.employee_leave_balance.eligible"
+                class="font-bold text-brand-dark"
+              >
+                {{ selectedLeaveRequest.employee_leave_balance.remaining }} /
+                {{ selectedLeaveRequest.employee_leave_balance.entitled }} days remaining
+              </span>
+              <span v-else class="font-semibold text-amber-700">
+                0 days ({{ selectedLeaveRequest.employee_leave_balance.eligible_from_label }})
+              </span>
+            </div>
           </div>
         </div>
 
@@ -715,6 +731,22 @@ onMounted(async () => {
             <p class="text-brand-light text-sm mt-2">
               {{ selectedLeaveRequest.reason }}
             </p>
+            <div
+              v-if="selectedLeaveRequest.employee_leave_balance"
+              class="mt-3 pt-2.5 border-t border-gray-100 text-xs text-gray-600 flex items-center justify-between gap-2"
+            >
+              <span class="font-medium">Annual Leave Balance:</span>
+              <span
+                v-if="selectedLeaveRequest.employee_leave_balance.eligible"
+                class="font-bold text-brand-dark"
+              >
+                {{ selectedLeaveRequest.employee_leave_balance.remaining }} /
+                {{ selectedLeaveRequest.employee_leave_balance.entitled }} days remaining
+              </span>
+              <span v-else class="font-semibold text-amber-700">
+                0 days ({{ selectedLeaveRequest.employee_leave_balance.eligible_from_label }})
+              </span>
+            </div>
           </div>
         </div>
 
