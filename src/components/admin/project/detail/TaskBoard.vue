@@ -1,8 +1,9 @@
 <script setup>
 import { ref, computed, onMounted } from "vue";
-import { ListChecks, Plus, Search, Lock } from "lucide-vue-next";
+import { ListChecks, Plus, Lock, Sparkles } from "lucide-vue-next";
 import { VueDraggableNext } from "vue-draggable-next";
 import { useTaskStore } from "@/stores/task";
+import { useProjectStore } from "@/stores/project";
 import { useAuthStore } from "@/stores/auth";
 import { useToastStore } from "@/stores/toast";
 import { storeToRefs } from "pinia";
@@ -30,6 +31,23 @@ const { tasks } = storeToRefs(taskStore);
 const { fetchProjectTasks, updateTaskStatus, createTask, deleteTask } =
   taskStore;
 
+const projectStore = useProjectStore();
+const applyingTemplate = ref(false);
+
+const handleApplyTemplate = async () => {
+  if (!route.params.id || applyingTemplate.value) return;
+  applyingTemplate.value = true;
+  try {
+    await projectStore.applyChecklistTemplate(route.params.id);
+    await fetchProjectTasks(route.params.id);
+    toast.success("Checklist template tasks added.");
+  } catch (err) {
+    toast.error(err?.response?.data?.message || "Failed to apply checklist template.");
+  } finally {
+    applyingTemplate.value = false;
+  }
+};
+
 const searchQuery = ref("");
 const isModalOpen = ref(false);
 const selectedTaskId = ref(null);
@@ -48,33 +66,6 @@ const canCreateTask = computed(
 );
 
 const canManageTasks = computed(() => isReviewer.value);
-
-const showReturnModal = ref(false);
-const returnTargetTask = ref(null);
-const returnNote = ref("");
-
-const openReturnModal = (task) => {
-  returnTargetTask.value = task;
-  returnNote.value = "";
-  showReturnModal.value = true;
-};
-
-const confirmReturnTask = async () => {
-  if (!returnTargetTask.value) return;
-  try {
-    await updateTaskStatus(
-      returnTargetTask.value.id,
-      "in_progress",
-      returnNote.value.trim() || null
-    );
-    showReturnModal.value = false;
-    returnTargetTask.value = null;
-    toast.success("Task returned to In Progress.");
-  } catch (error) {
-    toast.error(error?.response?.data?.message || "Failed to return task.");
-    await fetchProjectTasks(route.params.id);
-  }
-};
 
 const projectMembers = computed(() => props.project?.members || []);
 
@@ -163,18 +154,14 @@ const todoTask = computed({
 
 const inProgressTasks = computed({
   get: () =>
-    filteredTasks.value.filter((task) => task.status === "in_progress"),
+    filteredTasks.value.filter(
+      (task) => task.status === "in_progress" || task.status === "review"
+    ),
   set: (value) => {
-    const movedTask = value.find((task) => task.status !== "in_progress");
+    const movedTask = value.find(
+      (task) => task.status !== "in_progress" && task.status !== "review"
+    );
     if (movedTask) moveTaskToStatus(movedTask, "in_progress");
-  },
-});
-
-const reviewTasks = computed({
-  get: () => filteredTasks.value.filter((task) => task.status === "review"),
-  set: (value) => {
-    const movedTask = value.find((task) => task.status !== "review");
-    if (movedTask) moveTaskToStatus(movedTask, "review");
   },
 });
 
@@ -215,19 +202,39 @@ onMounted(async () => {
         <Lock class="w-3.5 h-3.5" />
         Tasks Read-Only
       </div>
-      <button
-        v-else-if="canCreateTask"
-        @click="openCreateModal"
-        class="btn-primary rounded-[8px] border border-[#2151A0] hover:brightness-110 focus:ring-2 focus:ring-[#0C51D9] transition-all duration-300 blue-gradient blue-btn-shadow px-4 py-3 flex items-center gap-2"
-      >
-        <Plus class="w-4 h-4 text-white" />
-        <span class="text-brand-white text-sm font-semibold"
-          >Create New Task</span
+      <div v-else-if="canCreateTask" class="flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          :disabled="applyingTemplate"
+          @click="handleApplyTemplate"
+          class="rounded-[8px] border border-[#DCDEDD] hover:border-[#0C51D9] bg-white px-3.5 py-2.5 flex items-center gap-1.5 text-xs font-semibold text-brand-dark disabled:opacity-50"
         >
-      </button>
+          <Sparkles class="w-3.5 h-3.5 text-purple-600" />
+          <span>{{ applyingTemplate ? "Adding..." : "Use checklist template" }}</span>
+        </button>
+        <button
+          type="button"
+          @click="openCreateModal"
+          class="btn-primary rounded-[8px] border border-[#2151A0] hover:brightness-110 focus:ring-2 focus:ring-[#0C51D9] transition-all duration-300 blue-gradient blue-btn-shadow px-4 py-2.5 flex items-center gap-2"
+        >
+          <Plus class="w-4 h-4 text-white" />
+          <span class="text-brand-white text-sm font-semibold">Add Task</span>
+        </button>
+      </div>
     </div>
 
-    <!-- Tasks Filter -->
+    <!-- Empty State when no tasks yet -->
+    <div
+      v-if="tasks.length === 0"
+      class="py-10 px-4 text-center bg-gray-50 border border-dashed border-gray-200 rounded-[16px]"
+    >
+      <p class="text-sm text-gray-600">
+        No tasks yet. Add tasks if this project needs them.
+      </p>
+    </div>
+
+    <!-- Tasks Filter & 3-Column Board (To Do, In Progress, Done) -->
+    <template v-else>
     <div class="mb-6">
       <SearchInput
         v-model="searchQuery"
@@ -238,10 +245,10 @@ onMounted(async () => {
 
     <!-- Task Management Columns -->
     <div
-      class="flex gap-4 overflow-x-auto pb-4 snap-x snap-mandatory scrollbar-thin scrollbar-thumb-gray-400 scrollbar-track-gray-100"
+      class="grid grid-cols-1 md:grid-cols-3 gap-4 pb-2"
     >
       <!-- To Do Column -->
-      <div class="bg-gray-50 rounded-[16px] p-4 flex-shrink-0 w-[82vw] sm:w-72 snap-start">
+      <div class="bg-gray-50 rounded-[16px] p-4">
         <div class="flex items-center justify-between mb-4">
           <div class="flex items-center gap-2">
             <div class="w-3 h-3 bg-gray-400 rounded-full"></div>
@@ -257,7 +264,7 @@ onMounted(async () => {
           v-model="todoTask"
           group="tasks"
           :disabled="isProjectLocked"
-          class="space-y-3 min-h-[400px] max-h-[600px] overflow-y-auto scrollbar-thin scrollbar-thumb-gray-300 scrollbar-track-transparent pr-2"
+          class="space-y-3 min-h-[260px] max-h-[600px] overflow-y-auto scrollbar-thin scrollbar-thumb-gray-300 scrollbar-track-transparent pr-1"
           :animation="200"
         >
           <TaskCard
@@ -269,13 +276,12 @@ onMounted(async () => {
             :is-locked="isProjectLocked"
             @click="openTaskDetail(task)"
             @transition="(st) => moveTaskToStatus(task, st)"
-            @return-task="openReturnModal(task)"
           />
         </VueDraggableNext>
       </div>
 
       <!-- In Progress Column -->
-      <div class="bg-blue-50 rounded-[16px] p-4 flex-shrink-0 w-[82vw] sm:w-72 snap-start">
+      <div class="bg-blue-50 rounded-[16px] p-4">
         <div class="flex items-center justify-between mb-4">
           <div class="flex items-center gap-2">
             <div class="w-3 h-3 bg-blue-500 rounded-full"></div>
@@ -291,7 +297,7 @@ onMounted(async () => {
           v-model="inProgressTasks"
           group="tasks"
           :disabled="isProjectLocked"
-          class="space-y-3 min-h-[400px] max-h-[600px] overflow-y-auto scrollbar-thin scrollbar-thumb-gray-300 scrollbar-track-transparent pr-2"
+          class="space-y-3 min-h-[260px] max-h-[600px] overflow-y-auto scrollbar-thin scrollbar-thumb-gray-300 scrollbar-track-transparent pr-1"
           :animation="200"
         >
           <TaskCard
@@ -303,47 +309,12 @@ onMounted(async () => {
             :is-locked="isProjectLocked"
             @click="openTaskDetail(task)"
             @transition="(st) => moveTaskToStatus(task, st)"
-            @return-task="openReturnModal(task)"
-          />
-        </VueDraggableNext>
-      </div>
-
-      <!-- Review Column -->
-      <div class="bg-yellow-50 rounded-[16px] p-4 flex-shrink-0 w-[82vw] sm:w-72 snap-start">
-        <div class="flex items-center justify-between mb-4">
-          <div class="flex items-center gap-2">
-            <div class="w-3 h-3 bg-yellow-500 rounded-full"></div>
-            <h4 class="text-brand-dark text-base font-semibold">Review</h4>
-          </div>
-          <span
-            class="bg-yellow-200 text-yellow-700 px-2 py-1 rounded-full text-xs font-medium"
-          >
-            {{ reviewTasks.length }}
-          </span>
-        </div>
-        <VueDraggableNext
-          v-model="reviewTasks"
-          group="tasks"
-          :disabled="isProjectLocked"
-          class="space-y-3 min-h-[400px] max-h-[600px] overflow-y-auto scrollbar-thin scrollbar-thumb-gray-300 scrollbar-track-transparent pr-2"
-          :animation="200"
-        >
-          <TaskCard
-            v-for="task in reviewTasks"
-            :key="task.id"
-            :task="task"
-            :is-reviewer="isReviewer"
-            :current-employee-id="currentEmployeeId"
-            :is-locked="isProjectLocked"
-            @click="openTaskDetail(task)"
-            @transition="(st) => moveTaskToStatus(task, st)"
-            @return-task="openReturnModal(task)"
           />
         </VueDraggableNext>
       </div>
 
       <!-- Done Column -->
-      <div class="bg-green-50 rounded-[16px] p-4 flex-shrink-0 w-[82vw] sm:w-72 snap-start">
+      <div class="bg-green-50 rounded-[16px] p-4">
         <div class="flex items-center justify-between mb-4">
           <div class="flex items-center gap-2">
             <div class="w-3 h-3 bg-green-500 rounded-full"></div>
@@ -359,7 +330,7 @@ onMounted(async () => {
           v-model="doneTasks"
           group="tasks"
           :disabled="isProjectLocked"
-          class="space-y-3 min-h-[400px] max-h-[600px] overflow-y-auto scrollbar-thin scrollbar-thumb-gray-300 scrollbar-track-transparent pr-2"
+          class="space-y-3 min-h-[260px] max-h-[600px] overflow-y-auto scrollbar-thin scrollbar-thumb-gray-300 scrollbar-track-transparent pr-1"
           :animation="200"
         >
           <TaskCard
@@ -371,11 +342,11 @@ onMounted(async () => {
             :is-locked="isProjectLocked"
             @click="openTaskDetail(task)"
             @transition="(st) => moveTaskToStatus(task, st)"
-            @return-task="openReturnModal(task)"
           />
         </VueDraggableNext>
       </div>
     </div>
+    </template>
 
     <!-- Task Detail Modal -->
     <TaskDetailModal
@@ -397,46 +368,5 @@ onMounted(async () => {
       @close="closeCreateModal"
       @created="handleCreateTask"
     />
-
-    <!-- Return Task Modal (PIC/Owner) -->
-    <div
-      v-if="showReturnModal"
-      class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
-    >
-      <div class="bg-white rounded-[20px] max-w-md w-full p-6 space-y-4 shadow-xl">
-        <div class="flex items-center justify-between">
-          <h3 class="text-base font-bold text-brand-dark">Return Task to In Progress</h3>
-          <button type="button" @click="showReturnModal = false" class="text-gray-400 hover:text-gray-600">&times;</button>
-        </div>
-        <p class="text-xs text-gray-600">
-          Task: <strong>{{ returnTargetTask?.name }}</strong>
-        </p>
-        <div>
-          <label class="block text-xs font-semibold text-brand-dark mb-1">Review Note (Optional)</label>
-          <textarea
-            v-model="returnNote"
-            rows="3"
-            placeholder="Add feedback or what needs to be revised..."
-            class="w-full px-3.5 py-2.5 border border-[#DCDEDD] rounded-[12px] text-sm focus:border-[#0C51D9] focus:outline-none"
-          ></textarea>
-        </div>
-        <div class="flex justify-end gap-2">
-          <button
-            type="button"
-            @click="showReturnModal = false"
-            class="px-4 py-2 rounded-[8px] border border-[#DCDEDD] text-sm font-semibold text-gray-700 hover:bg-gray-50"
-          >
-            Cancel
-          </button>
-          <button
-            type="button"
-            @click="confirmReturnTask"
-            class="px-4 py-2 rounded-[8px] bg-orange-600 hover:bg-orange-700 text-white text-sm font-semibold"
-          >
-            Return Task
-          </button>
-        </div>
-      </div>
-    </div>
   </div>
 </template>

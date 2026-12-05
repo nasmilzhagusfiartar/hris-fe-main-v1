@@ -1,6 +1,6 @@
 <script setup>
 import { computed } from "vue";
-import { Clock, User, Play, Send, Check, RotateCcw } from "lucide-vue-next";
+import { Clock, User, Play, Check } from "lucide-vue-next";
 import { getPriorityColor } from "@/utils/styleHelpers";
 import { formatDate } from "@/utils/dateUtils";
 import { getImageUrl, handleImageError } from "@/helpers/imageHelper";
@@ -24,7 +24,7 @@ const props = defineProps({
   },
 });
 
-const emit = defineEmits(["click", "transition", "return-task"]);
+const emit = defineEmits(["click", "transition"]);
 
 const isAssignee = computed(
   () =>
@@ -33,12 +33,8 @@ const isAssignee = computed(
     Number(props.task.assignee_id) === Number(props.currentEmployeeId)
 );
 
-const canMoveForward = computed(
+const canUpdateStatus = computed(
   () => !props.isLocked && (props.isReviewer || isAssignee.value)
-);
-
-const canReviewAction = computed(
-  () => !props.isLocked && props.isReviewer && props.task.status === "review"
 );
 
 const handleClick = () => {
@@ -58,14 +54,6 @@ const handleClick = () => {
       {{ task.name }}
     </h5>
 
-    <!-- Returned Review Note -->
-    <div
-      v-if="task.review_note && task.status === 'in_progress'"
-      class="mb-3 px-2.5 py-1.5 rounded-lg bg-amber-50 border border-amber-200 text-[11px] text-amber-800"
-    >
-      <span class="font-semibold">Return note:</span> {{ task.review_note }}
-    </div>
-
     <!-- Labels/Tags Row -->
     <div class="flex items-center gap-2 mb-3">
       <span
@@ -76,14 +64,14 @@ const handleClick = () => {
       </span>
     </div>
 
-    <!-- Role-aware Action Buttons -->
+    <!-- Simple Action Buttons (To Do -> In Progress / Done) -->
     <div
-      v-if="(canMoveForward && (task.status === 'todo' || task.status === 'in_progress')) || canReviewAction"
+      v-if="canUpdateStatus && (task.status === 'todo' || task.status === 'in_progress' || task.status === 'review')"
       class="flex flex-wrap items-center gap-1.5 mb-3"
       @click.stop
     >
       <button
-        v-if="canMoveForward && task.status === 'todo'"
+        v-if="task.status === 'todo'"
         type="button"
         @click="emit('transition', 'in_progress')"
         class="px-2.5 py-1 rounded-md bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold inline-flex items-center gap-1"
@@ -93,33 +81,12 @@ const handleClick = () => {
       </button>
 
       <button
-        v-if="canMoveForward && task.status === 'in_progress'"
-        type="button"
-        @click="emit('transition', 'review')"
-        class="px-2.5 py-1 rounded-md bg-amber-500 hover:bg-amber-600 text-white text-xs font-semibold inline-flex items-center gap-1"
-      >
-        <Send class="w-3 h-3" />
-        Submit for Review
-      </button>
-
-      <button
-        v-if="canReviewAction"
         type="button"
         @click="emit('transition', 'done')"
         class="px-2.5 py-1 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold inline-flex items-center gap-1"
       >
         <Check class="w-3 h-3" />
-        Approve
-      </button>
-
-      <button
-        v-if="canReviewAction"
-        type="button"
-        @click="emit('return-task', task)"
-        class="px-2.5 py-1 rounded-md border border-orange-300 text-orange-700 hover:bg-orange-50 text-xs font-semibold inline-flex items-center gap-1"
-      >
-        <RotateCcw class="w-3 h-3" />
-        Return
+        Done
       </button>
     </div>
 

@@ -249,6 +249,22 @@ export const useProjectStore = defineStore("project", {
       }
     },
 
+    async applyChecklistTemplate(id) {
+      this.loading = true;
+      this.error = null;
+      this.success = null;
+      try {
+        const response = await axiosInstance.post(`projects/${id}/apply-checklist-template`);
+        this.success = response.data.message;
+        return response.data.data;
+      } catch (error) {
+        this.error = handleError(error);
+        throw error;
+      } finally {
+        this.loading = false;
+      }
+    },
+
     async fetchStatistics() {
       this.loadingStatistics = true;
       this.error = null;

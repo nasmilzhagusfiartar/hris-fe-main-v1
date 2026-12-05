@@ -150,6 +150,17 @@ const salesAchievementPct = computed(() => {
   return Math.round((Number(project.value.actual_sales) / target) * 1000) / 10;
 });
 
+const hasActiveTasks = computed(() => {
+  const sourceTasks =
+    tasks.value && tasks.value.length > 0
+      ? tasks.value
+      : project.value?.tasks || [];
+  if (sourceTasks.length > 0) {
+    return sourceTasks.some((t) => t.status !== "cancelled");
+  }
+  return Number(project.value?.tasks_count || 0) > 0;
+});
+
 const projectProgress = computed(() => {
   const sourceTasks =
     tasks.value && tasks.value.length > 0
@@ -459,8 +470,9 @@ onMounted(async () => {
         <p v-else class="text-sm text-gray-500">No PIC assigned</p>
       </div>
 
-      <!-- Progress Card -->
+      <!-- Progress Card (only shown when project has tasks) -->
       <div
+        v-if="hasActiveTasks"
         class="bg-white border border-[#DCDEDD] rounded-[20px] p-5"
       >
         <div class="flex items-center justify-between mb-4">
