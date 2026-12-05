@@ -10,6 +10,7 @@ import {
 } from "lucide-vue-next";
 import { useSettingsStore } from "@/stores/settings";
 import { useAuthStore } from "@/stores/auth";
+import { useToastStore } from "@/stores/toast";
 import { can } from "@/helpers/permissionHelper";
 import Input from "@/components/common/form/Input.vue";
 import PasswordInput from "@/components/common/form/PasswordInput.vue";
@@ -22,6 +23,7 @@ const route = useRoute();
 const { t } = useI18n();
 const settingsStore = useSettingsStore();
 const authStore = useAuthStore();
+const toast = useToastStore();
 const { company, notifications, loading, error, success } = storeToRefs(settingsStore);
 
 const userRoles = computed(() =>
@@ -154,7 +156,93 @@ const currentPasswordRef = ref(null);
 const newPasswordRef = ref(null);
 const confirmPasswordRef = ref(null);
 
+const passwordFieldErrors = reactive({
+  current_password: "",
+  new_password: "",
+  new_password_confirmation: "",
+});
+
+const clearPasswordFieldErrors = () => {
+  passwordFieldErrors.current_password = "";
+  passwordFieldErrors.new_password = "";
+  passwordFieldErrors.new_password_confirmation = "";
+};
+
+watch(() => passwordForm.current_password, () => {
+  passwordFieldErrors.current_password = "";
+});
+watch(() => passwordForm.new_password, () => {
+  passwordFieldErrors.new_password = "";
+});
+watch(() => passwordForm.new_password_confirmation, () => {
+  passwordFieldErrors.new_password_confirmation = "";
+});
+
+const passwordRules = computed(() => {
+  const pwd = passwordForm.new_password || "";
+  return {
+    minLength: pwd.length >= 8,
+    hasUpper: /[A-Z]/.test(pwd),
+    hasLower: /[a-z]/.test(pwd),
+    hasNumber: /\d/.test(pwd),
+  };
+});
+
+const isNewPasswordStrong = computed(
+  () =>
+    passwordRules.value.minLength &&
+    passwordRules.value.hasUpper &&
+    passwordRules.value.hasLower &&
+    passwordRules.value.hasNumber
+);
+
+const confirmPasswordMismatchError = computed(() => {
+  if (
+    passwordForm.new_password_confirmation &&
+    passwordForm.new_password !== passwordForm.new_password_confirmation
+  ) {
+    return "Passwords do not match";
+  }
+  return "";
+});
+
+const currentPasswordError = computed(() => passwordFieldErrors.current_password);
+const newPasswordError = computed(() => {
+  if (passwordFieldErrors.new_password) return passwordFieldErrors.new_password;
+  if (passwordForm.new_password && !isNewPasswordStrong.value) {
+    return "Password must be at least 8 characters and include uppercase, lowercase, and a number.";
+  }
+  return "";
+});
+const confirmPasswordError = computed(
+  () => passwordFieldErrors.new_password_confirmation || confirmPasswordMismatchError.value
+);
+
+const isPasswordFormValid = computed(
+  () =>
+    Boolean(passwordForm.current_password) &&
+    isNewPasswordStrong.value &&
+    Boolean(passwordForm.new_password_confirmation) &&
+    passwordForm.new_password === passwordForm.new_password_confirmation
+);
+
 const submitPasswordChange = async () => {
+  clearPasswordFieldErrors();
+
+  if (!passwordForm.current_password) {
+    passwordFieldErrors.current_password = "Current password is required.";
+    return;
+  }
+  if (!isNewPasswordStrong.value) {
+    passwordFieldErrors.new_password =
+      "Password must be at least 8 characters and include uppercase, lowercase, and a number.";
+    return;
+  }
+  if (passwordForm.new_password !== passwordForm.new_password_confirmation) {
+    passwordFieldErrors.new_password_confirmation = "Passwords do not match";
+    return;
+  }
+
   currentPasswordRef.value?.hide();
   newPasswordRef.value?.hide();
   confirmPasswordRef.value?.hide();
@@ -163,8 +251,31 @@ const submitPasswordChange = async () => {
     passwordForm.current_password = "";
     passwordForm.new_password = "";
     passwordForm.new_password_confirmation = "";
+    clearPasswordFieldErrors();
+    toast.success("Password updated successfully");
   } catch (e) {
-    // Error already reflected via settingsStore.error
+    const respData = e?.response?.data;
+    const fieldErrors = respData?.errors;
+    if (fieldErrors && typeof fieldErrors === "object") {
+      if (fieldErrors.current_password?.length) {
+        passwordFieldErrors.current_password = fieldErrors.current_password[0];
+      }
+      if (fieldErrors.new_password?.length) {
+        const msg = fieldErrors.new_password[0];
+        if (msg.toLowerCase().includes("confirmation") || msg.toLowerCase().includes("do not match")) {
+          passwordFieldErrors.new_password_confirmation = "Passwords do not match";
+        } else {
+          passwordFieldErrors.new_password = msg;
+        }
+      }
+      if (fieldErrors.new_password_confirmation?.length) {
+        passwordFieldErrors.new_password_confirmation = fieldErrors.new_password_confirmation[0];
+      }
+      const firstErr = Object.values(fieldErrors).flat()[0];
+      toast.error(firstErr || respData?.message || "Failed to update password.");
+    } else {
+      toast.error(respData?.message || "Failed to update password.");
+    }
   }
 };
 </script>
@@ -386,23 +497,39 @@ const submitPasswordChange = async () => {
             label="Current Password"
             v-model="passwordForm.current_password"
             autocomplete="current-password"
+            :error="currentPasswordError"
             required
           />
           <div class="hidden md:block"></div>
-          <PasswordInput
-            ref="newPasswordRef"
-            id="new_password"
-            label="New Password"
-            v-model="passwordForm.new_password"
-            autocomplete="new-password"
-            required
-          />
+          <div>
+            <PasswordInput
+              ref="newPasswordRef"
+              id="new_password"
+              label="New Password"
+              v-model="passwordForm.new_password"
+              autocomplete="new-password"
+              :error="newPasswordError"
+              required
+            />
+            <ul class="mt-2 space-y-1 text-xs">
+              <li :class="passwordRules.minLength ? 'text-emerald-600 font-medium' : 'text-gray-500'">
+                • At least 8 characters
+              </li>
+              <li :class="passwordRules.hasUpper && passwordRules.hasLower ? 'text-emerald-600 font-medium' : 'text-gray-500'">
+                • Uppercase and lowercase letters
+              </li>
+              <li :class="passwordRules.hasNumber ? 'text-emerald-600 font-medium' : 'text-gray-500'">
+                • At least one number
+              </li>
+            </ul>
+          </div>
           <PasswordInput
             ref="confirmPasswordRef"
             id="new_password_confirmation"
             label="Confirm New Password"
             v-model="passwordForm.new_password_confirmation"
             autocomplete="new-password"
+            :error="confirmPasswordError"
             required
           />
         </div>
@@ -410,8 +537,8 @@ const submitPasswordChange = async () => {
         <div class="flex justify-end mt-6">
           <button
             type="submit"
-            :disabled="loading"
-            class="btn-primary w-full sm:w-auto rounded-[12px] border border-[#2151A0] blue-gradient blue-btn-shadow hover:brightness-110 transition-all duration-300 px-6 py-3 disabled:opacity-60"
+            :disabled="loading || !isPasswordFormValid"
+            class="btn-primary w-full sm:w-auto rounded-[12px] border border-[#2151A0] blue-gradient blue-btn-shadow hover:brightness-110 transition-all duration-300 px-6 py-3 disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <span class="text-brand-white text-sm font-semibold">
               {{ loading ? "Updating..." : "Update Password" }}
