@@ -16,7 +16,6 @@ import {
   XIcon,
   ShieldCheckIcon,
   BriefcaseIcon,
-  KeyIcon,
   StoreIcon,
 } from "lucide-vue-next";
 
@@ -472,32 +471,6 @@ const portalSubtitle = computed(() => {
               }"
             >
               {{ t("nav.roles") }}
-            </span>
-          </RouterLink>
-
-          <!-- Permissions (Super Admin Only) -->
-          <RouterLink
-            v-if="isSuperAdmin"
-            :to="{ name: 'admin.permissions' }"
-            class="nav-link border border-[#DCDEDD] rounded-[20px] hover:border-[#0C51D9] hover:border-2 focus:bg-white transition-all duration-300"
-            :class="{
-              'nav-link-active': $route.name?.startsWith('admin.permissions'),
-            }"
-            @click="onNavigate"
-          >
-            <KeyIcon
-              class="w-5 h-5 text-gray-600"
-              :class="{
-                'text-white': $route.name?.startsWith('admin.permissions'),
-              }"
-            />
-            <span
-              class="text-brand-dark text-base font-medium"
-              :class="{
-                'text-brand-white': $route.name?.startsWith('admin.permissions'),
-              }"
-            >
-              {{ t("nav.permissions") }}
             </span>
           </RouterLink>
         </div>

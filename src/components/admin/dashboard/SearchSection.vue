@@ -185,14 +185,6 @@ const menuCatalog = computed(() => {
       roles: ["super-admin"],
     },
     {
-      id: "menu-permissions",
-      title: "Permissions",
-      subtitle: "Management • System module permission list",
-      keywords: ["permissions", "access", "rbac"],
-      route: { name: "admin.permissions" },
-      roles: ["super-admin"],
-    },
-    {
       id: "menu-settings",
       title: "Settings",
       subtitle: `Others • ${getPageSubtitle("admin_settings", can, canOneOf)}`,
