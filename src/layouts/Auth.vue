@@ -16,7 +16,7 @@ import ThemeToggle from "@/components/common/ThemeToggle.vue";
 
     <!-- Footer -->
     <footer class="mt-6 text-center text-xs text-brand-light relative z-10">
-      &copy; 2026 PT Hero Intiputra
+      &copy; 2026 PT Toys City
     </footer>
   </div>
 </template>

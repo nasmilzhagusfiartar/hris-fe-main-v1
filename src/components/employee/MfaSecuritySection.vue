@@ -148,7 +148,7 @@ const copyRecoveryCodes = async () => {
 const downloadRecoveryCodes = () => {
   if (!freshRecoveryCodes.value.length) return;
   const content = [
-    "HIP HRIS - MFA Recovery Codes",
+    "TC HRIS - MFA Recovery Codes",
     `Account: ${authStore.user?.email || ""}`,
     `Generated: ${new Date().toISOString()}`,
     "",
@@ -289,7 +289,7 @@ onMounted(fetchStatus);
         <div>
           <h4 class="font-bold text-sm">MFA Enrollment Required</h4>
           <p class="text-xs text-amber-800 mt-1">
-            Your role requires Multi-Factor Authentication. Please complete MFA setup below to access all HIP HRIS features.
+            Your role requires Multi-Factor Authentication. Please complete MFA setup below to access all TC HRIS features.
           </p>
         </div>
       </div>

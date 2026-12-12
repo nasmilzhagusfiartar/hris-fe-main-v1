@@ -165,7 +165,7 @@ const portalSubtitle = computed(() => {
           <BuildingIcon class="w-5 h-5 text-white relative z-10" />
         </div>
         <div>
-          <h1 class="text-brand-dark text-lg font-bold">HIP HRIS</h1>
+          <h1 class="text-brand-dark text-lg font-bold">TC HRIS</h1>
           <p class="text-brand-dark text-xs font-normal">
             {{ portalSubtitle }}
           </p>

@@ -946,7 +946,7 @@
               v-model="domainForm.label"
               type="text"
               required
-              placeholder="contoh: PT Hero Intiputra"
+              placeholder="contoh: PT Toys City"
               class="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-sm focus:border-blue-600 focus:outline-none"
             />
           </div>

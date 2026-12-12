@@ -21,11 +21,11 @@ export function updateDocumentTitle(routeName) {
   if (typeof document === "undefined") return;
   const key = (routeName || "").toString().replace(/\./g, "_");
   if (key && i18n.global.te(`header.pages.${key}.title`)) {
-    document.title = `${i18n.global.t(`header.pages.${key}.title`)} — HIP HRIS`;
+    document.title = `${i18n.global.t(`header.pages.${key}.title`)} — TC HRIS`;
   } else if (routeName === "login") {
-    document.title = `${i18n.global.t("auth.signIn")} — HIP HRIS`;
+    document.title = `${i18n.global.t("auth.signIn")} — TC HRIS`;
   } else {
-    document.title = "HIP HRIS";
+    document.title = "TC HRIS";
   }
 }
 

@@ -114,10 +114,10 @@ const handleBackToLogin = () => {
       </div>
       <div>
         <h1 class="text-brand-dark text-xl font-bold tracking-tight">
-          Sign in to HIP HRIS
+          Sign in to TC HRIS
         </h1>
         <p class="text-brand-light text-xs mt-1">
-          PT Hero Intiputra — Human Resource Information System
+          PT Toys City — Human Resource Information System
         </p>
       </div>
     </div>

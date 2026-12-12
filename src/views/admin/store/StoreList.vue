@@ -159,7 +159,7 @@ const openEditModal = (item) => {
     code: item.code || "",
     type: item.type || "store",
     name: item.name || "",
-    brand: item.brand || (item.type === "head_office" ? "PT Hero Intiputra" : "Toys City"),
+    brand: item.brand || (item.type === "head_office" ? "PT Toys City" : "Toys City"),
     city: item.city || "",
     address: item.address || "",
     phone: item.phone || "",
@@ -707,7 +707,7 @@ onMounted(async () => {
               </label>
               <select
                 v-model="form.type"
-                @change="form.brand = form.type === 'head_office' ? 'PT Hero Intiputra' : 'Toys City'"
+                @change="form.brand = form.type === 'head_office' ? 'PT Toys City' : 'Toys City'"
                 required
                 class="w-full px-3.5 py-2.5 text-sm border border-[#DCDEDD] rounded-xl bg-white focus:outline-none focus:border-[#0C51D9]"
               >
@@ -749,7 +749,7 @@ onMounted(async () => {
                 v-model="form.brand"
                 type="text"
                 required
-                placeholder="e.g. PT Hero Intiputra"
+                placeholder="e.g. PT Toys City"
                 class="w-full px-3.5 py-2.5 text-sm border border-[#DCDEDD] rounded-xl focus:outline-none focus:border-[#0C51D9]"
               />
               <p v-if="formErrors.brand" class="text-xs text-red-600 mt-1">{{ formErrors.brand[0] }}</p>

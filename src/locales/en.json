@@ -435,7 +435,7 @@
     "loading": "Loading MFA settings...",
     "globallyDisabled": "Multi-Factor Authentication is currently disabled in system configuration.",
     "enrollmentRequired": "MFA Enrollment Required",
-    "enrollmentRequiredDesc": "Your role requires Multi-Factor Authentication. Please complete MFA setup below to access all HIP HRIS features.",
+    "enrollmentRequiredDesc": "Your role requires Multi-Factor Authentication. Please complete MFA setup below to access all TC HRIS features.",
     "activeDesc": "Two-factor authentication is active on your account.",
     "inactiveDesc": "Two-factor authentication is not enabled yet.",
     "remainingCodes": "Remaining recovery codes:",
@@ -616,7 +616,7 @@
   },
   "cti": {
     "auditTitle": "User Audit & Session Activity Logs",
-    "auditSubtitle": "Read-only monitoring of active sessions, devices, IP Address, and HIP HRIS user activity history.",
+    "auditSubtitle": "Read-only monitoring of active sessions, devices, IP Address, and TC HRIS user activity history.",
     "yourCurrentSession": "Your Current Session",
     "printReport": "Print Report",
     "urlscanUnresolvable": "Unresolvable",
