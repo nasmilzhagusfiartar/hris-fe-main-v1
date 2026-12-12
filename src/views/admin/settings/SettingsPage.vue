@@ -6,16 +6,11 @@ import { storeToRefs } from "pinia";
 import {
   Bell,
   ShieldCheck,
-  Building,
 } from "lucide-vue-next";
 import { useSettingsStore } from "@/stores/settings";
 import { useAuthStore } from "@/stores/auth";
 import { useToastStore } from "@/stores/toast";
-import { can } from "@/helpers/permissionHelper";
-import Input from "@/components/common/form/Input.vue";
 import PasswordInput from "@/components/common/form/PasswordInput.vue";
-import Select from "@/components/common/form/Select.vue";
-import TextArea from "@/components/common/form/TextArea.vue";
 import Alert from "@/components/common/Alert.vue";
 import MfaSecuritySection from "@/components/employee/MfaSecuritySection.vue";
 
@@ -24,32 +19,12 @@ const { t } = useI18n();
 const settingsStore = useSettingsStore();
 const authStore = useAuthStore();
 const toast = useToastStore();
-const { company, notifications, loading, error, success } = storeToRefs(settingsStore);
+const { notifications, loading, error, success } = storeToRefs(settingsStore);
 
-const userRoles = computed(() =>
-  (authStore.user?.roles || []).map((r) =>
-    typeof r === "string" ? r.toLowerCase() : (r?.name || "").toLowerCase()
-  )
-);
-
-const canEditCompany = computed(() => {
-  if (userRoles.value.includes("employee") && !userRoles.value.some((r) => ["super-admin", "admin", "hr", "manager"].includes(r))) {
-    return false;
-  }
-  return can("setting-edit") || userRoles.value.some((r) => ["super-admin", "admin", "hr", "manager"].includes(r));
-});
-
-const tabs = computed(() => {
-  const list = [];
-  if (canEditCompany.value) {
-    list.push({ key: "general", label: t("settings.tabs.general"), icon: Building });
-  }
-  list.push(
-    { key: "notifications", label: t("settings.tabs.notifications"), icon: Bell },
-    { key: "security", label: t("settings.tabs.security"), icon: ShieldCheck }
-  );
-  return list;
-});
+const tabs = computed(() => [
+  { key: "notifications", label: t("settings.tabs.notifications"), icon: Bell },
+  { key: "security", label: t("settings.tabs.security"), icon: ShieldCheck },
+]);
 
 const isSecurityLocked = computed(
   () => Boolean(authStore.user?.must_change_password || authStore.user?.mfa_setup_required)
@@ -60,9 +35,7 @@ const resolveTabFromQuery = (queryTab) => {
     return "security";
   }
   if (queryTab === "security") return "security";
-  if (queryTab === "notifications") return "notifications";
-  if (queryTab === "general" && canEditCompany.value) return "general";
-  return canEditCompany.value ? "general" : "notifications";
+  return "notifications";
 };
 
 const activeTab = ref(resolveTabFromQuery(route.query.tab));
@@ -74,53 +47,11 @@ watch(
   }
 );
 
-const timezoneOptions = [
-  { value: "Asia/Jakarta", label: "WIB - Asia/Jakarta" },
-  { value: "Asia/Makassar", label: "WITA - Asia/Makassar" },
-  { value: "Asia/Jayapura", label: "WIT - Asia/Jayapura" },
-];
-
-const defaultWorkDaysByLocation = () => ({
-  office: [1, 2, 3, 4, 5],
-  event: [1, 2, 3, 4, 5, 6, 7],
-  remote: [1, 2, 3, 4, 5],
-  store: [1, 2, 3, 4, 5, 6],
-});
-
-const dayOptions = [
-  { value: 1, key: "mon" },
-  { value: 2, key: "tue" },
-  { value: 3, key: "wed" },
-  { value: 4, key: "thu" },
-  { value: 5, key: "fri" },
-  { value: 6, key: "sat" },
-  { value: 7, key: "sun" },
-];
-
-const locationKeys = ["office", "event", "remote", "store"];
-
-const companyForm = reactive({
-  ...company.value,
-  payroll_cutoff_day: company.value?.payroll_cutoff_day ?? 15,
-  payroll_pay_day: company.value?.payroll_pay_day ?? 28,
-  work_days_by_location: defaultWorkDaysByLocation(),
-});
 const passwordForm = reactive({
   current_password: "",
   new_password: "",
   new_password_confirmation: "",
 });
-
-const toggleWorkDay = (location, dayNum) => {
-  const current = companyForm.work_days_by_location[location] || [];
-  if (current.includes(dayNum)) {
-    if (current.length > 1) {
-      companyForm.work_days_by_location[location] = current.filter((d) => d !== dayNum);
-    }
-  } else {
-    companyForm.work_days_by_location[location] = [...current, dayNum].sort((a, b) => a - b);
-  }
-};
 
 onMounted(async () => {
   activeTab.value = resolveTabFromQuery(route.query.tab);
@@ -128,22 +59,7 @@ onMounted(async () => {
     return;
   }
   await settingsStore.fetchSettings();
-  Object.assign(companyForm, company.value);
-  companyForm.payroll_cutoff_day = company.value?.payroll_cutoff_day ?? 15;
-  companyForm.payroll_pay_day = company.value?.payroll_pay_day ?? 28;
-  companyForm.work_days_by_location = {
-    ...defaultWorkDaysByLocation(),
-    ...(company.value?.work_days_by_location || {}),
-  };
 });
-
-const saveCompanySettings = async () => {
-  try {
-    await settingsStore.updateCompanySettings(companyForm);
-  } catch (e) {
-    // Error handled in store
-  }
-};
 
 const toggleNotification = async (key) => {
   try {
@@ -292,11 +208,7 @@ const submitPasswordChange = async () => {
     <div class="mb-6">
       <h1 class="text-brand-dark text-2xl font-bold">{{ t("settings.title") }}</h1>
       <p class="text-brand-light text-sm mt-1">
-        {{
-          canEditCompany
-            ? t("settings.subtitleAdmin")
-            : t("settings.subtitlePersonal")
-        }}
+        {{ t("settings.subtitlePersonal") }}
       </p>
     </div>
 
@@ -329,119 +241,6 @@ const submitPasswordChange = async () => {
         </button>
       </div>
     </div>
-
-    <!-- General Tab (Admin / HR / Manager only) -->
-    <form
-      v-if="activeTab === 'general' && canEditCompany"
-      @submit.prevent="saveCompanySettings"
-      class="bg-white border border-[#DCDEDD] rounded-[16px] p-6"
-    >
-      <div class="flex items-center gap-3 mb-6">
-        <div class="w-12 h-12 bg-blue-50 rounded-[12px] flex items-center justify-center">
-          <Building class="w-6 h-6 text-blue-600" />
-        </div>
-        <div>
-          <h3 class="text-brand-dark text-lg font-bold">Company Information</h3>
-          <p class="text-brand-light text-sm">This information is used in headers, payslips, and reports.</p>
-        </div>
-      </div>
-
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
-        <Input id="company_name" label="Company Name" v-model="companyForm.name" required />
-        <Input id="company_email" type="email" label="Company Email" v-model="companyForm.email" required />
-        <Input id="company_phone" label="Phone Number" v-model="companyForm.phone" />
-        <Select
-          id="timezone"
-          label="Timezone"
-          v-model="companyForm.timezone"
-          :options="timezoneOptions"
-        />
-        <Input
-          id="work_days"
-          type="number"
-          min="1"
-          max="7"
-          step="1"
-          label="Work Days per Week"
-          v-model="companyForm.work_days_per_week"
-        />
-        <Input
-          id="payroll_cutoff_day"
-          type="number"
-          min="1"
-          max="28"
-          step="1"
-          :label="t('settings.payrollCutoffDay')"
-          v-model="companyForm.payroll_cutoff_day"
-        />
-        <Input
-          id="payroll_pay_day"
-          type="number"
-          min="1"
-          max="31"
-          step="1"
-          :label="t('settings.payrollPayDay')"
-          v-model="companyForm.payroll_pay_day"
-        />
-      </div>
-
-      <!-- Working Days per Work Location -->
-      <div class="mt-6 pt-5 border-t border-gray-200">
-        <h4 class="text-brand-dark text-sm font-bold mb-1">
-          {{ t("settings.workDaysByLocationTitle") }}
-        </h4>
-        <p class="text-brand-light text-xs mb-4">
-          {{ t("settings.workDaysByLocationSub") }}
-        </p>
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div
-            v-for="loc in locationKeys"
-            :key="loc"
-            class="p-4 border border-[#DCDEDD] rounded-[12px] bg-gray-50/50"
-          >
-            <p class="text-xs font-bold uppercase tracking-wider text-gray-700 mb-2.5">
-              {{ t(`enums.${loc}`) }}
-            </p>
-            <div class="flex flex-wrap gap-1.5">
-              <button
-                v-for="day in dayOptions"
-                :key="day.value"
-                type="button"
-                @click="toggleWorkDay(loc, day.value)"
-                :class="
-                  (companyForm.work_days_by_location[loc] || []).includes(day.value)
-                    ? 'px-2.5 py-1 rounded-lg text-xs font-semibold bg-[#0C51D9] text-white cursor-pointer'
-                    : 'px-2.5 py-1 rounded-lg text-xs font-medium bg-white border border-[#DCDEDD] text-gray-600 hover:border-[#0C51D9] cursor-pointer'
-                "
-              >
-                {{ t(`settings.days.${day.key}`) }}
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div class="mt-5">
-        <TextArea
-          id="company_address"
-          label="Company Address"
-          v-model="companyForm.address"
-          placeholder="Enter full company address"
-        />
-      </div>
-
-      <div class="flex justify-end mt-6">
-        <button
-          type="submit"
-          :disabled="loading"
-          class="btn-primary rounded-[12px] border border-[#2151A0] blue-gradient blue-btn-shadow hover:brightness-110 transition-all duration-300 px-6 py-3 disabled:opacity-60"
-        >
-          <span class="text-brand-white text-sm font-semibold">
-            {{ loading ? "Saving..." : "Save Changes" }}
-          </span>
-        </button>
-      </div>
-    </form>
 
     <!-- Notifications Tab -->
     <div v-if="activeTab === 'notifications'" class="bg-white border border-[#DCDEDD] rounded-[16px] p-6">
