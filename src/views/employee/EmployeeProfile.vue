@@ -16,8 +16,10 @@ import { getImageUrl, handleImageError } from "@/helpers/imageHelper";
 import { downloadFile } from "@/utils/downloadFile";
 import DirectProfileEditModal from "@/components/employee/DirectProfileEditModal.vue";
 import ProfileChangeRequestModal from "@/components/employee/ProfileChangeRequestModal.vue";
+import ProfilePhotoModal from "@/components/employee/ProfilePhotoModal.vue";
 import MyChangeRequestsTab from "@/components/employee/MyChangeRequestsTab.vue";
 import {
+  Camera,
   Download,
   Edit3,
   Pencil,
@@ -51,6 +53,7 @@ const exportingMyPdf = ref(false);
 
 const activeProfileTab = ref<"overview" | "requests">("overview");
 const showDirectEditModal = ref(false);
+const showPhotoModal = ref(false);
 const showChangeRequestModal = ref(false);
 const changeRequestSection = ref("");
 const changeRequestInitialPayload = ref<any>(null);
@@ -108,6 +111,18 @@ const handleDirectUpdated = (updated: any) => {
     profile.value = updated;
   } else {
     loadProfile();
+  }
+};
+
+const handlePhotoUpdated = (newPhotoUrl: string | null) => {
+  if (profile.value?.user) {
+    profile.value = {
+      ...profile.value,
+      user: {
+        ...profile.value.user,
+        profile_photo: newPhotoUrl,
+      },
+    };
   }
 };
 
@@ -175,7 +190,17 @@ onMounted(() => {
             @error="handleImageError($event, profile?.user?.name || 'Employee')"
             class="w-20 h-20 sm:w-24 sm:h-24 shrink-0 rounded-full object-cover"
           />
+          <button
+            type="button"
+            @click="showPhotoModal = true"
+            title="Change profile photo"
+            aria-label="Change profile photo"
+            class="absolute -top-1 -right-1 w-8 h-8 rounded-full bg-[#0C51D9] text-white border-2 border-white shadow-sm flex items-center justify-center hover:bg-blue-700 transition-colors cursor-pointer"
+          >
+            <Camera class="w-3.5 h-3.5" />
+          </button>
           <span
+            v-if="profile?.job_information?.status"
             :class="statusBadgeClass"
             class="absolute -bottom-1 left-1/2 -translate-x-1/2 px-2.5 py-0.5 rounded-full text-[11px] font-semibold whitespace-nowrap"
           >
@@ -754,6 +779,13 @@ onMounted(() => {
     </template>
 
     <!-- Modals -->
+    <ProfilePhotoModal
+      :open="showPhotoModal"
+      :current-photo="profile?.user?.profile_photo"
+      :user-name="profile?.user?.name"
+      @close="showPhotoModal = false"
+      @updated="handlePhotoUpdated"
+    />
     <DirectProfileEditModal
       :open="showDirectEditModal"
       :profile="profile"

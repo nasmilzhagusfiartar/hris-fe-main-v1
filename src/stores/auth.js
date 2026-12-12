@@ -215,6 +215,30 @@ export const useAuthStore = defineStore("auth", {
             } finally {
                 this.loading = false;
             }
+        },
+
+        async uploadProfilePhoto(file) {
+            const formData = new FormData();
+            formData.append('photo', file);
+
+            const response = await axiosInstance.post('/my-profile/photo', formData, {
+                headers: { 'Content-Type': 'multipart/form-data' },
+            });
+
+            const newUrl = response.data?.data?.profile_photo ?? null;
+            if (this.user) {
+                this.user = { ...this.user, profile_photo: newUrl };
+            }
+            return newUrl;
+        },
+
+        async deleteProfilePhoto() {
+            await axiosInstance.delete('/my-profile/photo');
+
+            if (this.user) {
+                this.user = { ...this.user, profile_photo: null };
+            }
+            return null;
         }
     }
 });
