@@ -1164,6 +1164,7 @@ import { useToastStore } from '@/stores/toast';
 import { useDismissibleModal } from '@/composables/useDismissibleModal';
 import { axiosInstance } from '@/plugins/axios';
 import { can } from '@/helpers/permissionHelper';
+import { FEATURES } from '@/config/features';
 import { formatDateTimeWithTz } from '@/utils/dateUtils';
 import Pagination from '@/components/common/Pagination.vue';
 import SearchInput from '@/components/common/SearchInput.vue';
@@ -1179,6 +1180,7 @@ const userRoles = computed(() =>
 );
 
 const hasFullBrandProtectionAccess = computed(() => {
+  if (!FEATURES.brandProtection) return false;
   return (
     can('cti.brand-protection.view') ||
     userRoles.value.includes('super-admin') ||
@@ -1190,6 +1192,9 @@ const hasFullBrandProtectionAccess = computed(() => {
 const canCheckAnyEmail = computed(() => {
   return (
     can('cti.email-breach.check-any') ||
+    userRoles.value.includes('super-admin') ||
+    userRoles.value.includes('admin') ||
+    userRoles.value.includes('security') ||
     hasFullBrandProtectionAccess.value
   );
 });

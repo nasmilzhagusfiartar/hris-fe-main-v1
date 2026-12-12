@@ -22,6 +22,7 @@ import { useAuthStore } from "@/stores/auth";
 import { useOptionStore } from "@/stores/option";
 import { storeToRefs } from "pinia";
 import { can, canOneOf } from "@/helpers/permissionHelper";
+import { FEATURES } from "@/config/features";
 import { getPageTitleOverride, getPageSubtitle } from "@/utils/pageMeta";
 import { getImageUrl, handleImageError } from "@/helpers/imageHelper";
 import FilterSelect from "@/components/common/FilterSelect.vue";
@@ -83,7 +84,7 @@ const isEmployeeOnly = computed(() => {
 // Frontend Menu / Page index (searched locally without API request)
 const menuCatalog = computed(() => {
   void user.value?.permissions;
-  const hasBrandProtection = can("cti.brand-protection.view");
+  const hasBrandProtection = FEATURES.brandProtection && can("cti.brand-protection.view");
 
   return [
     {

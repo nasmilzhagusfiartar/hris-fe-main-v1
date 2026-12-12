@@ -2,6 +2,7 @@
 import { ref, onMounted } from "vue";
 import { RouterLink } from "vue-router";
 import { axiosInstance } from "@/plugins/axios";
+import { FEATURES } from "@/config/features";
 import QuickActions from "./QuickActions.vue";
 import {
   ShieldAlert,
@@ -80,6 +81,7 @@ onMounted(() => {
     <div class="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
       <!-- 1. Suspicious Domains -->
       <div
+        v-if="FEATURES.brandProtection"
         class="bg-white border border-[#DCDEDD] rounded-[20px] p-5 hover:border-[#0C51D9] transition-all"
       >
         <div class="flex items-center justify-between mb-3">
@@ -102,6 +104,7 @@ onMounted(() => {
 
       <!-- 2. Expiring SSL < 30 Days -->
       <div
+        v-if="FEATURES.brandProtection"
         class="bg-white border border-[#DCDEDD] rounded-[20px] p-5 hover:border-[#0C51D9] transition-all"
       >
         <div class="flex items-center justify-between mb-3">
@@ -219,7 +222,7 @@ onMounted(() => {
     <!-- Quick CTI Navigation & Recent Threats -->
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
       <!-- Recent Discovered Typosquatting Domains -->
-      <div class="bg-white border border-[#DCDEDD] rounded-[20px] p-6">
+      <div v-if="FEATURES.brandProtection" class="bg-white border border-[#DCDEDD] rounded-[20px] p-6">
         <div class="flex items-center justify-between mb-4">
           <div>
             <h3 class="text-base font-bold text-brand-dark">

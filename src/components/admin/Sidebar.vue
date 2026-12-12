@@ -20,6 +20,7 @@ import {
 } from "lucide-vue-next";
 
 import { can, canOneOf } from "@/helpers/permissionHelper";
+import { FEATURES } from "@/config/features";
 import { RouterLink } from "vue-router";
 import { useAuthStore } from "@/stores/auth";
 import { useProfileChangeRequestStore } from "@/stores/profileChangeRequest";
@@ -643,7 +644,7 @@ const portalSubtitle = computed(() => {
                   $route.name === 'admin.cti.brand-protection',
               }"
             >
-              {{ hasFullCtiAccess ? t("nav.brandProtection") : t("nav.emailBreach") }}
+              {{ FEATURES.brandProtection && hasFullCtiAccess ? t("nav.brandProtection") : t("nav.emailBreach") }}
             </span>
           </RouterLink>
 

@@ -6,6 +6,7 @@ import { useDashboardStore } from "@/stores/dashboard";
 import { useAuthStore } from "@/stores/auth";
 import { can, canOneOf } from "@/helpers/permissionHelper";
 import { quickActionsConfig } from "@/config/quickActions";
+import { FEATURES } from "@/config/features";
 import { getQuickActionsSubtitle } from "@/utils/pageMeta";
 
 const { t, te } = useI18n();
@@ -19,9 +20,19 @@ const getActionLabel = (action: { key: string; label: string }) => {
 
 // Purely permission-based filtering from authStore.user.permissions
 // Vendor sales employees are excluded from Payslips & Leave Request shortcuts
+const BRAND_PROTECTION_ACTION_KEYS = new Set([
+  "admin-brand-protection",
+  "security-brand-scan",
+  "security-suspicious-domain",
+  "security-ssl-monitor",
+]);
+
 const visibleActions = computed(() => {
   const isVendor = Boolean(authStore.user?.is_vendor);
   return quickActionsConfig.filter((item) => {
+    if (!FEATURES.brandProtection && BRAND_PROTECTION_ACTION_KEYS.has(item.key)) {
+      return false;
+    }
     if (isVendor && item.key === "self-payslips") {
       return false;
     }

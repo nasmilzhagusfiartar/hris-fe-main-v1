@@ -4,13 +4,16 @@
  */
 
 import { can as defaultCan, canOneOf as defaultCanOneOf } from "@/helpers/permissionHelper";
+import { FEATURES } from "@/config/features";
 
 /**
  * Resolve permission-aware title override (returns null to keep default i18n title).
  */
 export function getPageTitleOverride(pageKey, can = defaultCan) {
   if (pageKey === "admin_cti_brand-protection") {
-    return can("cti.brand-protection.view") ? "Brand Protection" : "Email Breach";
+    return FEATURES.brandProtection && can("cti.brand-protection.view")
+      ? "Brand Protection"
+      : "Email Breach";
   }
   return null;
 }
@@ -20,7 +23,7 @@ export function getPageTitleOverride(pageKey, can = defaultCan) {
  * Returns null if no permission-based override applies (caller falls back to i18n default).
  */
 export function getPageSubtitle(pageKey, can = defaultCan, canOneOf = defaultCanOneOf) {
-  const hasBrandProtection = can("cti.brand-protection.view");
+  const hasBrandProtection = FEATURES.brandProtection && can("cti.brand-protection.view");
   const canManageEmployees = canOneOf(["employee-create", "employee-edit"]);
   const canManageProjects = canOneOf(["project-create", "project-edit"]);
   const canManageTeams = canOneOf(["team-create", "team-edit"]);
