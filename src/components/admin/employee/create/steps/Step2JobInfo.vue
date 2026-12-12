@@ -35,7 +35,6 @@ import { useStoreStore } from "@/stores/store";
 import { useI18n } from "vue-i18n";
 import { can, isSuperAdmin } from "@/helpers/permissionHelper";
 import { storeToRefs } from "pinia";
-import RightSidebarStep2 from "@/components/admin/employee/create/RightSidebarStep2.vue";
 import { focusAndHighlightField } from "@/utils/focusFormField";
 
 interface Props {
@@ -910,9 +909,6 @@ watch(
         </div>
       </div>
     </div>
-
-    <!-- Right Sidebar Tips -->
-    <RightSidebarStep2 />
   </div>
 
   <!-- Team Selection Modal -->

@@ -1,6 +1,5 @@
 <script setup>
 import { Input, Select, TextArea } from "@/components/common/form";
-import RightSidebar from "@/components/admin/employee/create/RightSidebar.vue";
 import {
   Briefcase,
   Image,
@@ -794,10 +793,6 @@ onMounted(async () => {
           </button>
         </div>
       </form>
-    </div>
-
-    <div class="hidden xl:block w-80 shrink-0">
-      <RightSidebar />
     </div>
   </div>
 </template>

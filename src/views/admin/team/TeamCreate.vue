@@ -1,6 +1,5 @@
 <script setup>
 import { Input, Select, TextArea } from "@/components/common/form";
-import RightSidebarForm from "@/components/admin/team/RightSidebarForm.vue";
 import {
   Tag,
   User,
@@ -586,8 +585,6 @@ watch(
         </div>
       </form>
     </div>
-
-    <RightSidebarForm />
   </div>
 
   <div

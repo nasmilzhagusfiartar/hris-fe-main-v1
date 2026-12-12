@@ -11,7 +11,6 @@ import {
 } from "lucide-vue-next";
 import { Input, TextArea, Select } from "@/components/common/form";
 import PhoneInput from "@/components/common/form/PhoneInput.vue";
-import RightSidebarStep3 from "@/components/admin/employee/create/RightSidebarStep3.vue";
 import { focusAndHighlightField } from "@/utils/focusFormField";
 
 interface Props {
@@ -184,7 +183,5 @@ const form = computed({
         </div>
       </div>
     </div>
-
-    <RightSidebarStep3 />
   </div>
 </template>
