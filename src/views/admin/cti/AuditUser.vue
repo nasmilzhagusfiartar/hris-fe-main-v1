@@ -913,11 +913,35 @@ onBeforeUnmount(() => {
 
                   <!-- 3. Kolom IP Address -->
                   <td class="py-3.5 px-4 align-middle whitespace-nowrap">
-                    <span
-                      class="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-mono font-medium bg-gray-100 text-gray-800 border border-gray-200"
-                    >
-                      {{ log.ip_address }}
-                    </span>
+                    <div class="inline-flex items-center gap-1.5">
+                      <span
+                        class="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-mono font-medium bg-gray-100 text-gray-800 border border-gray-200"
+                      >
+                        {{ log.ip_address }}
+                      </span>
+                      <template v-if="log.ip_reputation_links">
+                        <a
+                          :href="log.ip_reputation_links.abuseipdb"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          title="Check IP on AbuseIPDB"
+                          class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-amber-50 text-amber-700 border border-amber-200 hover:bg-amber-100 transition-colors"
+                          @click.stop
+                        >
+                          AbuseIPDB
+                        </a>
+                        <a
+                          :href="log.ip_reputation_links.virustotal"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          title="Check IP on VirusTotal"
+                          class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-100 transition-colors"
+                          @click.stop
+                        >
+                          VT
+                        </a>
+                      </template>
+                    </div>
                   </td>
 
                   <!-- 4. Kolom Device (Parsed Browser/OS/Device + Hover Tooltip Raw UA) -->
@@ -1067,11 +1091,35 @@ onBeforeUnmount(() => {
                   }}</span>
                 </p>
               </div>
-              <span
-                class="px-2 py-1 rounded text-xs font-mono bg-gray-100 text-gray-800 border border-gray-200 shrink-0"
-              >
-                {{ log.ip_address }}
-              </span>
+              <div class="flex flex-col items-end gap-1 shrink-0">
+                <span
+                  class="px-2 py-1 rounded text-xs font-mono bg-gray-100 text-gray-800 border border-gray-200"
+                >
+                  {{ log.ip_address }}
+                </span>
+                <div v-if="log.ip_reputation_links" class="flex items-center gap-1">
+                  <a
+                    :href="log.ip_reputation_links.abuseipdb"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    title="Check IP on AbuseIPDB"
+                    class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-amber-50 text-amber-700 border border-amber-200"
+                    @click.stop
+                  >
+                    AbuseIPDB
+                  </a>
+                  <a
+                    :href="log.ip_reputation_links.virustotal"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    title="Check IP on VirusTotal"
+                    class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-blue-50 text-blue-700 border border-blue-200"
+                    @click.stop
+                  >
+                    VT
+                  </a>
+                </div>
+              </div>
             </div>
 
             <!-- Activity Description -->
@@ -1276,13 +1324,33 @@ onBeforeUnmount(() => {
                     {{ selectedLog.device?.os_label || "-" }}
                   </span>
                 </div>
-                <div class="flex justify-between items-center">
+                <div class="flex justify-between items-center gap-2">
                   <span class="text-gray-500">IP Address:</span>
-                  <span
-                    class="font-mono font-semibold text-gray-900 bg-gray-100 px-2 py-0.5 rounded border border-gray-200"
-                  >
-                    {{ selectedLog.ip_address }}
-                  </span>
+                  <div class="flex items-center gap-1.5 flex-wrap justify-end">
+                    <span
+                      class="font-mono font-semibold text-gray-900 bg-gray-100 px-2 py-0.5 rounded border border-gray-200"
+                    >
+                      {{ selectedLog.ip_address }}
+                    </span>
+                    <template v-if="selectedLog.ip_reputation_links">
+                      <a
+                        :href="selectedLog.ip_reputation_links.abuseipdb"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-amber-50 text-amber-700 border border-amber-200 hover:bg-amber-100"
+                      >
+                        AbuseIPDB
+                      </a>
+                      <a
+                        :href="selectedLog.ip_reputation_links.virustotal"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-100"
+                      >
+                        VirusTotal
+                      </a>
+                    </template>
+                  </div>
                 </div>
               </div>
             </div>
