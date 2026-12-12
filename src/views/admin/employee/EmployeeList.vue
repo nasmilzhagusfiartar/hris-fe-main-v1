@@ -10,8 +10,9 @@ import { storeToRefs } from "pinia";
 import { ref, computed, onMounted, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { debounce } from "lodash";
-import { UserPlus, RotateCcw } from "lucide-vue-next";
+import { UserPlus, RotateCcw, Upload } from "lucide-vue-next";
 import Pagination from "@/components/common/Pagination.vue";
+import EmployeeImportModal from "@/components/admin/employee/EmployeeImportModal.vue";
 import { can } from "@/helpers/permissionHelper";
 import Alert from "@/components/common/Alert.vue";
 
@@ -38,6 +39,7 @@ const serverOptions = ref({
   page: 1,
   row_per_page: 10,
 });
+const showImportModal = ref(false);
 
 const filters = ref({
   search: "",
@@ -233,7 +235,16 @@ const handlePerPageChange = (perPage) => {
           Showing {{ meta.from }} - {{ meta.to }} of {{ meta.total }} employees
         </p>
       </div>
-      <div class="flex items-center gap-[10px]">
+      <div class="flex flex-wrap items-center gap-[10px]">
+        <button
+          v-if="can('employee-create')"
+          type="button"
+          @click="showImportModal = true"
+          class="inline-flex items-center gap-2 rounded-[8px] border border-[#DCDEDD] bg-white hover:border-[#0C51D9] hover:text-[#0C51D9] text-brand-dark px-4 py-3 text-sm font-semibold transition-colors cursor-pointer"
+        >
+          <Upload class="w-4 h-4" />
+          <span>Import Excel/CSV</span>
+        </button>
         <RouterLink
           :to="{ name: 'admin.employees.create' }"
           class="btn-primary rounded-[8px] border border-[#2151A0] hover:brightness-110 focus:ring-2 focus:ring-[#0C51D9] transition-all duration-300 blue-gradient blue-btn-shadow px-4 py-3"
@@ -266,4 +277,10 @@ const handlePerPageChange = (perPage) => {
       @per-page-change="handlePerPageChange"
     />
   </div>
+
+  <EmployeeImportModal
+    :open="showImportModal"
+    @close="showImportModal = false"
+    @imported="fetchData"
+  />
 </template>
