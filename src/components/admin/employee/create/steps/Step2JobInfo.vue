@@ -91,7 +91,6 @@ const roleOptions = computed(() => {
     { value: "employee", label: "Employee" },
     { value: "manager", label: "Manager" },
     { value: "security", label: "Security" },
-    { value: "admin", label: "Admin" },
   ];
   if (isSuperAdmin()) {
     base.unshift({ value: "super-admin", label: "Super Admin" });
