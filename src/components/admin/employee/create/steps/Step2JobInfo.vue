@@ -108,6 +108,47 @@ const { departments, employmentTypes, jobStatuses, workLocations } =
 const storeStore = useStoreStore();
 const { stores } = storeToRefs(storeStore);
 
+const departmentComboOptions = computed(() => {
+  const list = Array.isArray(departments.value) ? [...departments.value] : [];
+  const currentVal = String(form.value?.department || "").trim();
+  if (
+    currentVal &&
+    !list.some(
+      (d: any) =>
+        String(d.value) === currentVal ||
+        String(d.id) === currentVal ||
+        String(d.name || d.label || "").toLowerCase() === currentVal.toLowerCase()
+    )
+  ) {
+    list.unshift({ value: currentVal, label: currentVal, name: currentVal });
+  }
+  return list;
+});
+
+const departmentInputText = computed({
+  get() {
+    const val = form.value?.department;
+    if (!val) return "";
+    const match = departmentComboOptions.value.find(
+      (d: any) => String(d.value) === String(val) || String(d.id) === String(val)
+    );
+    return match ? match.label || match.name : String(val);
+  },
+  set(raw: string) {
+    const cleaned = String(raw || "");
+    const normalized = cleaned.trim().toLowerCase();
+    const match = departmentComboOptions.value.find(
+      (d: any) =>
+        String(d.label || d.name || "").trim().toLowerCase() === normalized
+    );
+    if (match && match.value) {
+      form.value.department = String(match.value);
+    } else {
+      form.value.department = cleaned;
+    }
+  },
+});
+
 const storeOptions = computed(() =>
   (stores.value || []).map((s: any) => ({
     value: s.id,
@@ -580,21 +621,50 @@ watch(
             </Input>
           </div>
 
-          <!-- Department -->
+          <!-- Department Combobox (choose existing or type new) -->
           <div class="mb-4">
-            <Select
-              id="department"
-              name="department"
-              v-model="form.department"
-              :label="t('employee.department')"
-              :placeholder="t('employee.selectDepartment')"
-              :options="departments"
-              :error="errors?.department_id?.join(', ') || errors?.department?.join(', ')"
+            <label
+              for="department"
+              class="block text-brand-dark text-sm font-semibold mb-1.5"
             >
-              <template #icon>
+              {{ t("employee.department") }}
+            </label>
+            <div class="relative">
+              <span
+                class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none"
+              >
                 <Building2 class="h-5 w-5 text-gray-400" />
-              </template>
-            </Select>
+              </span>
+              <input
+                id="department"
+                name="department"
+                type="text"
+                list="department-combobox-options"
+                v-model="departmentInputText"
+                :placeholder="t('employee.selectDepartment') + ' or type new...'"
+                class="w-full pl-11 pr-4 py-3 border border-[#DCDEDD] rounded-[12px] text-sm text-brand-dark bg-white focus:outline-none focus:border-[#0C51D9] focus:ring-2 focus:ring-blue-100"
+              />
+              <datalist id="department-combobox-options">
+                <option
+                  v-for="dept in departmentComboOptions"
+                  :key="dept.value || dept.label"
+                  :value="dept.label || dept.name"
+                />
+              </datalist>
+            </div>
+            <p class="text-[11px] text-gray-500 mt-1">
+              Choose an active department or type a new name (auto-created on save).
+            </p>
+            <p
+              v-if="errors?.department_id?.length || errors?.department?.length || errors?.department_name?.length"
+              class="text-xs text-red-600 mt-1"
+            >
+              {{
+                errors?.department_id?.join(", ") ||
+                errors?.department?.join(", ") ||
+                errors?.department_name?.join(", ")
+              }}
+            </p>
           </div>
 
           <div class="mb-4">

@@ -250,9 +250,9 @@ const portalSubtitle = computed(() => {
             </span>
           </RouterLink>
 
-          <!-- Departments (Super Admin, Admin, HR) -->
+          <!-- Departments (hidden when departmentsCrud feature flag is off) -->
           <RouterLink
-            v-if="can('department-list')"
+            v-if="FEATURES.departmentsCrud && can('department-list')"
             :to="{ name: 'admin.departments' }"
             class="nav-link border border-[#DCDEDD] rounded-[20px] hover:border-[#0C51D9] hover:border-2 focus:bg-white transition-all duration-300"
             :class="{
