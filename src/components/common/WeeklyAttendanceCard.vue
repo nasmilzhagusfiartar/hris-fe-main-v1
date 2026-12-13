@@ -51,6 +51,11 @@ const statusMeta = {
     short: "Off",
     badge: "bg-gray-100 text-gray-500 border-gray-200",
   },
+  off_or_absent: {
+    label: "Off / Not checked in",
+    short: "Off",
+    badge: "bg-slate-100 text-slate-600 border-slate-200",
+  },
   upcoming: {
     label: "—",
     short: "—",
@@ -184,16 +189,24 @@ onMounted(() => {
       </div>
     </div>
 
-    <!-- Legend -->
-    <div class="flex flex-wrap items-center gap-2 mb-4 text-[11px]">
-      <span
-        v-for="key in ['present', 'permission', 'sick', 'leave', 'absent', 'non_working']"
-        :key="key"
-        :class="statusMeta[key].badge"
-        class="px-2 py-0.5 rounded-full border font-semibold"
+    <!-- Legend & Shift Summary -->
+    <div class="flex flex-wrap items-center justify-between gap-2 mb-4 text-[11px]">
+      <div class="flex flex-wrap items-center gap-2">
+        <span
+          v-for="key in (rows[0]?.schedule_type === 'shift' ? ['present', 'permission', 'sick', 'leave', 'off_or_absent'] : ['present', 'permission', 'sick', 'leave', 'absent', 'non_working'])"
+          :key="key"
+          :class="statusMeta[key].badge"
+          class="px-2 py-0.5 rounded-full border font-semibold"
+        >
+          {{ statusMeta[key].label }}
+        </span>
+      </div>
+      <div
+        v-if="mode === 'self' && rows.length && rows[0]?.schedule_type === 'shift'"
+        class="text-xs font-semibold text-brand-dark bg-blue-50 border border-blue-200 text-blue-800 px-2.5 py-1 rounded-full"
       >
-        {{ statusMeta[key].label }}
-      </span>
+        Present {{ rows[0]?.summary?.present ?? 0 }} of {{ rows[0]?.expected_working_days ?? 6 }} days
+      </div>
     </div>
 
     <p v-if="error" class="text-xs text-red-600 mb-3">{{ error }}</p>
@@ -240,7 +253,13 @@ onMounted(() => {
             {{ day.check_in }} – {{ day.check_out || "..." }}
           </div>
           <div v-else class="text-[11px] text-gray-400">
-            {{ day.is_working_day ? "Working day" : "Non-working" }}
+            {{
+              rows[0]?.schedule_type === "shift"
+                ? "Shift schedule (6d/wk)"
+                : day.is_working_day
+                  ? "Working day"
+                  : "Non-working"
+            }}
           </div>
         </div>
       </div>
