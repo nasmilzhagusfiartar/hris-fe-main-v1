@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { onMounted, computed } from "vue";
-import { RouterLink } from "vue-router";
 import { useI18n } from "vue-i18n";
 import {
   TrendingUpIcon,
@@ -8,11 +7,9 @@ import {
   CalendarCheckIcon,
   CheckSquareIcon,
   FolderIcon,
-  ShieldAlertIcon,
 } from "lucide-vue-next";
 import QuickActions from "./QuickActions.vue";
 import { useDashboardStore } from "@/stores/dashboard";
-import { can } from "@/helpers/permissionHelper";
 
 const { t } = useI18n();
 const dashboardStore = useDashboardStore();
@@ -27,8 +24,6 @@ const teams = computed(() => dashboardStore.statistics.teams);
 const attendance = computed(() => dashboardStore.statistics.attendance);
 const tasks = computed(() => dashboardStore.statistics.tasks);
 const projects = computed(() => dashboardStore.statistics.projects);
-const failedLogins24h = computed(() => Number((dashboardStore.statistics as any)?.failed_logins_24h ?? 0));
-const canViewAuditLogs = computed(() => can("audit-log.view"));
 const loading = computed(() => dashboardStore.loading);
 </script>
 
@@ -168,32 +163,6 @@ const loading = computed(() => dashboardStore.loading);
         </div>
       </div>
     </div>
-  </div>
-
-  <!-- Admin Security Summary: Failed Logins (24h) -->
-  <div v-if="canViewAuditLogs" class="mb-6">
-    <RouterLink
-      :to="{ name: 'admin.cti.audit-user', query: { activity_type: 'failed_login' } }"
-      class="flex items-center justify-between gap-4 bg-white border border-[#DCDEDD] rounded-[20px] hover:border-rose-400 hover:shadow-sm transition-all duration-200 p-4 sm:p-5"
-    >
-      <div class="flex items-center gap-3.5">
-        <div class="w-11 h-11 bg-rose-50 rounded-[14px] flex items-center justify-center shrink-0">
-          <ShieldAlertIcon class="w-5 h-5 text-rose-600" />
-        </div>
-        <div>
-          <p class="text-brand-dark text-sm font-bold">Failed Logins (24h)</p>
-          <p class="text-xs text-gray-500">Click to inspect failed login attempts in Audit Log</p>
-        </div>
-      </div>
-      <div class="flex items-center gap-2 shrink-0">
-        <span
-          class="text-2xl sm:text-3xl font-extrabold"
-          :class="failedLogins24h > 0 ? 'text-rose-600' : 'text-brand-dark'"
-        >
-          {{ loading ? "..." : failedLogins24h }}
-        </span>
-      </div>
-    </RouterLink>
   </div>
 
   <!-- Quick Actions Section (Dedicated Full-Width Section) -->
