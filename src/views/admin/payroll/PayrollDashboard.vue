@@ -8,11 +8,9 @@ import {
   DollarSign,
   UserCheck,
   Clock,
-  Banknote,
   Plus,
   FileText,
   Download,
-  Settings,
   TrendingUp,
   Star,
   Calendar,
@@ -190,13 +188,6 @@ const viewDetails = (id) => {
               icon: FileText,
               to: { name: 'admin.reports', query: { tab: 'payroll' } },
               permission: 'report-view',
-            },
-            {
-              key: 'payroll-settings',
-              labelKey: 'contextActions.payroll.settings',
-              icon: Settings,
-              to: { name: 'admin.settings' },
-              permission: 'setting-view',
             },
           ]"
         />
