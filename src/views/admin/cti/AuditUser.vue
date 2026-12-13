@@ -866,12 +866,20 @@ onBeforeUnmount(() => {
                         class="w-9 h-9 rounded-full object-cover border border-gray-200 shrink-0"
                       />
                       <div class="min-w-0 flex-1">
-                        <p
-                          class="text-sm font-semibold text-gray-900 truncate"
-                          :title="log.user?.name"
-                        >
-                          {{ log.user?.name || "Guest" }}
-                        </p>
+                        <div class="flex items-center gap-1.5 min-w-0">
+                          <p
+                            class="text-sm font-semibold text-gray-900 truncate"
+                            :title="log.user?.name"
+                          >
+                            {{ log.user?.name || "Guest" }}
+                          </p>
+                          <span
+                            v-if="log.user?.is_deleted"
+                            class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-red-50 text-red-700 border border-red-200 dark:bg-red-950/70 dark:text-red-300 dark:border-red-800 shrink-0"
+                          >
+                            Deleted
+                          </span>
+                        </div>
                         <div class="flex items-center gap-1.5 mt-0.5">
                           <span
                             class="inline-flex items-center px-1.5 py-0.2 rounded text-[10px] font-semibold bg-blue-50 text-blue-700 border border-blue-100 shrink-0"
@@ -1059,9 +1067,17 @@ onBeforeUnmount(() => {
                 class="w-10 h-10 rounded-full object-cover border border-gray-200 shrink-0"
               />
               <div class="min-w-0 flex-1">
-                <p class="text-sm font-bold text-gray-900 truncate">
-                  {{ log.user?.name || "Guest" }}
-                </p>
+                <div class="flex items-center gap-1.5 min-w-0">
+                  <p class="text-sm font-bold text-gray-900 truncate">
+                    {{ log.user?.name || "Guest" }}
+                  </p>
+                  <span
+                    v-if="log.user?.is_deleted"
+                    class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-red-50 text-red-700 border border-red-200 dark:bg-red-950/70 dark:text-red-300 dark:border-red-800 shrink-0"
+                  >
+                    Deleted
+                  </span>
+                </div>
                 <p class="text-xs text-gray-500 truncate">
                   {{ log.user?.email || "-" }} •
                   <span class="font-semibold text-blue-700">{{
@@ -1255,9 +1271,17 @@ onBeforeUnmount(() => {
                   class="w-11 h-11 rounded-full object-cover border border-gray-200 shrink-0"
                 />
                 <div class="min-w-0 flex-1">
-                  <p class="text-sm font-bold text-gray-900 truncate">
-                    {{ selectedLog.user?.name || "Guest / Unauthenticated" }}
-                  </p>
+                  <div class="flex items-center gap-1.5 min-w-0">
+                    <p class="text-sm font-bold text-gray-900 truncate">
+                      {{ selectedLog.user?.name || "Guest / Unauthenticated" }}
+                    </p>
+                    <span
+                      v-if="selectedLog.user?.is_deleted"
+                      class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-red-50 text-red-700 border border-red-200 dark:bg-red-950/70 dark:text-red-300 dark:border-red-800 shrink-0"
+                    >
+                      Deleted
+                    </span>
+                  </div>
                   <p class="text-xs text-gray-600 truncate">
                     {{ selectedLog.user?.email || "-" }}
                   </p>
