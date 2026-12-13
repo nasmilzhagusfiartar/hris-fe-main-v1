@@ -28,7 +28,6 @@ import {
 import { capitalize } from "@/utils/formatUtils.js";
 import { can } from "@/helpers/permissionHelper";
 import { getImageUrl, handleImageError } from "@/helpers/imageHelper";
-import WeeklyAttendanceCard from "@/components/common/WeeklyAttendanceCard.vue";
 
 const attendanceStore = useAttendanceStore();
 const leaveRequestStore = useLeaveRequestStore();
@@ -404,9 +403,6 @@ onMounted(async () => {
         </div>
       </div>
     </div>
-
-    <!-- Weekly Attendance Matrix -->
-    <WeeklyAttendanceCard mode="team" />
 
     <!-- Content Grid -->
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
