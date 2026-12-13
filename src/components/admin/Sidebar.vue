@@ -24,6 +24,7 @@ import { FEATURES } from "@/config/features";
 import { RouterLink } from "vue-router";
 import { useAuthStore } from "@/stores/auth";
 import { useProfileChangeRequestStore } from "@/stores/profileChangeRequest";
+import toysCityLogo from "@/assets/images/toys-city-logo.png";
 
 const props = defineProps(["isOpen"]);
 const emit = defineEmits(["navigate"]);
@@ -154,19 +155,15 @@ const portalSubtitle = computed(() => {
     <div
       class="px-6 py-4 border-b border-[#DCDEDD] flex items-center justify-between shrink-0"
     >
-      <div class="flex items-center gap-4">
-        <div class="w-14 h-14 relative flex items-center justify-center shrink-0">
-          <div
-            class="w-14 h-14 absolute bg-gradient-to-br from-primary-100 to-primary-200 rounded-full"
-          ></div>
-          <div
-            class="w-10 h-10 absolute bg-gradient-to-br from-primary-500 to-primary-600 rounded-full opacity-90"
-          ></div>
-          <BuildingIcon class="w-5 h-5 text-white relative z-10" />
-        </div>
-        <div>
-          <h1 class="text-brand-dark text-lg font-bold">TC HRIS</h1>
-          <p class="text-brand-dark text-xs font-normal">
+      <div class="flex items-center gap-3 min-w-0">
+        <img
+          :src="toysCityLogo"
+          alt="PT Toys City"
+          class="w-9 h-9 rounded-lg object-contain shrink-0"
+        />
+        <div class="min-w-0">
+          <h1 class="text-brand-dark text-lg font-bold leading-tight truncate">TC HRIS</h1>
+          <p class="text-brand-dark text-xs font-normal truncate">
             {{ portalSubtitle }}
           </p>
         </div>

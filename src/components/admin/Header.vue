@@ -24,6 +24,7 @@ import { getTimeAgo } from "@/utils/dateUtils";
 import { formatRoleLabel } from "@/plugins/i18n";
 import ConfirmationModal from "@/components/common/ConfirmationModal.vue";
 import ThemeToggle from "@/components/common/ThemeToggle.vue";
+import toysCityLogo from "@/assets/images/toys-city-logo.png";
 
 const { t, te } = useI18n();
 
@@ -181,6 +182,18 @@ onUnmounted(() => {
         >
           <MenuIcon class="w-5 h-5 text-gray-600" />
         </button>
+        <RouterLink
+          :to="{ name: 'admin.dashboard' }"
+          class="lg:hidden flex items-center gap-2 shrink-0"
+          aria-label="TC HRIS"
+        >
+          <img
+            :src="toysCityLogo"
+            alt="PT Toys City"
+            class="w-8 h-8 rounded-md object-contain shrink-0"
+          />
+          <span class="text-brand-dark text-sm font-bold tracking-tight hidden xs:inline sm:inline">TC HRIS</span>
+        </RouterLink>
         <div class="min-w-0 flex-1">
           <h2 class="text-brand-dark text-base sm:text-2xl font-extrabold truncate">
             {{ pageTitle }}

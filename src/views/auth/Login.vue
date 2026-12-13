@@ -3,6 +3,7 @@ import { useAuthStore } from "@/stores/auth";
 import { ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import Alert from "@/components/common/Alert.vue";
+import toysCityLogo from "@/assets/images/toys-city-logo.png";
 import Input from "@/components/common/form/Input.vue";
 import PasswordInput from "@/components/common/form/PasswordInput.vue";
 import {
@@ -103,15 +104,11 @@ const handleBackToLogin = () => {
   <div class="bg-white border border-[#DCDEDD] rounded-[20px] p-6 sm:p-8 shadow-sm space-y-6">
     <!-- Brand Header -->
     <div class="flex flex-col items-center text-center space-y-3">
-      <div class="w-12 h-12 relative flex items-center justify-center">
-        <div
-          class="w-12 h-12 absolute bg-gradient-to-br from-primary-100 to-primary-200 rounded-2xl"
-        ></div>
-        <div
-          class="w-9 h-9 absolute bg-gradient-to-br from-primary-500 to-primary-600 rounded-xl opacity-95"
-        ></div>
-        <BuildingIcon class="w-5 h-5 text-white relative z-10" />
-      </div>
+      <img
+        :src="toysCityLogo"
+        alt="PT Toys City"
+        class="w-12 h-12 rounded-xl object-contain"
+      />
       <div>
         <h1 class="text-brand-dark text-xl font-bold tracking-tight">
           Sign in to TC HRIS
