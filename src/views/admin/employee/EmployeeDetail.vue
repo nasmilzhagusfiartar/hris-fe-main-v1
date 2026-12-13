@@ -62,7 +62,7 @@ const route = useRoute();
 const router = useRouter();
 const employeeStore = useEmployeeStore();
 const toast = useToastStore();
-const { loading, performanceStatistics, success } = storeToRefs(employeeStore);
+const { loading, success } = storeToRefs(employeeStore);
 
 const employee = ref<any>(null);
 const showDeleteModal = ref(false);
@@ -191,14 +191,6 @@ const loadEmployee = async () => {
     console.error("Error loading employee:", error);
     router.push({ name: "admin.employees" });
     return;
-  }
-
-  try {
-    const employeeId = route.params.id as string;
-    // Load performance statistics
-    await employeeStore.fetchPerformanceStatistics(employeeId);
-  } catch (error) {
-    console.error("Error loading performance statistics:", error);
   }
 };
 
@@ -352,117 +344,6 @@ onMounted(() => {
             <Link2 class="w-4 h-4" />
             Copy Link
           </button>
-        </div>
-      </div>
-    </div>
-
-    <!-- Performance Stats -->
-    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-6">
-      <div
-        class="bg-white border border-[#DCDEDD] rounded-[20px] hover:border-[#0C51D9] hover:border-2 transition-all duration-300 p-5"
-      >
-        <div class="flex items-center justify-between">
-          <div>
-            <p class="text-brand-dark text-base font-medium">Tasks Completed</p>
-            <p
-              class="text-brand-dark text-3xl font-extrabold leading-tight my-2"
-            >
-              {{ loading ? "..." : performanceStatistics.tasks_completed }}
-            </p>
-            <p class="text-success text-base font-medium">This month</p>
-          </div>
-          <div
-            class="w-12 h-12 bg-blue-50 rounded-[16px] flex items-center justify-center"
-          >
-            <CheckCircle class="w-6 h-6 text-blue-600" />
-          </div>
-        </div>
-      </div>
-      <div
-        class="bg-white border border-[#DCDEDD] rounded-[20px] hover:border-[#0C51D9] hover:border-2 transition-all duration-300 p-5"
-      >
-        <div class="flex items-center justify-between">
-          <div>
-            <p class="text-brand-dark text-base font-medium">Attendance Rate</p>
-            <p
-              class="text-brand-dark text-3xl font-extrabold leading-tight my-2"
-            >
-              {{
-                loading ? "..." : `${performanceStatistics.attendance_rate}%`
-              }}
-            </p>
-            <p class="text-success text-base font-medium">
-              {{
-                performanceStatistics.attendance_rate >= 80
-                  ? "Above average"
-                  : "Below average"
-              }}
-            </p>
-          </div>
-          <div
-            class="w-12 h-12 bg-green-50 rounded-[16px] flex items-center justify-center"
-          >
-            <CalendarCheck class="w-6 h-6 text-green-600" />
-          </div>
-        </div>
-      </div>
-      <div
-        class="bg-white border border-[#DCDEDD] rounded-[20px] hover:border-[#0C51D9] hover:border-2 transition-all duration-300 p-5"
-      >
-        <div class="flex items-center justify-between">
-          <div>
-            <p class="text-brand-dark text-base font-medium">Projects</p>
-            <p
-              class="text-brand-dark text-3xl font-extrabold leading-tight my-2"
-            >
-              {{ loading ? "..." : performanceStatistics.projects_count }}
-            </p>
-            <p class="text-success text-base font-medium">Active projects</p>
-          </div>
-          <div
-            class="w-12 h-12 bg-purple-50 rounded-[16px] flex items-center justify-center"
-          >
-            <Folder class="w-6 h-6 text-purple-600" />
-          </div>
-        </div>
-      </div>
-      <div
-        class="bg-white border border-[#DCDEDD] rounded-[20px] hover:border-[#0C51D9] hover:border-2 transition-all duration-300 p-5"
-      >
-        <div class="flex items-center justify-between">
-          <div>
-            <p class="text-brand-dark text-base font-medium">Performance</p>
-            <p
-              class="text-brand-dark text-3xl font-extrabold leading-tight my-2"
-            >
-              {{
-                loading ? "..." : `${performanceStatistics.performance_score}%`
-              }}
-            </p>
-            <p
-              :class="
-                performanceStatistics.performance_score >= 80
-                  ? 'text-success'
-                  : performanceStatistics.performance_score >= 60
-                  ? 'text-warning'
-                  : 'text-danger'
-              "
-              class="text-base font-medium"
-            >
-              {{
-                performanceStatistics.performance_score >= 80
-                  ? "Excellent rating"
-                  : performanceStatistics.performance_score >= 60
-                  ? "Good rating"
-                  : "Needs improvement"
-              }}
-            </p>
-          </div>
-          <div
-            class="w-12 h-12 bg-orange-50 rounded-[16px] flex items-center justify-center"
-          >
-            <TrendingUp class="w-6 h-6 text-orange-600" />
-          </div>
         </div>
       </div>
     </div>
