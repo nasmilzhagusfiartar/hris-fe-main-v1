@@ -262,9 +262,10 @@ onMounted(fetchUsers);
           v-model="filters.status"
           class="w-full px-3.5 py-2.5 border border-[#DCDEDD] rounded-[12px] text-sm bg-white focus:outline-none focus:border-[#0C51D9]"
         >
-          <option value="">All Statuses</option>
+          <option value="">Active &amp; Locked</option>
           <option value="active">Active</option>
           <option value="locked">Locked</option>
+          <option value="inactive">Inactive</option>
         </select>
 
         <select
@@ -341,6 +342,12 @@ onMounted(fetchUsers);
                   >
                     <Lock class="w-3 h-3" />
                     Locked
+                  </span>
+                  <span
+                    v-else-if="!u.is_active"
+                    class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-gray-100 text-gray-600 dark:bg-slate-800 dark:text-slate-300"
+                  >
+                    Inactive
                   </span>
                   <span
                     v-else
