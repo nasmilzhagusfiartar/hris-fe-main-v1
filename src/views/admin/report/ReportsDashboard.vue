@@ -78,14 +78,15 @@ const attendanceRangeError = computed(() => {
   return "";
 });
 
-// 2. Employee Data filter state
+// 2. Employee Data filter state (default: Active)
 const employeeFilters = ref({
   store_id: "",
-  status: "",
+  status: "active",
 });
 
 const employeeStatusOptions = [
   { value: "active", label: "Active" },
+  { value: "all", label: "All Statuses" },
   { value: "on_leave", label: "On Leave" },
   { value: "resigned", label: "Resigned" },
   { value: "inactive", label: "Inactive" },
@@ -150,12 +151,11 @@ const exportAttendance = (format) => {
 };
 
 const exportEmployees = (format) => {
-  const params = {};
+  const params = {
+    status: employeeFilters.value.status || "active",
+  };
   if (employeeFilters.value.store_id) {
     params.store_id = Number(employeeFilters.value.store_id);
-  }
-  if (employeeFilters.value.status) {
-    params.status = employeeFilters.value.status;
   }
   runExport(
     `employees-${format}`,
