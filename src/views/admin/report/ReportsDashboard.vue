@@ -582,8 +582,8 @@ const exportPdf = async () => {
         </div>
       </div>
 
-      <!-- 5 Summary Cards -->
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+      <!-- 4 Summary Cards -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div class="bg-white border border-[#DCDEDD] rounded-[16px] p-4">
           <p class="text-xs font-semibold text-gray-500 uppercase">Karyawan Dibayar</p>
           <p class="text-2xl font-extrabold text-brand-dark mt-1.5">
@@ -611,76 +611,6 @@ const exportPdf = async () => {
             {{ formatRupiah(payrollReport?.summary?.total_net_salary || 0) }}
           </p>
           <p class="text-xs text-gray-500 mt-1">Net dibayarkan</p>
-        </div>
-        <div class="bg-white border border-[#DCDEDD] rounded-[16px] p-4">
-          <p class="text-xs font-semibold text-gray-500 uppercase">Rata-rata Bersih</p>
-          <p class="text-xl font-extrabold text-[#0C51D9] mt-1.5">
-            {{ formatRupiah(payrollReport?.summary?.average_net_salary || 0) }}
-          </p>
-          <p class="text-xs text-gray-500 mt-1">Per karyawan</p>
-        </div>
-      </div>
-
-      <!-- Detail Per Employee Table -->
-      <div class="bg-white border border-[#DCDEDD] rounded-[16px] p-6">
-        <h3 class="text-brand-dark text-lg font-bold mb-4">
-          Detail Gaji Per Karyawan ({{ payrollReport?.employees?.length || 0 }})
-        </h3>
-        <div class="overflow-x-auto">
-          <table class="w-full text-left border-collapse text-sm">
-            <thead>
-              <tr class="bg-gray-50 border-b border-gray-200 text-xs font-bold text-gray-600 uppercase">
-                <th class="py-3 px-3">Kode</th>
-                <th class="py-3 px-3">Nama</th>
-                <th class="py-3 px-3">Lokasi</th>
-                <th class="py-3 px-3">Department</th>
-                <th class="py-3 px-3">Jabatan</th>
-                <th class="py-3 px-3 text-right">Gaji Pokok</th>
-                <th class="py-3 px-3 text-center">HK</th>
-                <th class="py-3 px-3 text-center">Hadir</th>
-                <th class="py-3 px-3 text-center">Absen</th>
-                <th class="py-3 px-3 text-right">Potongan</th>
-                <th class="py-3 px-3 text-right">Gaji Bersih</th>
-                <th class="py-3 px-3 text-center">Status</th>
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-gray-100">
-              <tr v-if="!payrollReport?.employees?.length">
-                <td colspan="12" class="py-8 text-center text-gray-500">
-                  Belum ada data rekap gaji untuk periode/filter yang dipilih.
-                </td>
-              </tr>
-              <tr
-                v-for="emp in payrollReport?.employees || []"
-                :key="emp.id"
-                class="hover:bg-blue-50/30 transition-colors"
-              >
-                <td class="py-3 px-3 font-mono text-xs text-gray-600">{{ emp.code }}</td>
-                <td class="py-3 px-3 font-semibold text-gray-900">{{ emp.name }}</td>
-                <td class="py-3 px-3 text-gray-700">{{ emp.location }}</td>
-                <td class="py-3 px-3 text-gray-700">{{ emp.department }}</td>
-                <td class="py-3 px-3 text-gray-600">{{ emp.job_title }}</td>
-                <td class="py-3 px-3 text-right">{{ formatRupiah(emp.base_salary) }}</td>
-                <td class="py-3 px-3 text-center">{{ emp.working_days }}</td>
-                <td class="py-3 px-3 text-center text-emerald-700 font-semibold">{{ emp.attended_days }}</td>
-                <td class="py-3 px-3 text-center text-red-600 font-semibold">{{ emp.absent_days }}</td>
-                <td class="py-3 px-3 text-right text-red-600">{{ formatRupiah(emp.deductions) }}</td>
-                <td class="py-3 px-3 text-right font-bold text-gray-900">{{ formatRupiah(emp.net_salary) }}</td>
-                <td class="py-3 px-3 text-center">
-                  <span
-                    class="px-2.5 py-0.5 rounded-full text-xs font-semibold capitalize"
-                    :class="
-                      emp.status === 'paid'
-                        ? 'bg-emerald-100 text-emerald-700'
-                        : 'bg-amber-100 text-amber-700'
-                    "
-                  >
-                    {{ emp.status }}
-                  </span>
-                </td>
-              </tr>
-            </tbody>
-          </table>
         </div>
       </div>
 
