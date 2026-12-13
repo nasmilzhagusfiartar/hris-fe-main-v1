@@ -6,12 +6,8 @@ import {
   Users,
   CalendarCheck,
   Wallet,
-  Folder,
-  TrendingUp,
-  TrendingDown,
   Download,
   FileSpreadsheet,
-  Clock,
 } from "lucide-vue-next";
 import { useReportStore } from "@/stores/report";
 import { useStoreStore } from "@/stores/store";
@@ -20,7 +16,6 @@ import { useToastStore } from "@/stores/toast";
 import { storeToRefs } from "pinia";
 import { formatRupiah, formatRupiahCompact } from "@/utils/formatUtils";
 import { downloadFile } from "@/utils/downloadFile";
-import { getTimeAgo } from "@/utils/dateUtils";
 import Alert from "@/components/common/Alert.vue";
 import FilterSelect from "@/components/common/FilterSelect.vue";
 import { can } from "@/helpers/permissionHelper";
@@ -33,11 +28,9 @@ const toast = useToastStore();
 const { stores } = storeToRefs(storeStore);
 const { departments } = storeToRefs(optionStore);
 const {
-  overview,
   attendanceReport,
   payrollReport,
   employeeReport,
-  activityLog,
   loading,
   error,
 } = storeToRefs(reportStore);
@@ -45,9 +38,9 @@ const {
 const route = useRoute();
 const activeTab = ref(
   typeof route.query.tab === "string" &&
-    ["overview", "attendance", "payroll", "employees"].includes(route.query.tab)
+    ["attendance", "payroll", "employees"].includes(route.query.tab)
     ? route.query.tab
-    : "overview"
+    : "attendance"
 );
 const period = ref("last_6_months");
 const exporting = ref(false);
@@ -120,7 +113,6 @@ const handleExportPayroll = async (format) => {
 };
 
 const tabs = computed(() => [
-  { key: "overview", label: "Overview", icon: TrendingUp },
   { key: "attendance", label: "Attendance", icon: CalendarCheck },
   ...(canViewPayrollReport.value
     ? [{ key: "payroll", label: "Payroll", icon: Wallet }]
@@ -130,10 +122,8 @@ const tabs = computed(() => [
 
 const loadAll = async () => {
   const tasks = [
-    reportStore.fetchOverview(),
     reportStore.fetchAttendanceReport({ period: period.value }),
     reportStore.fetchEmployeeReport({ period: period.value }),
-    reportStore.fetchActivityLog(),
     storeStore.fetchStores({ is_active: 1 }).catch(() => {}),
     optionStore.fetchDepartments().catch(() => {}),
   ];
@@ -145,7 +135,7 @@ const loadAll = async () => {
 
 onMounted(() => {
   if (activeTab.value === "payroll" && !canViewPayrollReport.value) {
-    activeTab.value = "overview";
+    activeTab.value = "attendance";
   }
   loadAll();
 });
@@ -273,9 +263,9 @@ const buildActiveReportExportConfig = (format) => {
     };
   }
   return {
-    url: "/reports/overview/export",
+    url: "/reports/attendance/export",
     params: { format: ext, period: period.value },
-    defaultFilename: `report-overview.${ext}`,
+    defaultFilename: `report-attendance.${ext}`,
   };
 };
 
@@ -369,79 +359,6 @@ const exportPdf = async () => {
       :message="error"
     />
 
-    <!-- Overview stat cards -->
-    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-6">
-      <div class="bg-white border border-[#DCDEDD] rounded-[20px] p-5">
-        <div class="flex items-center justify-between mb-3">
-          <div class="w-12 h-12 bg-blue-50 rounded-[12px] flex items-center justify-center">
-            <Users class="w-6 h-6 text-blue-600" />
-          </div>
-          <span
-            class="flex items-center gap-1 text-xs font-semibold"
-            :class="(overview?.employee_growth || 0) >= 0 ? 'text-success' : 'text-danger'"
-          >
-            <component :is="(overview?.employee_growth || 0) >= 0 ? TrendingUp : TrendingDown" class="w-3.5 h-3.5" />
-            {{ Math.abs(overview?.employee_growth || 0) }}%
-          </span>
-        </div>
-        <p class="text-brand-dark text-2xl font-extrabold">{{ loading ? "..." : overview?.total_employees }}</p>
-        <p class="text-brand-light text-sm">Total Employees</p>
-      </div>
-
-      <div class="bg-white border border-[#DCDEDD] rounded-[20px] p-5">
-        <div class="flex items-center justify-between mb-3">
-          <div class="w-12 h-12 bg-green-50 rounded-[12px] flex items-center justify-center">
-            <CalendarCheck class="w-6 h-6 text-green-600" />
-          </div>
-          <span
-            class="flex items-center gap-1 text-xs font-semibold"
-            :class="(overview?.attendance_growth || 0) >= 0 ? 'text-success' : 'text-danger'"
-          >
-            <component :is="(overview?.attendance_growth || 0) >= 0 ? TrendingUp : TrendingDown" class="w-3.5 h-3.5" />
-            {{ Math.abs(overview?.attendance_growth || 0) }}%
-          </span>
-        </div>
-        <p class="text-brand-dark text-2xl font-extrabold">{{ loading ? "..." : `${overview?.attendance_rate}%` }}</p>
-        <p class="text-brand-light text-sm">Attendance Rate</p>
-      </div>
-
-      <div class="bg-white border border-[#DCDEDD] rounded-[20px] p-5">
-        <div class="flex items-center justify-between mb-3">
-          <div class="w-12 h-12 bg-purple-50 rounded-[12px] flex items-center justify-center">
-            <Wallet class="w-6 h-6 text-purple-600" />
-          </div>
-          <span
-            class="flex items-center gap-1 text-xs font-semibold"
-            :class="(overview?.payroll_growth || 0) >= 0 ? 'text-success' : 'text-danger'"
-          >
-            <component :is="(overview?.payroll_growth || 0) >= 0 ? TrendingUp : TrendingDown" class="w-3.5 h-3.5" />
-            {{ Math.abs(overview?.payroll_growth || 0) }}%
-          </span>
-        </div>
-        <p class="text-brand-dark text-2xl font-extrabold">
-          {{ loading ? "..." : formatRupiahCompact(overview?.total_payroll) }}
-        </p>
-        <p class="text-brand-light text-sm">Total Payroll</p>
-      </div>
-
-      <div class="bg-white border border-[#DCDEDD] rounded-[20px] p-5">
-        <div class="flex items-center justify-between mb-3">
-          <div class="w-12 h-12 bg-orange-50 rounded-[12px] flex items-center justify-center">
-            <Folder class="w-6 h-6 text-orange-600" />
-          </div>
-          <span
-            class="flex items-center gap-1 text-xs font-semibold"
-            :class="(overview?.project_growth || 0) >= 0 ? 'text-success' : 'text-danger'"
-          >
-            <component :is="(overview?.project_growth || 0) >= 0 ? TrendingUp : TrendingDown" class="w-3.5 h-3.5" />
-            {{ Math.abs(overview?.project_growth || 0) }}%
-          </span>
-        </div>
-        <p class="text-brand-dark text-2xl font-extrabold">{{ loading ? "..." : overview?.active_projects }}</p>
-        <p class="text-brand-light text-sm">Active Projects</p>
-      </div>
-    </div>
-
     <!-- Tab Navigation -->
     <div class="bg-white border border-[#DCDEDD] rounded-[16px] p-3 sm:p-6 mb-6">
       <div class="flex items-center gap-2 flex-wrap">
@@ -458,30 +375,6 @@ const exportPdf = async () => {
           <component :is="tab.icon" class="w-5 h-5 inline mr-2" />
           {{ tab.label }}
         </button>
-      </div>
-    </div>
-
-    <!-- Overview Tab: Recent Activity -->
-    <div v-if="activeTab === 'overview'" class="bg-white border border-[#DCDEDD] rounded-[16px] p-6">
-      <h3 class="text-brand-dark text-lg font-bold mb-4">Recent Activity</h3>
-      <div class="space-y-3">
-        <div
-          v-for="item in activityLog"
-          :key="item.id"
-          class="flex items-start gap-3 p-3 border border-[#DCDEDD] rounded-[12px]"
-        >
-          <div class="w-9 h-9 rounded-full bg-blue-50 flex items-center justify-center flex-shrink-0">
-            <Clock class="w-4 h-4 text-blue-600" />
-          </div>
-          <div class="flex-1">
-            <p class="text-brand-dark text-sm">
-              <span class="font-semibold">{{ item.actor }}</span>
-              {{ item.action }}
-              <span class="font-semibold">{{ item.target }}</span>
-            </p>
-            <p class="text-brand-light text-xs mt-0.5">{{ getTimeAgo(item.created_at) }}</p>
-          </div>
-        </div>
       </div>
     </div>
 
