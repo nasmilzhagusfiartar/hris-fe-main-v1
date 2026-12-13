@@ -8,8 +8,6 @@ import EmployeeStatistics from "@/components/admin/dashboard/EmployeeStatistics.
 import SecurityStatistics from "@/components/admin/dashboard/SecurityStatistics.vue";
 import FinanceStatistics from "@/components/admin/dashboard/FinanceStatistics.vue";
 import SearchSection from "@/components/admin/dashboard/SearchSection.vue";
-import LatestEmployees from "@/components/admin/dashboard/LatestEmployees.vue";
-import LatestTeams from "@/components/admin/dashboard/LatestTeams.vue";
 import UpcomingEvents from "@/components/admin/dashboard/UpcomingEvents.vue";
 
 const authStore = useAuthStore();
@@ -75,10 +73,6 @@ const hasDashboardPermission = computed(() => {
         <Statistics />
         <UpcomingEvents v-if="can('project-list')" />
         <SearchSection v-if="FEATURES.globalSearch" />
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          <LatestEmployees v-if="can('employee-list')" />
-          <LatestTeams v-if="can('team-list')" />
-        </div>
       </div>
     </template>
   </div>
