@@ -9,7 +9,6 @@ import {
   UserCheck,
   Clock,
   Plus,
-  FileText,
   Download,
   TrendingUp,
   Star,
@@ -17,7 +16,7 @@ import {
   Users,
 } from "lucide-vue-next";
 import Alert from "@/components/common/Alert.vue";
-import ContextActions from "@/components/common/ContextActions.vue";
+import { can } from "@/helpers/permissionHelper";
 import { formatRupiah, formatRupiahCompact } from "@/utils/formatUtils";
 
 const { t, locale } = useI18n();
@@ -87,8 +86,24 @@ const viewDetails = (id) => {
 
 <template>
   <div>
+    <!-- Page Header -->
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6">
+      <div>
+        <h1 class="text-brand-dark text-2xl font-bold">Payroll Management</h1>
+        <p class="text-brand-light text-sm mt-0.5">Manage monthly payroll periods and salary disbursements</p>
+      </div>
+      <RouterLink
+        v-if="can('payroll-create')"
+        :to="{ name: 'admin.payroll.create' }"
+        class="btn-primary inline-flex items-center justify-center gap-2 rounded-[12px] border border-[#2151A0] blue-gradient blue-btn-shadow hover:brightness-110 transition-all duration-300 px-4 py-2.5 text-sm font-semibold text-white"
+      >
+        <Plus class="w-4 h-4 text-white" />
+        <span>Create Payroll</span>
+      </RouterLink>
+    </div>
+
     <!-- Stats Layout -->
-    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-6">
+    <div class="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4 mb-6">
       <!-- Total Payroll Amount Card (spans 2 rows on the left) -->
       <div class="main-card col-span-2 lg:col-span-1 lg:row-span-2 rounded-[20px] border border-[#0B1042] relative overflow-hidden p-5">
         <div class="flex flex-col justify-center h-full relative z-10">
@@ -168,35 +183,10 @@ const viewDetails = (id) => {
         </div>
       </div>
 
-      <!-- Quick Actions Card (spans 2 rows on the right) -->
-      <div class="lg:row-span-2">
-        <ContextActions
-          title-key="contextActions.payroll.title"
-          subtitle-key="contextActions.payroll.subtitle"
-          :actions="[
-            {
-              key: 'create-payroll',
-              labelKey: 'contextActions.payroll.create',
-              icon: Plus,
-              to: { name: 'admin.payroll.create' },
-              permission: 'payroll-create',
-              primary: true,
-            },
-            {
-              key: 'payroll-reports',
-              labelKey: 'contextActions.payroll.reports',
-              icon: FileText,
-              to: { name: 'admin.reports', query: { tab: 'payroll' } },
-              permission: 'report-view',
-            },
-          ]"
-        />
-      </div>
-
       <!-- Row 2 Stats Cards -->
       <!-- Finalized -->
       <div
-        class="bg-white border border-[#DCDEDD] rounded-[20px] hover:border-[#0C51D9] hover:border-2 transition-all duration-300 p-5 md:col-span-2 lg:col-span-2">
+        class="bg-white border border-[#DCDEDD] rounded-[20px] hover:border-[#0C51D9] hover:border-2 transition-all duration-300 p-5 col-span-2 lg:col-span-2">
         <div class="flex items-center justify-between">
           <div class="flex-1 min-w-0 pr-2">
             <p class="text-brand-dark text-sm font-medium">Finalized</p>
