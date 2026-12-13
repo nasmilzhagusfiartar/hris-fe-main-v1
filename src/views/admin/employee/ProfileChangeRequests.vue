@@ -41,7 +41,7 @@ const { adminRequests, adminMeta, loading, submitting, rejectReasons } = storeTo
 const { stores } = storeToRefs(storeStore);
 
 const filters = ref({
-  status: "",
+  status: "pending",
   store_id: "",
   section: "",
   search: "",
@@ -79,8 +79,8 @@ const loadList = async () => {
   const params = {
     page: filters.value.page,
     row_per_page: filters.value.row_per_page,
+    status: filters.value.status || "pending",
   };
-  if (filters.value.status) params.status = filters.value.status;
   if (filters.value.store_id) params.store_id = Number(filters.value.store_id);
   if (filters.value.section) params.section = filters.value.section;
   if (filters.value.search.trim()) params.search = filters.value.search.trim();
@@ -237,6 +237,23 @@ const statusBadge = (status) => {
   }
 };
 
+const formatDateTimeWib = (iso) => {
+  if (!iso) return "-";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "-";
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Asia/Jakarta",
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  }).formatToParts(d);
+  const map = Object.fromEntries(parts.map((p) => [p.type, p.value]));
+  return `${map.day} ${map.month} ${map.year}, ${map.hour}:${map.minute}`;
+};
+
 const formatDisplayValue = (val) => {
   if (val === null || val === undefined || val === "") return "—";
   if (Array.isArray(val)) {
@@ -280,8 +297,8 @@ onMounted(async () => {
           v-model="filters.status"
           class="w-full px-3.5 py-2.5 border border-[#DCDEDD] rounded-[12px] text-sm bg-white focus:border-[#0C51D9] focus:outline-none"
         >
-          <option value="">All Status (Pending First)</option>
           <option value="pending">Pending</option>
+          <option value="all">All Status</option>
           <option value="approved">Approved</option>
           <option value="rejected">Rejected</option>
           <option value="cancelled">Cancelled</option>
@@ -370,7 +387,7 @@ onMounted(async () => {
                 </span>
               </td>
               <td class="px-5 py-3.5 text-xs text-gray-600 whitespace-nowrap">
-                {{ req.created_at ? new Date(req.created_at).toLocaleString() : "-" }}
+                {{ formatDateTimeWib(req.created_at) }}
               </td>
               <td class="px-5 py-3.5 text-right">
                 <button
@@ -413,7 +430,7 @@ onMounted(async () => {
                 </span>
               </div>
               <p class="text-xs text-gray-500 mt-0.5">
-                Submitted {{ selectedRequest.created_at ? new Date(selectedRequest.created_at).toLocaleString() : "-" }}
+                Submitted {{ formatDateTimeWib(selectedRequest.created_at) }} WIB
               </p>
             </div>
             <button type="button" @click="closeDetail" class="p-2 rounded-lg text-gray-400 hover:bg-gray-100 cursor-pointer">
@@ -521,22 +538,30 @@ onMounted(async () => {
                     class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[10px] border border-[#DCDEDD] bg-gray-50 text-xs font-semibold text-brand-dark"
                   >
                     <span class="truncate max-w-[180px]">{{ att.original_name }}</span>
-                    <button
-                      v-if="att.mime_type && att.mime_type.startsWith('image/')"
-                      type="button"
-                      @click="handlePreviewImage(selectedRequest.id, att)"
-                      class="px-2 py-0.5 rounded bg-blue-50 text-[#0C51D9] hover:bg-blue-100 cursor-pointer"
+                    <span
+                      v-if="att.is_removed || att.file_deleted_at"
+                      class="text-[11px] font-medium text-gray-500 italic"
                     >
-                      Preview
-                    </button>
-                    <button
-                      type="button"
-                      @click="handleDownload(selectedRequest.id, att)"
-                      class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-white border border-gray-200 hover:border-[#0C51D9] text-brand-dark cursor-pointer"
-                    >
-                      <Download class="w-3 h-3 text-[#0C51D9]" />
-                      Download
-                    </button>
+                      Attachment removed after retention period
+                    </span>
+                    <template v-else>
+                      <button
+                        v-if="att.mime_type && att.mime_type.startsWith('image/')"
+                        type="button"
+                        @click="handlePreviewImage(selectedRequest.id, att)"
+                        class="px-2 py-0.5 rounded bg-blue-50 text-[#0C51D9] hover:bg-blue-100 cursor-pointer"
+                      >
+                        Preview
+                      </button>
+                      <button
+                        type="button"
+                        @click="handleDownload(selectedRequest.id, att)"
+                        class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-white border border-gray-200 hover:border-[#0C51D9] text-brand-dark cursor-pointer"
+                      >
+                        <Download class="w-3 h-3 text-[#0C51D9]" />
+                        Download
+                      </button>
+                    </template>
                   </div>
                 </div>
                 <div v-if="loadingPreview" class="text-xs text-gray-500">Loading image preview...</div>
