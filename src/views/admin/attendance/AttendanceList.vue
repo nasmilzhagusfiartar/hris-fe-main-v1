@@ -1,6 +1,5 @@
 <script setup>
 import { ref, onMounted } from "vue";
-import { RouterLink } from "vue-router";
 import {
   TrendingUp,
   CheckCircle,
@@ -49,6 +48,8 @@ const todayAttendances = ref([]);
 const loadingLeaveRequests = ref(false);
 const loadingAttendances = ref(false);
 const filterIncompleteOnly = ref(false);
+const showAllLeaveRequests = ref(false);
+const showAllAttendances = ref(false);
 
 // Modal state
 const showApproveModalState = ref(false);
@@ -80,7 +81,8 @@ const loadStatistics = async () => {
 const loadLeaveRequests = async () => {
   loadingLeaveRequests.value = true;
   try {
-    leaveRequests.value = await leaveRequestStore.fetchLatestLeaveRequests(5);
+    const limit = showAllLeaveRequests.value ? 50 : 5;
+    leaveRequests.value = await leaveRequestStore.fetchLatestLeaveRequests(limit);
   } catch (error) {
     console.error("Error loading leave requests:", error);
   } finally {
@@ -88,17 +90,28 @@ const loadLeaveRequests = async () => {
   }
 };
 
+const toggleAllLeaveRequests = async () => {
+  showAllLeaveRequests.value = !showAllLeaveRequests.value;
+  await loadLeaveRequests();
+};
+
 const loadTodayAttendances = async () => {
   loadingAttendances.value = true;
   try {
+    const limit = showAllAttendances.value ? 100 : 5;
     todayAttendances.value = filterIncompleteOnly.value
-      ? await attendanceStore.fetchIncompleteCheckouts(20)
-      : await attendanceStore.fetchTodayAttendances(5);
+      ? await attendanceStore.fetchIncompleteCheckouts(showAllAttendances.value ? 100 : 20)
+      : await attendanceStore.fetchTodayAttendances(limit);
   } catch (error) {
     console.error("Error loading attendances:", error);
   } finally {
     loadingAttendances.value = false;
   }
+};
+
+const toggleAllAttendances = async () => {
+  showAllAttendances.value = !showAllAttendances.value;
+  await loadTodayAttendances();
 };
 
 const toggleIncompleteFilter = async () => {
@@ -420,15 +433,18 @@ onMounted(async () => {
                 Latest Leave Requests
               </h3>
               <p class="text-brand-light text-sm">
-                Recent 5 leave applications
+                {{ showAllLeaveRequests ? "All recent leave applications" : "Recent 5 leave applications" }}
               </p>
             </div>
           </div>
-          <a
-            class="btn-secondary text-brand-dark text-sm font-semibold border border-[#DCDEDD] rounded-[8px] hover:border-[#0C51D9] hover:border-2 hover:bg-gray-50 transition-all duration-300 px-3 py-2"
+          <button
+            type="button"
+            @click="toggleAllLeaveRequests"
+            :disabled="loadingLeaveRequests"
+            class="btn-secondary text-brand-dark text-sm font-semibold border border-[#DCDEDD] rounded-[8px] hover:border-[#0C51D9] hover:border-2 hover:bg-gray-50 transition-all duration-300 px-3 py-2 cursor-pointer disabled:opacity-50"
           >
-            View All
-          </a>
+            {{ showAllLeaveRequests ? "Show Less" : "View All" }}
+          </button>
         </div>
 
         <div v-if="loadingLeaveRequests" class="text-center py-12">
@@ -539,12 +555,14 @@ onMounted(async () => {
               <p class="text-brand-light text-sm">Who's in the office today</p>
             </div>
           </div>
-          <RouterLink
-            :to="{ name: 'admin.attendances' }"
-            class="btn-secondary text-brand-dark text-sm font-semibold border border-[#DCDEDD] rounded-[8px] hover:border-[#0C51D9] hover:border-2 hover:bg-gray-50 transition-all duration-300 px-3 py-2"
+          <button
+            type="button"
+            @click="toggleAllAttendances"
+            :disabled="loadingAttendances"
+            class="btn-secondary text-brand-dark text-sm font-semibold border border-[#DCDEDD] rounded-[8px] hover:border-[#0C51D9] hover:border-2 hover:bg-gray-50 transition-all duration-300 px-3 py-2 cursor-pointer disabled:opacity-50"
           >
-            View All
-          </RouterLink>
+            {{ showAllAttendances ? "Show Less" : "View All" }}
+          </button>
         </div>
 
         <div v-if="loadingAttendances" class="text-center py-12">
