@@ -1,10 +1,8 @@
 <script setup>
-import { ref, computed, onMounted, reactive, watch } from "vue";
-import { useRoute } from "vue-router";
+import { ref, computed, reactive, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { storeToRefs } from "pinia";
 import {
-  Bell,
   ShieldCheck,
 } from "lucide-vue-next";
 import { useSettingsStore } from "@/stores/settings";
@@ -14,63 +12,17 @@ import PasswordInput from "@/components/common/form/PasswordInput.vue";
 import Alert from "@/components/common/Alert.vue";
 import MfaSecuritySection from "@/components/employee/MfaSecuritySection.vue";
 
-const route = useRoute();
 const { t } = useI18n();
 const settingsStore = useSettingsStore();
 const authStore = useAuthStore();
 const toast = useToastStore();
-const { notifications, loading, error, success } = storeToRefs(settingsStore);
-
-const tabs = computed(() => [
-  { key: "notifications", label: t("settings.tabs.notifications"), icon: Bell },
-  { key: "security", label: t("settings.tabs.security"), icon: ShieldCheck },
-]);
-
-const isSecurityLocked = computed(
-  () => Boolean(authStore.user?.must_change_password || authStore.user?.mfa_setup_required)
-);
-
-const resolveTabFromQuery = (queryTab) => {
-  if (isSecurityLocked.value) {
-    return "security";
-  }
-  if (queryTab === "security") return "security";
-  return "notifications";
-};
-
-const activeTab = ref(resolveTabFromQuery(route.query.tab));
-
-watch(
-  () => route.query.tab,
-  (tab) => {
-    activeTab.value = resolveTabFromQuery(tab);
-  }
-);
+const { loading, error, success } = storeToRefs(settingsStore);
 
 const passwordForm = reactive({
   current_password: "",
   new_password: "",
   new_password_confirmation: "",
 });
-
-onMounted(async () => {
-  activeTab.value = resolveTabFromQuery(route.query.tab);
-  if (isSecurityLocked.value) {
-    return;
-  }
-  await settingsStore.fetchSettings();
-});
-
-const toggleNotification = async (key) => {
-  try {
-    await settingsStore.updateNotificationSettings({
-      ...notifications.value,
-      [key]: !notifications.value[key],
-    });
-  } catch (e) {
-    // Error handled in store
-  }
-};
 
 const currentPasswordRef = ref(null);
 const newPasswordRef = ref(null);
@@ -221,69 +173,8 @@ const submitPasswordChange = async () => {
       :show="!!error"
     />
 
-    <!-- Tab Navigation -->
-    <div class="bg-white border border-[#DCDEDD] rounded-[16px] p-4 sm:p-6 mb-6">
-      <div class="flex items-center gap-2 flex-wrap">
-        <button
-          v-for="tab in tabs"
-          :key="tab.key"
-          type="button"
-          :disabled="isSecurityLocked && tab.key !== 'security'"
-          @click="activeTab = tab.key"
-          :class="
-            activeTab === tab.key
-              ? 'px-4 sm:px-6 py-2.5 sm:py-3 rounded-[12px] bg-gradient-to-r from-primary-500 to-primary-600 text-white font-semibold text-sm sm:text-base transition-all duration-300'
-              : 'px-4 sm:px-6 py-2.5 sm:py-3 rounded-[12px] border border-[#DCDEDD] bg-white text-brand-dark font-medium text-sm sm:text-base hover:border-[#0C51D9] hover:border-2 transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed'
-          "
-        >
-          <component :is="tab.icon" class="w-4 h-4 sm:w-5 sm:h-5 inline mr-2" />
-          {{ tab.label }}
-        </button>
-      </div>
-    </div>
-
-    <!-- Notifications Tab -->
-    <div v-if="activeTab === 'notifications'" class="bg-white border border-[#DCDEDD] rounded-[16px] p-6">
-      <div class="flex items-center gap-3 mb-6">
-        <div class="w-12 h-12 bg-purple-50 rounded-[12px] flex items-center justify-center">
-          <Bell class="w-6 h-6 text-purple-600" />
-        </div>
-        <div>
-          <h3 class="text-brand-dark text-lg font-bold">Notification Preferences</h3>
-          <p class="text-brand-light text-sm">Choose which notifications you want to receive.</p>
-        </div>
-      </div>
-
-      <div class="space-y-3">
-        <div
-          v-for="(item, key) in {
-            email_leave_request: 'Email when a new leave request is submitted',
-            email_payroll_processed: 'Email when payroll processing is completed',
-            email_attendance_alert: 'Email when there is a missing clock-out alert',
-            push_task_assigned: 'Notification when a new task is assigned',
-            push_task_due_soon: 'Notification when a task is approaching its deadline',
-          }"
-          :key="key"
-          class="flex items-center justify-between p-4 border border-[#DCDEDD] rounded-[12px]"
-        >
-          <span class="text-brand-dark text-sm font-medium">{{ item }}</span>
-          <button
-            type="button"
-            @click="toggleNotification(key)"
-            class="relative inline-flex h-6 w-11 items-center rounded-full transition-colors duration-300"
-            :class="notifications[key] ? 'bg-[#0C51D9]' : 'bg-gray-300'"
-          >
-            <span
-              class="inline-block h-4 w-4 transform rounded-full bg-white transition-transform duration-300"
-              :class="notifications[key] ? 'translate-x-6' : 'translate-x-1'"
-            />
-          </button>
-        </div>
-      </div>
-    </div>
-
-    <!-- Security Tab -->
-    <div v-if="activeTab === 'security'" class="space-y-6">
+    <!-- Security Section (Change Password + MFA) -->
+    <div class="space-y-6">
       <!-- Forced Password Change Notice -->
       <div
         v-if="authStore.user?.must_change_password"
