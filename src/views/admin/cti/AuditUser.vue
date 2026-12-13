@@ -87,32 +87,10 @@ let debounceTimer = null;
 let auditAbortController = null;
 
 const activityOptions = [
-  { value: "login", label: "Login" },
-  { value: "logout", label: "Logout" },
-  { value: "failed_login", label: "Failed Login" },
-  { value: "mfa_enabled", label: "MFA Enabled" },
-  { value: "mfa_disabled", label: "MFA Disabled" },
-  { value: "mfa_success", label: "MFA Verified" },
-  { value: "mfa_failed", label: "MFA Failed" },
-  { value: "mfa_recovery_used", label: "MFA Recovery Used" },
-  { value: "mfa_locked", label: "MFA Locked" },
-  { value: "mfa_reset", label: "MFA Reset" },
-  { value: "account_deactivated", label: "Account Deactivated" },
-  { value: "account_reactivated", label: "Account Reactivated" },
-  { value: "employee_exported", label: "Employee PDF Exported" },
-  { value: "sensitive_data_viewed", label: "Sensitive Data Viewed" },
-  { value: "project_member_removed", label: "Project Member Removed" },
-  { value: "payroll_report_exported", label: "Payroll Report Exported" },
-  { value: "audit_log_exported", label: "Audit Log Exported" },
-  { value: "department_created", label: "Department Created" },
-  { value: "department_updated", label: "Department Updated" },
-  { value: "department_activated", label: "Department Activated" },
-  { value: "department_deactivated", label: "Department Deactivated" },
-  { value: "department_deleted", label: "Department Deleted" },
   { value: "create", label: "Create" },
   { value: "update", label: "Update" },
   { value: "delete", label: "Delete" },
-  { value: "access", label: "Access" },
+  { value: "auth", label: "Authentication" },
 ];
 
 // Current user display helpers
