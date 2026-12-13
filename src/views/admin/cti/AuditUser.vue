@@ -263,32 +263,32 @@ const getDeviceIcon = (deviceType) => {
 const getDeviceBadgeClass = (deviceType) => {
   const normalized = (deviceType || "").toLowerCase();
   if (normalized === "mobile") {
-    return "bg-purple-50 text-purple-700 border-purple-200";
+    return "bg-purple-50 text-purple-700 border-purple-200 dark:bg-purple-950/70 dark:text-purple-200 dark:border-purple-700";
   }
   if (normalized === "tablet") {
-    return "bg-amber-50 text-amber-700 border-amber-200";
+    return "bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/70 dark:text-amber-200 dark:border-amber-700";
   }
-  return "bg-slate-100 text-slate-700 border-slate-200";
+  return "bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-100 dark:border-slate-600";
 };
 
 const getActivityBadgeClass = (type) => {
   const map = {
-    login: "bg-emerald-50 text-emerald-700 border-emerald-200",
-    logout: "bg-slate-100 text-slate-700 border-slate-300",
-    create: "bg-blue-50 text-blue-700 border-blue-200",
-    update: "bg-amber-50 text-amber-700 border-amber-200",
-    delete: "bg-red-50 text-red-700 border-red-200",
-    failed_login: "bg-rose-100 text-rose-800 border-rose-300",
-    access: "bg-indigo-50 text-indigo-700 border-indigo-200",
-    mfa_enabled: "bg-emerald-50 text-emerald-700 border-emerald-200",
-    mfa_disabled: "bg-amber-50 text-amber-800 border-amber-200",
-    mfa_success: "bg-emerald-50 text-emerald-700 border-emerald-200",
-    mfa_failed: "bg-rose-100 text-rose-800 border-rose-300",
-    mfa_recovery_used: "bg-purple-50 text-purple-700 border-purple-200",
-    mfa_locked: "bg-red-100 text-red-800 border-red-300",
-    mfa_reset: "bg-orange-50 text-orange-800 border-orange-200",
+    login: "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/70 dark:text-emerald-300 dark:border-emerald-800",
+    logout: "bg-slate-100 text-slate-700 border-slate-300 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-600",
+    create: "bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/70 dark:text-blue-300 dark:border-blue-800",
+    update: "bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/70 dark:text-amber-300 dark:border-amber-800",
+    delete: "bg-red-50 text-red-700 border-red-200 dark:bg-red-950/70 dark:text-red-300 dark:border-red-800",
+    failed_login: "bg-rose-100 text-rose-800 border-rose-300 dark:bg-rose-950/80 dark:text-rose-200 dark:border-rose-800",
+    access: "bg-indigo-50 text-indigo-700 border-indigo-200 dark:bg-indigo-950/70 dark:text-indigo-300 dark:border-indigo-800",
+    mfa_enabled: "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/70 dark:text-emerald-300 dark:border-emerald-800",
+    mfa_disabled: "bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/70 dark:text-amber-300 dark:border-amber-800",
+    mfa_success: "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/70 dark:text-emerald-300 dark:border-emerald-800",
+    mfa_failed: "bg-rose-100 text-rose-800 border-rose-300 dark:bg-rose-950/80 dark:text-rose-200 dark:border-rose-800",
+    mfa_recovery_used: "bg-purple-50 text-purple-700 border-purple-200 dark:bg-purple-950/70 dark:text-purple-200 dark:border-purple-800",
+    mfa_locked: "bg-red-100 text-red-800 border-red-300 dark:bg-red-950/80 dark:text-red-200 dark:border-red-800",
+    mfa_reset: "bg-orange-50 text-orange-800 border-orange-200 dark:bg-orange-950/70 dark:text-orange-200 dark:border-orange-800",
   };
-  return map[type] || "bg-gray-100 text-gray-700 border-gray-200";
+  return map[type] || "bg-gray-100 text-gray-700 border-gray-200 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-600";
 };
 
 const getActivityIcon = (type) => {
@@ -313,10 +313,10 @@ const getActivityIcon = (type) => {
 
 const getStatusBadgeClass = (statusCode) => {
   const code = Number(statusCode || 200);
-  if (code >= 500) return "bg-red-100 text-red-800 border-red-200";
-  if (code >= 400) return "bg-rose-50 text-rose-700 border-rose-200";
-  if (code >= 300) return "bg-amber-50 text-amber-700 border-amber-200";
-  return "bg-emerald-50 text-emerald-700 border-emerald-200";
+  if (code >= 500) return "bg-red-100 text-red-800 border-red-200 dark:bg-red-950/80 dark:text-red-200 dark:border-red-800";
+  if (code >= 400) return "bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/70 dark:text-rose-200 dark:border-rose-800";
+  if (code >= 300) return "bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/70 dark:text-amber-200 dark:border-amber-800";
+  return "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/70 dark:text-emerald-300 dark:border-emerald-800";
 };
 
 // Copy helper
@@ -587,7 +587,7 @@ onBeforeUnmount(() => {
               User Activity Log Table
             </h3>
             <p class="text-xs text-brand-light">
-              Showing most recent access history first (Time in {{ activeTimezoneLabel }})
+              Showing most recent access history first (default: last 7 days, max range 90 days • Time in {{ activeTimezoneLabel }})
             </p>
           </div>
 
@@ -836,7 +836,7 @@ onBeforeUnmount(() => {
                 <tr
                   v-for="log in logs"
                   :key="log.id"
-                  class="even:bg-gray-50/50 hover:bg-blue-50/40 transition-colors"
+                  class="bg-white dark:bg-slate-900 even:bg-gray-50/60 dark:even:bg-slate-800/60 hover:bg-blue-50/40 dark:hover:bg-slate-700/60 transition-colors"
                 >
                   <!-- 1. Kolom Waktu -->
                   <td class="py-3.5 px-4 align-middle whitespace-nowrap">
@@ -1007,7 +1007,7 @@ onBeforeUnmount(() => {
                     <button
                       type="button"
                       @click="openDetailModal(log)"
-                      class="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-[10px] text-xs font-semibold text-[#0C51D9] bg-blue-50 hover:bg-blue-100 border border-blue-200 transition-colors"
+                      class="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-[10px] text-xs font-semibold text-[#0C51D9] dark:text-blue-300 bg-blue-50 dark:bg-blue-950/60 hover:bg-blue-100 dark:hover:bg-blue-900/60 border border-blue-200 dark:border-blue-800 transition-colors"
                       :aria-label="`View log detail for ${log.user?.name || ''}`"
                     >
                       <Eye class="w-3.5 h-3.5" />
@@ -1025,7 +1025,7 @@ onBeforeUnmount(() => {
           <div
             v-for="log in logs"
             :key="log.id"
-            class="border border-[#DCDEDD] rounded-[16px] p-4 bg-white hover:border-[#0C51D9] transition-all space-y-3"
+            class="border border-[#DCDEDD] dark:border-slate-700 rounded-[16px] p-4 bg-white dark:bg-slate-900 hover:border-[#0C51D9] dark:hover:border-blue-500 transition-all space-y-3"
           >
             <!-- Top Row: Activity Badge + Timestamp -->
             <div class="flex items-center justify-between gap-2 flex-wrap">
@@ -1129,7 +1129,7 @@ onBeforeUnmount(() => {
               <button
                 type="button"
                 @click="openDetailModal(log)"
-                class="inline-flex items-center gap-1 px-3 py-1.5 rounded-[10px] text-xs font-semibold text-[#0C51D9] bg-blue-50 hover:bg-blue-100 border border-blue-200 shrink-0"
+                class="inline-flex items-center gap-1 px-3 py-1.5 rounded-[10px] text-xs font-semibold text-[#0C51D9] dark:text-blue-300 bg-blue-50 dark:bg-blue-950/60 hover:bg-blue-100 dark:hover:bg-blue-900/60 border border-blue-200 dark:border-blue-800 shrink-0"
               >
                 <Eye class="w-3.5 h-3.5" />
                 <span>Detail</span>
@@ -1157,7 +1157,7 @@ onBeforeUnmount(() => {
       @click.self="closeDetailModal"
     >
       <div
-        class="bg-white border border-[#DCDEDD] rounded-[20px] shadow-2xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden"
+        class="bg-white dark:bg-slate-900 border border-[#DCDEDD] dark:border-slate-700 rounded-[20px] shadow-2xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden"
         role="dialog"
         aria-modal="true"
         aria-labelledby="audit-detail-title"
