@@ -147,9 +147,10 @@ const fetchPayrollDetails = async (page = 1) => {
     employees.value =
       response.data?.map((detail) => ({
         id: detail.employee?.id,
-        name: detail.employee?.user?.name || "N/A",
-        employee_id: detail.employee?.code || detail.employee?.id,
-        position: detail.employee?.job_information?.job_title || "N/A",
+        name: detail.employee_name || detail.employee?.user?.name || "N/A",
+        employee_id: detail.employee_code || detail.employee?.code || detail.employee?.id || "—",
+        position: detail.employee_job_title || detail.employee?.job_information?.job_title || "N/A",
+        employee_account_status: detail.employee_account_status || "active",
         department:
           detail.employee?.job_information?.department_name ||
           detail.employee?.job_information?.team?.name ||
@@ -441,9 +442,23 @@ const handleMarkAsPaid = async () => {
                     class="w-10 h-10 rounded-full object-cover"
                   />
                   <div>
-                    <p class="text-brand-dark text-sm font-semibold">
-                      {{ emp.name }}
-                    </p>
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                      <p class="text-brand-dark text-sm font-semibold">
+                        {{ emp.name }}
+                      </p>
+                      <span
+                        v-if="emp.employee_account_status === 'deleted'"
+                        class="px-1.5 py-0.5 text-[10px] font-semibold rounded bg-red-100 text-red-700"
+                      >
+                        Deleted
+                      </span>
+                      <span
+                        v-else-if="emp.employee_account_status === 'inactive'"
+                        class="px-1.5 py-0.5 text-[10px] font-semibold rounded bg-amber-100 text-amber-700"
+                      >
+                        Inactive
+                      </span>
+                    </div>
                     <p class="text-brand-light text-xs">
                       {{ emp.employee_id }} • {{ emp.position }}
                     </p>
