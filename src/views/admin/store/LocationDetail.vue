@@ -21,6 +21,8 @@ import {
   Phone,
 } from "lucide-vue-next";
 import ConfirmationModal from "@/components/common/ConfirmationModal.vue";
+import Pagination from "@/components/common/Pagination.vue";
+import { axiosInstance } from "@/plugins/axios";
 import { useStoreStore } from "@/stores/store";
 import { useProjectStore } from "@/stores/project";
 import { useEmployeeStore } from "@/stores/employee";
@@ -50,8 +52,11 @@ const { employees } = storeToRefs(employeeStore);
 
 const location = ref(null);
 const locationProjects = ref([]);
+const projectsMeta = ref({ current_page: 1, last_page: 1, per_page: 10, total: 0, from: 0, to: 0 });
 const loadingProjects = ref(false);
 const locationVendors = ref([]);
+const vendorsMeta = ref({ current_page: 1, last_page: 1, per_page: 10, total: 0, from: 0, to: 0 });
+const totalVendorsCount = ref(0);
 const totalVendorEmployees = ref(0);
 const loadingVendors = ref(false);
 const activeTab = ref("teams");
@@ -85,12 +90,23 @@ const managerCandidates = computed(() => {
   });
 });
 
-const loadLocationProjects = async (storeId) => {
+const loadLocationProjects = async (storeId, page = 1) => {
   if (!storeId || !can("project-list")) return;
   loadingProjects.value = true;
   try {
-    const list = await projectStore.fetchProjects({ store_id: storeId });
-    locationProjects.value = Array.isArray(list) ? list : [];
+    const res = await axiosInstance.get("/projects/all/paginated", {
+      params: { store_id: storeId, page, row_per_page: 10 },
+    });
+    const payload = res.data?.data || {};
+    locationProjects.value = Array.isArray(payload.data) ? payload.data : [];
+    projectsMeta.value = payload.meta || {
+      current_page: page,
+      last_page: 1,
+      per_page: 10,
+      total: locationProjects.value.length,
+      from: locationProjects.value.length ? 1 : 0,
+      to: locationProjects.value.length,
+    };
   } catch (err) {
     locationProjects.value = [];
   } finally {
@@ -98,15 +114,28 @@ const loadLocationProjects = async (storeId) => {
   }
 };
 
-const loadLocationVendors = async (storeId) => {
+const loadLocationVendors = async (storeId, page = 1) => {
   if (!storeId) return;
   loadingVendors.value = true;
   try {
-    const res = await storeStore.fetchStoreVendors(storeId);
-    locationVendors.value = Array.isArray(res?.vendors) ? res.vendors : [];
-    totalVendorEmployees.value = Number(res?.total_vendor_employees || 0);
+    const res = await axiosInstance.get(`/stores/${storeId}/vendors`, {
+      params: { page, row_per_page: 10 },
+    });
+    const payload = res.data?.data || {};
+    locationVendors.value = Array.isArray(payload.vendors) ? payload.vendors : [];
+    totalVendorsCount.value = Number(payload.total_vendors || locationVendors.value.length);
+    totalVendorEmployees.value = Number(payload.total_vendor_employees || 0);
+    vendorsMeta.value = payload.meta || {
+      current_page: page,
+      last_page: 1,
+      per_page: 10,
+      total: totalVendorsCount.value,
+      from: locationVendors.value.length ? 1 : 0,
+      to: locationVendors.value.length,
+    };
   } catch {
     locationVendors.value = [];
+    totalVendorsCount.value = 0;
     totalVendorEmployees.value = 0;
   } finally {
     loadingVendors.value = false;
@@ -141,8 +170,9 @@ const loadLocation = async () => {
 const openAssignHeadModal = async () => {
   selectedHeadUserId.value = location.value?.head_user_id ? String(location.value.head_user_id) : "";
   showAssignHeadModal.value = true;
-  await employeeStore.fetchEmployees({
-    limit: 100,
+  await employeeStore.fetchEmployeesPaginated({
+    page: 1,
+    row_per_page: 25,
     status: "active",
     store_id: location.value?.id,
   });
@@ -492,7 +522,7 @@ onMounted(loadLocation);
                 Vendors in {{ location.name }}
               </h3>
               <p class="text-sm text-gray-500">
-                Active vendor / brand sales counters assigned to this location ({{ totalVendorEmployees }} staff across {{ locationVendors.length }} vendors)
+                Active vendor / brand sales counters assigned to this location ({{ totalVendorEmployees }} staff across {{ totalVendorsCount }} vendors)
               </p>
             </div>
           </div>
@@ -543,6 +573,15 @@ onMounted(loadLocation);
           <p v-else class="text-sm text-gray-500 italic py-6 text-center">
             No active vendor sales counters assigned to this location yet.
           </p>
+
+          <div v-if="vendorsMeta.last_page > 1" class="mt-5">
+            <Pagination
+              :meta="vendorsMeta"
+              :loading="loadingVendors"
+              item-label="vendors"
+              @page-change="(p) => loadLocationVendors(location.id, p)"
+            />
+          </div>
         </template>
 
         <!-- Projects Tab Content -->
@@ -613,6 +652,15 @@ onMounted(loadLocation);
           <p v-else class="text-sm text-gray-500 italic py-6 text-center">
             No projects or events scheduled for this location yet.
           </p>
+
+          <div v-if="projectsMeta.last_page > 1" class="mt-5">
+            <Pagination
+              :meta="projectsMeta"
+              :loading="loadingProjects"
+              item-label="projects"
+              @page-change="(p) => loadLocationProjects(location.id, p)"
+            />
+          </div>
         </template>
       </div>
     </template>
