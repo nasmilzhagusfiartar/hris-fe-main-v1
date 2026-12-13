@@ -8,7 +8,6 @@ import {
   CheckSquareIcon,
   FolderIcon,
 } from "lucide-vue-next";
-import QuickActions from "./QuickActions.vue";
 import { useDashboardStore } from "@/stores/dashboard";
 
 const { t } = useI18n();
@@ -163,10 +162,5 @@ const loading = computed(() => dashboardStore.loading);
         </div>
       </div>
     </div>
-  </div>
-
-  <!-- Quick Actions Section (Dedicated Full-Width Section) -->
-  <div class="mb-6">
-    <QuickActions />
   </div>
 </template>

@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { ref, onMounted } from "vue";
 import { axiosInstance } from "@/plugins/axios";
-import QuickActions from "./QuickActions.vue";
 import { formatRupiahCompact } from "@/utils/formatUtils";
 import {
   WalletIcon,
@@ -97,7 +96,5 @@ onMounted(() => {
         <p class="text-sm text-brand-light mt-1">Pending Payroll Payments</p>
       </div>
     </div>
-
-    <QuickActions />
   </div>
 </template>
