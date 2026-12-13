@@ -7,7 +7,6 @@ import {
   Star,
   UserCheck,
   CalendarX,
-  Trophy,
 } from "lucide-vue-next";
 import { useEmployeeStore } from "@/stores/employee";
 
@@ -31,7 +30,6 @@ const active = computed(() => employeeStore.statistics.active || 0);
 const activeChange = computed(() => employeeStore.statistics.active_change || 0);
 const onLeave = computed(() => employeeStore.statistics.on_leave || 0);
 const onLeaveChange = computed(() => employeeStore.statistics.on_leave_change || 0);
-const averageSalary = computed(() => employeeStore.statistics.average_salary || 0);
 const newEmployees = computed(() => employeeStore.statistics.new_employees || 0);
 const loading = computed(() => employeeStore.loadingStatistics);
 </script>
@@ -142,29 +140,9 @@ const loading = computed(() => employeeStore.loadingStatistics);
     </div>
 
     <!-- Row 2 Stats Cards -->
-    <!-- Average Salary -->
-    <div
-      class="bg-white border border-[#DCDEDD] rounded-[20px] hover:border-[#0C51D9] hover:border-2 transition-all duration-300 p-5"
-    >
-      <div class="flex items-center justify-between">
-        <div>
-          <p class="text-brand-dark text-sm font-medium">Average Salary</p>
-          <p class="text-brand-dark text-3xl font-extrabold leading-none my-2">
-            {{ loading ? "..." : `Rp ${averageSalary.toLocaleString()}` }}
-          </p>
-          <p class="text-success text-sm font-medium">Non-vendor average</p>
-        </div>
-        <div
-          class="w-14 h-14 bg-yellow-50 rounded-[16px] flex items-center justify-center"
-        >
-          <Trophy class="w-6 h-6 text-yellow-600" />
-        </div>
-      </div>
-    </div>
-
     <!-- On Leave -->
     <div
-      class="bg-white border border-[#DCDEDD] rounded-[20px] hover:border-[#0C51D9] hover:border-2 transition-all duration-300 p-5"
+      class="bg-white border border-[#DCDEDD] rounded-[20px] hover:border-[#0C51D9] hover:border-2 transition-all duration-300 p-5 md:col-span-2 lg:col-span-2"
     >
       <div class="flex items-center justify-between">
         <div>

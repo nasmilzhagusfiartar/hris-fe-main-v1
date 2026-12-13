@@ -7,12 +7,10 @@ import {
   WalletIcon,
   CheckCircle2Icon,
   ClockIcon,
-  BanknoteIcon,
 } from "lucide-vue-next";
 
 const stats = ref({
   total_amount: 0,
-  average_salary: 0,
   paid_payrolls: 0,
   pending_payrolls: 0,
   deductions: 0,
@@ -41,7 +39,7 @@ onMounted(() => {
 <template>
   <div class="space-y-6">
     <!-- Finance Payroll Summary Cards -->
-    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
       <div class="bg-white border border-[#DCDEDD] rounded-[20px] p-5">
         <div class="flex items-center justify-between mb-3">
           <div
@@ -97,25 +95,6 @@ onMounted(() => {
           {{ loading ? "..." : stats.pending_payrolls }}
         </p>
         <p class="text-sm text-brand-light mt-1">Pending Payroll Payments</p>
-      </div>
-
-      <div class="bg-white border border-[#DCDEDD] rounded-[20px] p-5">
-        <div class="flex items-center justify-between mb-3">
-          <div
-            class="w-12 h-12 rounded-[14px] bg-purple-50 flex items-center justify-center"
-          >
-            <BanknoteIcon class="w-6 h-6 text-purple-600" />
-          </div>
-          <span
-            class="px-2.5 py-1 rounded-full text-xs font-bold bg-purple-50 text-purple-700"
-          >
-            Average
-          </span>
-        </div>
-        <p class="text-2xl font-extrabold text-brand-dark">
-          {{ loading ? "..." : formatRupiahCompact(stats.average_salary) }}
-        </p>
-        <p class="text-sm text-brand-light mt-1">Average Net Salary</p>
       </div>
     </div>
 

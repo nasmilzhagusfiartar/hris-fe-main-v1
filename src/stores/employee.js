@@ -23,7 +23,6 @@ export const useEmployeeStore = defineStore("employee", {
             active_change: 0,
             on_leave: 0,
             on_leave_change: 0,
-            average_salary: 0,
             new_employees: 0,
         },
         performanceStatistics: {

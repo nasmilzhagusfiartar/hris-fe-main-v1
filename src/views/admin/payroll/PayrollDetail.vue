@@ -290,7 +290,7 @@ const handleMarkAsPaid = async () => {
     </button>
 
     <!-- Payroll Summary Cards -->
-    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
       <!-- Total Employees Card -->
       <div
         class="bg-white border border-[#DCDEDD] rounded-[20px] hover:border-[#0C51D9] hover:border-2 transition-all duration-300 p-6">
@@ -321,27 +321,6 @@ const handleMarkAsPaid = async () => {
           </div>
           <div class="w-14 h-14 bg-green-50 rounded-[16px] flex items-center justify-center">
             <DollarSign class="w-7 h-7 text-green-600" />
-          </div>
-        </div>
-      </div>
-
-      <!-- Average Salary Card -->
-      <div
-        class="bg-white border border-[#DCDEDD] rounded-[20px] hover:border-[#0C51D9] hover:border-2 transition-all duration-300 p-6">
-        <div class="flex items-center justify-between">
-          <div>
-            <p class="text-brand-dark text-sm font-medium">Average Salary</p>
-            <p class="text-brand-dark text-3xl font-extrabold leading-tight my-2">
-              {{
-                loadingStatistics
-                  ? "..."
-                  : formatRupiahCompact(payrollStatistics?.average_salary || 0)
-              }}
-            </p>
-            <p class="text-success text-sm font-medium">Per employee</p>
-          </div>
-          <div class="w-14 h-14 bg-purple-50 rounded-[16px] flex items-center justify-center">
-            <Banknote class="w-7 h-7 text-purple-600" />
           </div>
         </div>
       </div>

@@ -12,7 +12,6 @@ export const usePayrollStore = defineStore("payroll", {
             pending_review: 0,
             finalized: 0,
             total_amount: 0,
-            average_salary: 0,
             deductions: 0,
         },
         meta: {

@@ -203,31 +203,9 @@ const viewDetails = (id) => {
       </div>
 
       <!-- Row 2 Stats Cards -->
-      <!-- Average Salary -->
+      <!-- Finalized -->
       <div
-        class="bg-white border border-[#DCDEDD] rounded-[20px] hover:border-[#0C51D9] hover:border-2 transition-all duration-300 p-5">
-        <div class="flex items-center justify-between">
-          <div class="flex-1 min-w-0 pr-2">
-            <p class="text-brand-dark text-sm font-medium">Average Salary</p>
-            <p class="text-brand-dark text-2xl lg:text-3xl font-extrabold leading-tight my-2">
-              {{ loading ? "..." : formatRupiahCompact(statistics.average_salary) }}
-            </p>
-            <p
-              v-if="statistics.average_salary_change"
-              class="text-success text-sm font-medium"
-            >
-              {{ statistics.average_salary_change > 0 ? '+' : '' }}{{ formatRupiahCompact(statistics.average_salary_change) }} from last month
-            </p>
-          </div>
-          <div class="w-12 h-12 bg-blue-50 rounded-[16px] flex items-center justify-center flex-shrink-0">
-            <Banknote class="w-6 h-6 text-blue-600" />
-          </div>
-        </div>
-      </div>
-
-      <!-- Overtime Hours -->
-      <div
-        class="bg-white border border-[#DCDEDD] rounded-[20px] hover:border-[#0C51D9] hover:border-2 transition-all duration-300 p-5">
+        class="bg-white border border-[#DCDEDD] rounded-[20px] hover:border-[#0C51D9] hover:border-2 transition-all duration-300 p-5 md:col-span-2 lg:col-span-2">
         <div class="flex items-center justify-between">
           <div class="flex-1 min-w-0 pr-2">
             <p class="text-brand-dark text-sm font-medium">Finalized</p>
