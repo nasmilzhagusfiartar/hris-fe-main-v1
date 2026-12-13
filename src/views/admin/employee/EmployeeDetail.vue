@@ -666,16 +666,6 @@ onMounted(() => {
               {{ employee.code }}
             </span>
           </div>
-          <div class="space-y-2" v-if="employee.additional_notes">
-            <span class="text-brand-light text-base mb-[10px] block"
-              >Additional Notes</span
-            >
-            <div class="bg-gray-50 rounded-[12px] p-4 border border-gray-200">
-              <p class="text-brand-dark text-base font-medium leading-relaxed">
-                {{ employee.additional_notes }}
-              </p>
-            </div>
-          </div>
         </div>
       </div>
 

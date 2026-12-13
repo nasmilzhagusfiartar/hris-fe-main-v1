@@ -464,14 +464,6 @@ const formatText = (text: string) => {
             {{ step3Data.emergency_contact_email || "-" }}
           </p>
         </div>
-        <div class="md:col-span-2" v-if="step3Data.additional_notes">
-          <p class="text-brand-light text-xs font-semibold mb-1">
-            Additional Notes
-          </p>
-          <p class="text-brand-dark text-base font-semibold">
-            {{ step3Data.additional_notes }}
-          </p>
-        </div>
       </div>
     </div>
   </div>
