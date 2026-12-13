@@ -47,6 +47,34 @@ const exporting = ref(false);
 const exportingPayrollExcel = ref(false);
 const exportingPayrollPdf = ref(false);
 
+const toYmdLocal = (d) => {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+};
+const _today = new Date();
+const _thirtyDaysAgo = new Date(_today);
+_thirtyDaysAgo.setDate(_today.getDate() - 30);
+
+const attendanceExportStart = ref(toYmdLocal(_thirtyDaysAgo));
+const attendanceExportEnd = ref(toYmdLocal(_today));
+const attendanceExportError = computed(() => {
+  if (!attendanceExportStart.value || !attendanceExportEnd.value) {
+    return "Start date and end date are required.";
+  }
+  const s = new Date(`${attendanceExportStart.value}T00:00:00`);
+  const e = new Date(`${attendanceExportEnd.value}T00:00:00`);
+  if (e < s) {
+    return "End date must be on or after start date.";
+  }
+  const diffDays = Math.round((e - s) / (1000 * 60 * 60 * 24));
+  if (diffDays > 30) {
+    return "Date range cannot exceed 31 days.";
+  }
+  return "";
+});
+
 const payrollFilters = ref({
   payroll_id: "",
   store_id: "",
@@ -251,7 +279,12 @@ const buildActiveReportExportConfig = (format) => {
   if (tab === "attendance") {
     return {
       url: "/reports/attendance/export",
-      params: { format: ext, period: period.value },
+      params: {
+        format: ext,
+        period: period.value,
+        start_date: attendanceExportStart.value,
+        end_date: attendanceExportEnd.value,
+      },
       defaultFilename: `report-attendance.${ext}`,
     };
   }
@@ -264,13 +297,22 @@ const buildActiveReportExportConfig = (format) => {
   }
   return {
     url: "/reports/attendance/export",
-    params: { format: ext, period: period.value },
+    params: {
+      format: ext,
+      period: period.value,
+      start_date: attendanceExportStart.value,
+      end_date: attendanceExportEnd.value,
+    },
     defaultFilename: `report-attendance.${ext}`,
   };
 };
 
 const exportExcel = async () => {
   if (exportingExcel.value) return;
+  if (activeTab.value === "attendance" && attendanceExportError.value) {
+    toast.error(attendanceExportError.value);
+    return;
+  }
   exportingExcel.value = true;
   try {
     const cfg = buildActiveReportExportConfig("xlsx");
@@ -289,6 +331,10 @@ const exportExcel = async () => {
 
 const exportPdf = async () => {
   if (exporting.value) return;
+  if (activeTab.value === "attendance" && attendanceExportError.value) {
+    toast.error(attendanceExportError.value);
+    return;
+  }
   exporting.value = true;
   try {
     const cfg = buildActiveReportExportConfig("pdf");
@@ -405,53 +451,66 @@ const exportPdf = async () => {
         </div>
       </div>
 
-      <!-- Employee Attendance Summary Table -->
-      <div class="bg-white border border-[#DCDEDD] rounded-[16px] p-6">
-        <div class="flex items-center justify-between mb-4">
+      <!-- Bounded Attendance Summary Export Card -->
+      <div class="bg-white border border-[#DCDEDD] rounded-[16px] p-5 sm:p-6 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div>
-            <h3 class="text-brand-dark text-lg font-bold">Employee Attendance Summary</h3>
-            <p class="text-brand-light text-xs mt-0.5">Summary of present, leave, sick, and absent records</p>
+            <h3 class="text-brand-dark text-lg font-bold">Export Employee Attendance Summary</h3>
+            <p class="text-brand-light text-xs mt-0.5">
+              Select a date range (required, maximum 31 days) to export per-employee attendance summary in Excel or PDF.
+            </p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2.5">
+            <button
+              type="button"
+              :disabled="exportingExcel || Boolean(attendanceExportError)"
+              @click="exportExcel"
+              class="inline-flex items-center gap-2 px-4 py-2.5 rounded-[12px] border border-emerald-600 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 text-sm font-semibold transition-colors disabled:opacity-50 cursor-pointer"
+            >
+              <FileSpreadsheet class="w-4 h-4" />
+              <span>{{ exportingExcel ? "Exporting..." : "Export Excel" }}</span>
+            </button>
+            <button
+              type="button"
+              :disabled="exporting || Boolean(attendanceExportError)"
+              @click="exportPdf"
+              class="inline-flex items-center gap-2 px-4 py-2.5 rounded-[12px] border border-[#2151A0] blue-gradient blue-btn-shadow text-white hover:brightness-110 text-sm font-semibold transition-all disabled:opacity-50 cursor-pointer"
+            >
+              <Download class="w-4 h-4" />
+              <span>{{ exporting ? "Exporting..." : "Export PDF" }}</span>
+            </button>
           </div>
         </div>
 
-        <div class="overflow-x-auto">
-          <table class="w-full text-left border-collapse text-sm">
-            <thead>
-              <tr class="bg-gray-50 border-b border-gray-200 text-xs font-bold text-gray-600 uppercase">
-                <th class="py-3 px-4">Employee</th>
-                <th class="py-3 px-4">Team / Department</th>
-                <th class="py-3 px-4 text-center">Present</th>
-                <th class="py-3 px-4 text-center">Leave / Permission</th>
-                <th class="py-3 px-4 text-center">Sick</th>
-                <th class="py-3 px-4 text-center">Absent</th>
-                <th class="py-3 px-4 text-right">Rate</th>
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-gray-100">
-              <tr v-if="!attendanceReport?.employees_summary?.length">
-                <td colspan="7" class="py-8 text-center text-gray-500">No employee attendance summary data available.</td>
-              </tr>
-              <tr
-                v-for="emp in attendanceReport?.employees_summary || []"
-                :key="emp.employee_id"
-                class="hover:bg-blue-50/30 transition-colors"
-              >
-                <td class="py-3 px-4">
-                  <p class="font-semibold text-gray-900">{{ emp.name }}</p>
-                  <p class="text-xs text-gray-500">{{ emp.employee_code }} • {{ emp.job_title }}</p>
-                </td>
-                <td class="py-3 px-4">
-                  <p class="font-medium text-gray-800">{{ emp.team_name }}</p>
-                  <p class="text-xs text-gray-500">{{ emp.department }}</p>
-                </td>
-                <td class="py-3 px-4 text-center font-semibold text-emerald-700">{{ (emp.present || 0) + (emp.late || 0) }}</td>
-                <td class="py-3 px-4 text-center font-semibold text-blue-600">{{ emp.permission }}</td>
-                <td class="py-3 px-4 text-center font-semibold text-purple-600">{{ emp.sick }}</td>
-                <td class="py-3 px-4 text-center font-semibold text-red-600">{{ emp.absent }}</td>
-                <td class="py-3 px-4 text-right font-bold text-gray-900">{{ emp.attendance_rate }}%</td>
-              </tr>
-            </tbody>
-          </table>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end">
+          <div>
+            <label class="block text-xs font-semibold text-gray-600 mb-1">Start Date *</label>
+            <input
+              v-model="attendanceExportStart"
+              type="date"
+              :max="attendanceExportEnd || undefined"
+              required
+              class="w-full px-3 py-2 text-sm border border-[#DCDEDD] rounded-[12px] bg-white focus:outline-none focus:border-[#0C51D9]"
+            />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-gray-600 mb-1">End Date *</label>
+            <input
+              v-model="attendanceExportEnd"
+              type="date"
+              :min="attendanceExportStart || undefined"
+              required
+              class="w-full px-3 py-2 text-sm border border-[#DCDEDD] rounded-[12px] bg-white focus:outline-none focus:border-[#0C51D9]"
+            />
+          </div>
+          <div class="sm:col-span-2">
+            <p v-if="attendanceExportError" class="text-xs font-semibold text-red-600">
+              {{ attendanceExportError }}
+            </p>
+            <p v-else class="text-xs text-gray-500">
+              Exports follow your role location scope (max 31 days per file).
+            </p>
+          </div>
         </div>
       </div>
     </div>
