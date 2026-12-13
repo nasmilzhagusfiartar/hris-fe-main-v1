@@ -39,8 +39,7 @@ const meta = ref({
 
 const roleOptions = [
   { value: "", label: "All Roles" },
-  { value: "super-admin", label: "Super Admin" },
-  { value: "security", label: "Security" },
+  { value: "admin", label: "Admin" },
   { value: "hr", label: "HR" },
   { value: "finance", label: "Finance" },
   { value: "manager", label: "Manager" },
