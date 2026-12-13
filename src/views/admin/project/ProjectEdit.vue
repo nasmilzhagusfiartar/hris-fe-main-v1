@@ -728,55 +728,6 @@ onMounted(async () => {
           </div>
         </div>
 
-        <!-- Settings Section -->
-        <div class="bg-white border border-[#DCDEDD] rounded-[20px] p-6">
-          <div class="flex items-center gap-3 mb-5">
-            <div
-              class="w-12 h-12 bg-orange-50 rounded-[12px] flex items-center justify-center"
-            >
-              <Settings class="w-6 h-6 text-orange-600" />
-            </div>
-            <div>
-              <h3 class="text-brand-dark text-xl font-bold">
-                Budget
-              </h3>
-              <p class="text-brand-light text-sm font-normal">
-                Optional budget and sales target
-              </p>
-            </div>
-          </div>
-
-          <div class="space-y-5">
-            <div>
-              <Input
-                id="budget"
-                name="budget"
-                type="text"
-                v-model="form.budget"
-                label="Budget (Optional)"
-                placeholder="e.g., 15.000.000"
-                :error="error?.budget?.join(', ')"
-              >
-                <template #icon> Rp </template>
-              </Input>
-            </div>
-
-            <div v-if="supportsSalesTarget">
-              <Input
-                id="target_sales"
-                name="target_sales"
-                type="text"
-                v-model="form.target_sales"
-                label="Target Sales (Optional)"
-                placeholder="e.g., 50.000.000"
-                :error="error?.target_sales?.join(', ')"
-              >
-                <template #icon> Rp </template>
-              </Input>
-            </div>
-          </div>
-        </div>
-
         <!-- Submit Buttons -->
         <div class="flex items-center justify-end gap-3">
           <button

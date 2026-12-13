@@ -2,6 +2,7 @@
 import { computed } from "vue";
 import { useAuthStore } from "@/stores/auth";
 import { can } from "@/helpers/permissionHelper";
+import { FEATURES } from "@/config/features";
 import Statistics from "@/components/admin/dashboard/Statistics.vue";
 import EmployeeStatistics from "@/components/admin/dashboard/EmployeeStatistics.vue";
 import SecurityStatistics from "@/components/admin/dashboard/SecurityStatistics.vue";
@@ -56,7 +57,7 @@ const hasDashboardPermission = computed(() => {
       <div class="space-y-6">
         <FinanceStatistics />
         <UpcomingEvents v-if="can('project-list')" />
-        <SearchSection v-if="hasDashboardPermission" />
+        <SearchSection v-if="FEATURES.globalSearch && hasDashboardPermission" />
       </div>
     </template>
 
@@ -73,7 +74,7 @@ const hasDashboardPermission = computed(() => {
       <div class="space-y-6">
         <Statistics />
         <UpcomingEvents v-if="can('project-list')" />
-        <SearchSection />
+        <SearchSection v-if="FEATURES.globalSearch" />
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
           <LatestEmployees v-if="can('employee-list')" />
           <LatestTeams v-if="can('team-list')" />
