@@ -30,7 +30,6 @@ import { useAuthStore } from "@/stores/auth";
 import { useToastStore } from "@/stores/toast";
 import { can } from "@/helpers/permissionHelper";
 import { FEATURES } from "@/config/features";
-import { getImageUrl, handleImageError } from "@/helpers/imageHelper";
 import { formatIndonesianPhone } from "@/utils/phoneFormat";
 import { useDismissibleModal } from "@/composables/useDismissibleModal";
 import {
@@ -55,11 +54,6 @@ const location = ref(null);
 const locationProjects = ref([]);
 const projectsMeta = ref({ current_page: 1, last_page: 1, per_page: 10, total: 0, from: 0, to: 0 });
 const loadingProjects = ref(false);
-const locationVendors = ref([]);
-const vendorsMeta = ref({ current_page: 1, last_page: 1, per_page: 10, total: 0, from: 0, to: 0 });
-const totalVendorsCount = ref(0);
-const totalVendorEmployees = ref(0);
-const loadingVendors = ref(false);
 const activeTab = ref(FEATURES.teams ? "teams" : "projects");
 const loading = ref(true);
 const forbidden = ref(false);
@@ -115,34 +109,6 @@ const loadLocationProjects = async (storeId, page = 1) => {
   }
 };
 
-const loadLocationVendors = async (storeId, page = 1) => {
-  if (!storeId) return;
-  loadingVendors.value = true;
-  try {
-    const res = await axiosInstance.get(`/stores/${storeId}/vendors`, {
-      params: { page, row_per_page: 10 },
-    });
-    const payload = res.data?.data || {};
-    locationVendors.value = Array.isArray(payload.vendors) ? payload.vendors : [];
-    totalVendorsCount.value = Number(payload.total_vendors || locationVendors.value.length);
-    totalVendorEmployees.value = Number(payload.total_vendor_employees || 0);
-    vendorsMeta.value = payload.meta || {
-      current_page: page,
-      last_page: 1,
-      per_page: 10,
-      total: totalVendorsCount.value,
-      from: locationVendors.value.length ? 1 : 0,
-      to: locationVendors.value.length,
-    };
-  } catch {
-    locationVendors.value = [];
-    totalVendorsCount.value = 0;
-    totalVendorEmployees.value = 0;
-  } finally {
-    loadingVendors.value = false;
-  }
-};
-
 const loadLocation = async () => {
   loading.value = true;
   forbidden.value = false;
@@ -151,10 +117,7 @@ const loadLocation = async () => {
     location.value = data;
     selectedHeadUserId.value = data?.head_user_id ? String(data.head_user_id) : "";
     if (data?.id) {
-      await Promise.all([
-        loadLocationProjects(data.id),
-        loadLocationVendors(data.id),
-      ]);
+      await loadLocationProjects(data.id);
     }
   } catch (err) {
     if (err?.response?.status === 403) {
@@ -426,18 +389,6 @@ onMounted(loadLocation);
             >
               Projects &amp; Events ({{ locationProjects.length }})
             </button>
-            <button
-              type="button"
-              @click="activeTab = 'vendors'"
-              :class="
-                activeTab === 'vendors'
-                  ? 'bg-[#0C51D9] text-white'
-                  : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-              "
-              class="px-4 py-2 rounded-xl text-sm font-semibold transition-colors cursor-pointer"
-            >
-              Vendors ({{ locationVendors.length }})
-            </button>
           </div>
 
           <div class="flex flex-wrap items-center gap-2">
@@ -514,76 +465,6 @@ onMounted(loadLocation);
           <p v-else class="text-sm text-gray-500 italic py-6 text-center">
             No teams created in this location yet.
           </p>
-        </template>
-
-        <!-- Vendors Tab Content -->
-        <template v-else-if="activeTab === 'vendors'">
-          <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h3 class="text-lg font-bold text-brand-dark">
-                Vendors in {{ location.name }}
-              </h3>
-              <p class="text-sm text-gray-500">
-                Active vendor / brand sales counters assigned to this location ({{ totalVendorEmployees }} staff across {{ totalVendorsCount }} vendors)
-              </p>
-            </div>
-          </div>
-
-          <div v-if="loadingVendors" class="py-8 text-center text-sm text-gray-500">
-            Loading vendors...
-          </div>
-
-          <div
-            v-else-if="locationVendors.length > 0"
-            class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"
-          >
-            <div
-              v-for="vendor in locationVendors"
-              :key="vendor.vendor_name"
-              class="p-5 rounded-2xl border border-[#DCDEDD] bg-white space-y-3"
-            >
-              <div class="flex items-center justify-between gap-2 pb-3 border-b border-gray-100">
-                <h4 class="text-base font-bold text-brand-dark truncate">{{ vendor.vendor_name }}</h4>
-                <span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200 shrink-0">
-                  {{ vendor.count }} {{ vendor.count === 1 ? "Sales Counter" : "Sales Counters" }}
-                </span>
-              </div>
-
-              <ul class="space-y-2">
-                <li
-                  v-for="emp in vendor.employees"
-                  :key="emp.id"
-                  class="flex items-center justify-between gap-2 text-sm"
-                >
-                  <RouterLink
-                    :to="{ name: 'admin.employees.detail', params: { id: emp.id } }"
-                    class="flex items-center gap-2.5 min-w-0 font-medium text-brand-dark hover:text-[#0C51D9]"
-                  >
-                    <img
-                      :src="getImageUrl(emp.profile_photo, emp.name || 'Employee')"
-                      :alt="emp.name"
-                      @error="handleImageError($event, emp.name || 'Employee')"
-                      class="w-7 h-7 rounded-full object-cover border border-[#DCDEDD] shrink-0"
-                    />
-                    <span class="truncate">{{ emp.name }}</span>
-                  </RouterLink>
-                  <span class="text-xs text-gray-400 font-mono shrink-0">{{ emp.code }}</span>
-                </li>
-              </ul>
-            </div>
-          </div>
-          <p v-else class="text-sm text-gray-500 italic py-6 text-center">
-            No active vendor sales counters assigned to this location yet.
-          </p>
-
-          <div v-if="vendorsMeta.last_page > 1" class="mt-5">
-            <Pagination
-              :meta="vendorsMeta"
-              :loading="loadingVendors"
-              item-label="vendors"
-              @page-change="(p) => loadLocationVendors(location.id, p)"
-            />
-          </div>
         </template>
 
         <!-- Projects Tab Content -->
