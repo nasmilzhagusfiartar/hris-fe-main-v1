@@ -100,7 +100,6 @@ const router = createRouter({
       component: EmployeeCreateLayout,
       meta: {
         requiresAuth: true,
-        roles: ['manager', 'admin', 'hr'],
         permission: 'employee-create',
       },
       children: [
@@ -206,10 +205,14 @@ router.beforeEach(async (to, from, next) => {
           return next({ name: 'admin.dashboard' })
         }
 
-        if (Array.isArray(to.meta.roles) && to.meta.roles.length > 0) {
-          const hasRole = to.meta.roles.some(role => userRoles.includes(role.toLowerCase()))
-          const hasPerm = to.meta.permission ? userPermissions.includes(to.meta.permission) : false
-          if (!hasRole && !hasPerm) {
+        if (to.meta.allowAssignedStoreManager) {
+          const hasStorePerm = to.meta.permission ? userPermissions.includes(to.meta.permission) : false
+          const isOwnStoreManager =
+            userRoles.includes('manager') &&
+            Boolean(authStore.user?.is_store_head) &&
+            authStore.user?.headed_store_id != null &&
+            String(to.params.id) === String(authStore.user.headed_store_id)
+          if (!hasStorePerm && !isOwnStoreManager) {
             const toast = useToastStore()
             toast.error(i18n.global.t('common.noAccess'))
             return next({ name: 'admin.dashboard' })

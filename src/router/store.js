@@ -19,7 +19,6 @@ export default [
     component: StoreList,
     meta: {
       requiresAuth: true,
-      roles: ["super-admin", "admin", "hr", "finance"],
       permission: "store-list",
     },
   },
@@ -29,7 +28,6 @@ export default [
     component: StoreList,
     meta: {
       requiresAuth: true,
-      roles: ["super-admin", "admin", "hr", "finance"],
       permission: "store-list",
     },
   },
@@ -39,8 +37,8 @@ export default [
     component: LocationDetail,
     meta: {
       requiresAuth: true,
-      roles: ["super-admin", "admin", "hr", "finance", "manager"],
       permission: "store-list",
+      allowAssignedStoreManager: true,
     },
   },
 ];

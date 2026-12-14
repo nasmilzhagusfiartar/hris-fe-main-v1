@@ -19,7 +19,6 @@ export default [
         component: ProjectCreate,
         meta: {
             requiresAuth: true,
-            roles: ['super-admin', 'admin', 'hr', 'manager'],
             permission: 'project-create',
         },
     },
@@ -29,7 +28,6 @@ export default [
         component: ProjectEdit,
         meta: {
             requiresAuth: true,
-            roles: ['super-admin', 'admin', 'hr', 'manager'],
             permission: 'project-edit',
         },
     },

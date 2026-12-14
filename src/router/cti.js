@@ -11,7 +11,6 @@ export default [
         component: () => import('@/views/admin/cti/BrandProtection.vue'),
         meta: {
           requiresAuth: true,
-          roles: ['admin', 'security', 'manager', 'hr', 'finance', 'employee'],
           permission: 'cti-menu',
         },
       },
@@ -21,7 +20,6 @@ export default [
         component: () => import('@/views/admin/cti/AuditUser.vue'),
         meta: {
           requiresAuth: true,
-          roles: ['admin', 'security'],
           permission: 'audit-log.view',
         },
       },

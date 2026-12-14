@@ -9,7 +9,6 @@ export default [
         component: AttendanceList,
         meta: {
             requiresAuth: true,
-            roles: ['manager', 'admin', 'hr', 'finance'],
             permission: 'attendance-list',
         },
     },

@@ -20,7 +20,6 @@ export default [
         component: TeamCreate,
         meta: {
             requiresAuth: true,
-            roles: ['super-admin', 'manager', 'admin', 'hr'],
             permission: 'team-create',
         },
     },

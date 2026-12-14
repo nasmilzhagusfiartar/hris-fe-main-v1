@@ -6,7 +6,7 @@ export default [
         name: 'admin.reports',
         component: ReportsDashboard,
         meta: {
-            roles: ['manager', 'admin', 'hr', 'finance'],
+            requiresAuth: true,
             permission: 'report-view',
         },
     },

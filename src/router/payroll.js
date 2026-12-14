@@ -20,7 +20,6 @@ export default [
         component: PayrollCreate,
         meta: {
             requiresAuth: true,
-            roles: ['super-admin', 'admin', 'finance'],
             permission: 'payroll-create',
         },
     },
