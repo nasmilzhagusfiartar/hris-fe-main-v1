@@ -39,7 +39,6 @@ import {
 import { getStatusConfig, formatLeaveType } from "@/utils/attendanceUtils";
 import AttendanceStatsCards from "@/components/employee/attendance/AttendanceStatsCards.vue";
 import LeaveRequestSuccessModal from "@/components/employee/attendance/LeaveRequestSuccessModal.vue";
-import WeeklyAttendanceCard from "@/components/common/WeeklyAttendanceCard.vue";
 
 const attendanceStore = useAttendanceStore();
 const { loading: attendanceLoading, attendances, statistics } = storeToRefs(attendanceStore);
@@ -240,9 +239,6 @@ onMounted(async () => {
       :statistics="statistics"
       :pending-requests-count="pendingRequestsCount"
     />
-
-    <!-- Weekly Attendance View -->
-    <WeeklyAttendanceCard mode="self" />
 
     <!-- Content Grid -->
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
