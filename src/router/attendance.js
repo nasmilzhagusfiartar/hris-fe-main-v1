@@ -1,12 +1,8 @@
-import ClockInOut from '@/views/employee/ClockInOut.vue';
-import MyAttendance from '@/views/employee/MyAttendance.vue';
-import AttendanceList from '@/views/admin/attendance/AttendanceList.vue';
-
 export default [
     {
         path: 'attendances',
         name: 'admin.attendances',
-        component: AttendanceList,
+        component: () => import('@/views/admin/attendance/AttendanceList.vue'),
         meta: {
             requiresAuth: true,
             permission: 'attendance-list',
@@ -15,7 +11,7 @@ export default [
     {
         path: 'attendance/my-attendances',
         name: 'employee.attendance.my-attendances',
-        component: MyAttendance,
+        component: () => import('@/views/employee/MyAttendance.vue'),
         meta: {
             requiresAuth: true,
             permission: 'attendance-my-attendances',
@@ -24,7 +20,7 @@ export default [
     {
         path: 'attendance/clock',
         name: 'employee.attendance.clock',
-        component: ClockInOut,
+        component: () => import('@/views/employee/ClockInOut.vue'),
         meta: {
             requiresAuth: true,
             permission: 'attendance-check-in',

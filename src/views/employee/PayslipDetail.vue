@@ -4,6 +4,7 @@ import { useI18n } from "vue-i18n";
 import { useRoute, useRouter } from "vue-router";
 import { usePayrollStore } from "@/stores/payroll";
 import { useAuthStore } from "@/stores/auth";
+import { downloadFile } from "@/utils/downloadFile";
 import {
   ArrowLeft,
   Download,
@@ -40,7 +41,6 @@ onMounted(async () => {
 
 const handleDownload = async () => {
   try {
-    const { downloadFile } = await import("@/utils/downloadFile");
     await downloadFile(`/my-payslips/${route.params.id}/download`, {
       defaultFilename: `payslip-${route.params.id}.pdf`,
       mimeType: "application/pdf",

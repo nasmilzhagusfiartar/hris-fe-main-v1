@@ -1,14 +1,8 @@
-import PayrollDashboard from '@/views/admin/payroll/PayrollDashboard.vue';
-import PayrollCreate from '@/views/admin/payroll/PayrollCreate.vue';
-import PayrollDetail from '@/views/admin/payroll/PayrollDetail.vue';
-import MyPayslips from '@/views/employee/MyPayslips.vue';
-import PayslipDetail from '@/views/employee/PayslipDetail.vue';
-
 export default [
     {
         path: 'payroll',
         name: 'admin.payroll.dashboard',
-        component: PayrollDashboard,
+        component: () => import('@/views/admin/payroll/PayrollDashboard.vue'),
         meta: {
             requiresAuth: true,
             permission: 'payroll-list',
@@ -17,7 +11,7 @@ export default [
     {
         path: 'payroll/create',
         name: 'admin.payroll.create',
-        component: PayrollCreate,
+        component: () => import('@/views/admin/payroll/PayrollCreate.vue'),
         meta: {
             requiresAuth: true,
             permission: 'payroll-create',
@@ -26,7 +20,7 @@ export default [
     {
         path: 'payroll/:id',
         name: 'admin.payroll.detail',
-        component: PayrollDetail,
+        component: () => import('@/views/admin/payroll/PayrollDetail.vue'),
         meta: {
             requiresAuth: true,
             permission: 'payroll-list',
@@ -35,7 +29,7 @@ export default [
     {
         path: 'my-payslips',
         name: 'employee.payslips',
-        component: MyPayslips,
+        component: () => import('@/views/employee/MyPayslips.vue'),
         meta: {
             requiresAuth: true,
             permission: 'profile-view',
@@ -44,7 +38,7 @@ export default [
     {
         path: 'my-payslips/:id',
         name: 'employee.payslips.detail',
-        component: PayslipDetail,
+        component: () => import('@/views/employee/PayslipDetail.vue'),
         meta: {
             requiresAuth: true,
             permission: 'profile-view',

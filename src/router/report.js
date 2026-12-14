@@ -1,10 +1,8 @@
-import ReportsDashboard from '@/views/admin/report/ReportsDashboard.vue';
-
 export default [
     {
         path: 'reports',
         name: 'admin.reports',
-        component: ReportsDashboard,
+        component: () => import('@/views/admin/report/ReportsDashboard.vue'),
         meta: {
             requiresAuth: true,
             permission: 'report-view',

@@ -3,9 +3,7 @@ import { ref, onMounted, computed, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRoute, useRouter } from "vue-router";
 import { usePayrollStore } from "@/stores/payroll";
-import { useOptionStore } from "@/stores/option";
 import { useToastStore } from "@/stores/toast";
-import { storeToRefs } from "pinia";
 import {
   ArrowLeft,
   Users,
@@ -30,8 +28,6 @@ const { t, locale } = useI18n();
 const route = useRoute();
 const router = useRouter();
 const payrollStore = usePayrollStore();
-const optionStore = useOptionStore();
-const { departments } = storeToRefs(optionStore);
 const toast = useToastStore();
 
 const expandedRowId = ref(null);
@@ -92,7 +88,6 @@ const loading = ref(true);
 const loadingStatistics = ref(true);
 const loadingDetails = ref(false);
 const searchQuery = ref("");
-const departmentFilter = ref("");
 const positionFilter = ref("");
 const showMarkAsPaidModal = ref(false);
 const paymentDate = ref(new Date().toISOString().split("T")[0]);
@@ -128,9 +123,6 @@ const fetchPayrollDetails = async (page = 1) => {
     const filterParams = {};
     if (searchQuery.value) {
       filterParams.search = searchQuery.value;
-    }
-    if (departmentFilter.value) {
-      filterParams.department_id = departmentFilter.value;
     }
     if (positionFilter.value) {
       filterParams.position = positionFilter.value;
@@ -228,8 +220,8 @@ watch(
   }, 300)
 );
 
-// Watch for department & position filter changes
-watch([departmentFilter, positionFilter], () => {
+// Watch for position filter changes
+watch(positionFilter, () => {
   pagination.value.current_page = 1;
   fetchPayrollDetails(1);
 });

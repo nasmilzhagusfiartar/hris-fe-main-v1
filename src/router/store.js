@@ -1,5 +1,3 @@
-import StoreList from "@/views/admin/store/StoreList.vue";
-import LocationDetail from "@/views/admin/store/LocationDetail.vue";
 import { FEATURES } from "@/config/features";
 
 export default [
@@ -21,7 +19,7 @@ export default [
   {
     path: "stores",
     name: "admin.stores",
-    component: StoreList,
+    component: () => import("@/views/admin/store/StoreList.vue"),
     meta: {
       requiresAuth: true,
       permission: "store-list",
@@ -30,7 +28,7 @@ export default [
   {
     path: "locations",
     name: "admin.locations",
-    component: StoreList,
+    component: () => import("@/views/admin/store/StoreList.vue"),
     meta: {
       requiresAuth: true,
       permission: "store-list",
@@ -39,7 +37,7 @@ export default [
   {
     path: "locations/:id",
     name: "admin.locations.detail",
-    component: LocationDetail,
+    component: () => import("@/views/admin/store/LocationDetail.vue"),
     meta: {
       requiresAuth: true,
       permission: "store-list",

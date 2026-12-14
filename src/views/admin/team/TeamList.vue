@@ -17,10 +17,6 @@ const teamStore = useTeamStore();
 const { teams, meta, loading, success } = storeToRefs(teamStore);
 const { fetchTeamsPaginated } = teamStore;
 
-const optionStore = useOptionStore();
-const { departments } = storeToRefs(optionStore);
-const { fetchDepartments } = optionStore;
-
 const storeStore = useStoreStore();
 const { stores } = storeToRefs(storeStore);
 
@@ -33,7 +29,6 @@ const filters = ref({
   search: "",
   store_id: "",
   status: "",
-  department: "",
 });
 
 const storeOptions = computed(() =>
@@ -55,7 +50,6 @@ const activeFilterCount = computed(() => {
   if (filters.value.search?.trim()) count++;
   if (filters.value.store_id) count++;
   if (filters.value.status) count++;
-  if (filters.value.department) count++;
   return count;
 });
 
@@ -64,7 +58,6 @@ const resetFilters = () => {
     search: "",
     store_id: "",
     status: "",
-    department: "",
   };
 };
 
