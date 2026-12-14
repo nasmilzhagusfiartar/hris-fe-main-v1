@@ -264,7 +264,12 @@ onMounted(loadLocation);
               </div>
               <div class="flex flex-wrap items-center gap-4 text-sm text-gray-600">
                 <span v-if="location.code" class="font-mono text-xs bg-gray-100 px-2 py-0.5 rounded">{{ location.code }}</span>
-                <span class="font-semibold">{{ location.brand }}</span>
+                <span
+                  v-if="location.brand && !['Toys City', 'PT Toys City'].includes(location.brand)"
+                  class="font-semibold"
+                >
+                  {{ location.brand }}
+                </span>
                 <span class="inline-flex items-center gap-1">
                   <MapPin class="w-4 h-4 text-gray-400" />
                   {{ location.city }}
@@ -362,12 +367,14 @@ onMounted(loadLocation);
         </div>
       </div>
 
-      <!-- Tabs: Teams & Projects in Location -->
+      <!-- Tabs (when Teams enabled) or Projects & Events Section Header -->
       <div class="bg-white border border-[#DCDEDD] rounded-[20px] p-6">
-        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-gray-200 pb-4 mb-5">
+        <div
+          v-if="FEATURES.teams"
+          class="flex flex-wrap items-center justify-between gap-3 border-b border-gray-200 pb-4 mb-5"
+        >
           <div class="flex items-center gap-2">
             <button
-              v-if="FEATURES.teams"
               type="button"
               @click="activeTab = 'teams'"
               :class="
@@ -396,7 +403,7 @@ onMounted(loadLocation);
 
           <div class="flex flex-wrap items-center gap-2">
             <button
-              v-if="FEATURES.teams && activeTab === 'teams' && location.type === 'store' && can('team-create')"
+              v-if="activeTab === 'teams' && location.type === 'store' && can('team-create')"
               type="button"
               :disabled="generatingTeams"
               @click="showGenerateTeamsModal = true"
@@ -406,7 +413,7 @@ onMounted(loadLocation);
               <span>Generate Default Teams</span>
             </button>
             <button
-              v-if="FEATURES.teams && activeTab === 'teams' && can('team-create')"
+              v-if="activeTab === 'teams' && can('team-create')"
               type="button"
               @click="router.push({ name: 'admin.team.create', query: { store_id: location.id } })"
               class="btn-primary rounded-[12px] border border-[#2151A0] blue-gradient blue-btn-shadow hover:brightness-110 px-4 py-2.5 text-white text-sm font-semibold inline-flex items-center gap-2 cursor-pointer"
@@ -426,8 +433,35 @@ onMounted(loadLocation);
           </div>
         </div>
 
+        <!-- Plain Section Header when Teams is disabled (no single-tab bar) -->
+        <div
+          v-else
+          class="flex flex-wrap items-center justify-between gap-3 border-b border-gray-200 pb-4 mb-5"
+        >
+          <div>
+            <div class="flex items-center gap-2">
+              <h3 class="text-lg font-bold text-brand-dark">Projects &amp; Events</h3>
+              <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-50 text-[#0C51D9]">
+                {{ locationProjects.length }}
+              </span>
+            </div>
+            <p class="text-sm text-gray-500 mt-0.5">
+              Store events, exhibitions, stock opname, and operational projects for this location
+            </p>
+          </div>
+          <button
+            v-if="can('project-create')"
+            type="button"
+            @click="router.push({ name: 'admin.projects.create', query: { store_id: location.id } })"
+            class="btn-primary rounded-[12px] border border-[#2151A0] blue-gradient blue-btn-shadow hover:brightness-110 px-4 py-2.5 text-white text-sm font-semibold inline-flex items-center gap-2 cursor-pointer"
+          >
+            <Plus class="w-4 h-4" />
+            <span>Add Project</span>
+          </button>
+        </div>
+
         <!-- Teams Tab Content -->
-        <template v-if="activeTab === 'teams'">
+        <template v-if="FEATURES.teams && activeTab === 'teams'">
           <div class="mb-4">
             <h3 class="text-lg font-bold text-brand-dark">Teams in {{ location.name }}</h3>
             <p class="text-sm text-gray-500">Click a team to manage its team lead and members</p>
@@ -472,7 +506,7 @@ onMounted(loadLocation);
 
         <!-- Projects Tab Content -->
         <template v-else>
-          <div class="mb-4">
+          <div v-if="FEATURES.teams" class="mb-4">
             <h3 class="text-lg font-bold text-brand-dark">
               Projects &amp; Events in {{ location.name }}
             </h3>
