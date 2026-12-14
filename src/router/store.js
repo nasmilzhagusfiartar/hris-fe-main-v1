@@ -1,15 +1,20 @@
 import StoreList from "@/views/admin/store/StoreList.vue";
 import LocationDetail from "@/views/admin/store/LocationDetail.vue";
-import DepartmentList from "@/views/admin/department/DepartmentList.vue";
+import { FEATURES } from "@/config/features";
 
 export default [
   {
     path: "departments",
     name: "admin.departments",
-    component: DepartmentList,
+    component: () => import("@/views/admin/department/DepartmentList.vue"),
+    beforeEnter: () => {
+      if (!FEATURES.departmentsCrud) {
+        return { name: "admin.dashboard" };
+      }
+      return true;
+    },
     meta: {
       requiresAuth: true,
-      roles: ["super-admin", "admin", "hr"],
       permission: "department-list",
     },
   },
