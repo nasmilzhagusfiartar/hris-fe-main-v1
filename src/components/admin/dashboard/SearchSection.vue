@@ -111,22 +111,26 @@ const menuCatalog = computed(() => {
       route: { name: "admin.employees.create" },
       permission: "employee-create",
     },
-    {
-      id: "menu-teams",
-      title: "Our Teams",
-      subtitle: `Management • ${getPageSubtitle("admin_teams", can, canOneOf)}`,
-      keywords: ["teams", "department", "division", "organization"],
-      route: { name: "admin.teams" },
-      permission: "team-menu",
-    },
-    {
-      id: "menu-team-create",
-      title: "Create New Team",
-      subtitle: "Form • Create a new team or organizational unit",
-      keywords: ["create team", "add team", "new team"],
-      route: { name: "admin.team.create" },
-      permission: "team-create",
-    },
+    ...(FEATURES.teams
+      ? [
+          {
+            id: "menu-teams",
+            title: "Our Teams",
+            subtitle: `Management • ${getPageSubtitle("admin_teams", can, canOneOf)}`,
+            keywords: ["teams", "department", "division", "organization"],
+            route: { name: "admin.teams" },
+            permission: "team-menu",
+          },
+          {
+            id: "menu-team-create",
+            title: "Create New Team",
+            subtitle: "Form • Create a new team or organizational unit",
+            keywords: ["create team", "add team", "new team"],
+            route: { name: "admin.team.create" },
+            permission: "team-create",
+          },
+        ]
+      : []),
     {
       id: "menu-attendances",
       title: "Attendance & Leave",

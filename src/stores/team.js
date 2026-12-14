@@ -2,6 +2,7 @@ import { defineStore } from "pinia";
 import { axiosInstance } from '@/plugins/axios';
 import { handleError } from "@/helpers/errorHelper";
 import { toFormData } from "@/utils/formDataHelper";
+import { FEATURES } from "@/config/features";
 
 export const useTeamStore = defineStore("team", {
     state: () => ({
@@ -46,6 +47,10 @@ export const useTeamStore = defineStore("team", {
 
     actions: {
         async fetchTeams(params) {
+            if (!FEATURES.teams) {
+                this.teams = [];
+                return;
+            }
             this.loading = true
 
             try {
@@ -60,6 +65,10 @@ export const useTeamStore = defineStore("team", {
         },
 
         async fetchTeamsPaginated(params) {
+            if (!FEATURES.teams) {
+                this.teams = [];
+                return;
+            }
             this.loading = true;
 
             try {
@@ -75,6 +84,7 @@ export const useTeamStore = defineStore("team", {
         },
 
         async fetchTeam(id) {
+            if (!FEATURES.teams) return null;
             this.loading = true;
 
             try {
@@ -142,6 +152,10 @@ export const useTeamStore = defineStore("team", {
 
 
         async fetchLatestTeams() {
+            if (!FEATURES.teams) {
+                this.latestTeams = [];
+                return;
+            }
             this.loadingLatest = true;
 
             try {
@@ -158,6 +172,7 @@ export const useTeamStore = defineStore("team", {
         },
 
         async fetchStatistics() {
+            if (!FEATURES.teams) return;
             this.loadingStatistics = true;
             this.error = null;
 
@@ -173,6 +188,7 @@ export const useTeamStore = defineStore("team", {
         },
 
         async fetchTeamStatistics(teamId) {
+            if (!FEATURES.teams) return;
             this.loadingTeamStatistics = true;
             this.error = null;
 

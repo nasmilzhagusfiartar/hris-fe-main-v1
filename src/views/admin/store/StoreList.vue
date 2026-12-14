@@ -25,6 +25,7 @@ import { useTeamStore } from "@/stores/team";
 import { useEmployeeStore } from "@/stores/employee";
 import { useToastStore } from "@/stores/toast";
 import { can } from "@/helpers/permissionHelper";
+import { FEATURES } from "@/config/features";
 import { translateApiMessage } from "@/utils/apiMessage";
 import { useDismissibleModal } from "@/composables/useDismissibleModal";
 import Pagination from "@/components/common/Pagination.vue";
@@ -55,6 +56,7 @@ const teamFilters = ref({
 });
 
 const loadAllTeams = async () => {
+  if (!FEATURES.teams) return;
   await teamStore.fetchTeamsPaginated({
     ...teamServerOptions.value,
     search: teamFilters.value.search || undefined,
@@ -64,11 +66,13 @@ const loadAllTeams = async () => {
 };
 
 const handleTeamPageChange = (page) => {
+  if (!FEATURES.teams) return;
   teamServerOptions.value.page = page;
   loadAllTeams();
 };
 
 const handleTeamPerPageChange = (perPage) => {
+  if (!FEATURES.teams) return;
   teamServerOptions.value.row_per_page = perPage;
   teamServerOptions.value.page = 1;
   loadAllTeams();
@@ -77,6 +81,7 @@ const handleTeamPerPageChange = (perPage) => {
 watch(
   teamFilters,
   debounce(() => {
+    if (!FEATURES.teams) return;
     if (activeTab.value === "teams") {
       teamServerOptions.value.page = 1;
       loadAllTeams();
@@ -86,6 +91,10 @@ watch(
 );
 
 watch(activeTab, (tab) => {
+  if (!FEATURES.teams) {
+    activeTab.value = "locations";
+    return;
+  }
   if (tab === "teams") {
     loadAllTeams();
   }
@@ -95,6 +104,7 @@ const BRANDS = ["Toys City", "Intex Indonesia"];
 const expandedStoreId = ref(null);
 
 const toggleExpandStore = (storeId) => {
+  if (!FEATURES.teams) return;
   expandedStoreId.value = expandedStoreId.value === storeId ? null : storeId;
 };
 
@@ -282,8 +292,8 @@ onMounted(async () => {
 
 <template>
   <div class="space-y-6">
-    <!-- Tabs: Locations | All Teams -->
-    <div class="flex items-center gap-2 border-b border-[#DCDEDD] pb-3">
+    <!-- Tabs: Locations | All Teams (only shown when Teams feature is enabled) -->
+    <div v-if="FEATURES.teams && can('team-list')" class="flex items-center gap-2 border-b border-[#DCDEDD] pb-3">
       <button
         type="button"
         @click="activeTab = 'locations'"
@@ -297,7 +307,6 @@ onMounted(async () => {
         Locations
       </button>
       <button
-        v-if="can('team-list')"
         type="button"
         @click="activeTab = 'teams'"
         :class="
@@ -312,7 +321,7 @@ onMounted(async () => {
     </div>
 
     <!-- TAB 1: LOCATIONS -->
-    <template v-if="activeTab === 'locations'">
+    <template v-if="!FEATURES.teams || activeTab === 'locations'">
     <!-- Toolbar / Filters -->
     <div class="bg-white border border-[#DCDEDD] rounded-[20px] p-4 sm:p-5 space-y-4">
       <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-3 items-center">
@@ -396,7 +405,7 @@ onMounted(async () => {
               <th class="p-4 font-bold">Location</th>
               <th class="p-4 font-bold">Type / Brand</th>
               <th class="p-4 font-bold">{{ t("store.city") }}</th>
-              <th class="p-4 font-bold">Head / Teams</th>
+              <th class="p-4 font-bold">{{ FEATURES.teams ? "Head / Teams" : "Head" }}</th>
               <th class="p-4 font-bold">{{ t("store.activeEmployees") }}</th>
               <th class="p-4 font-bold">{{ t("store.status") }}</th>
               <th class="p-4 font-bold text-right">{{ t("store.actions") }}</th>
@@ -450,9 +459,9 @@ onMounted(async () => {
                       {{ item.head.name }}
                     </p>
                     <p v-else class="text-xs text-gray-400">
-                      {{ item.type === 'head_office' ? 'Central Office' : 'No Head assigned' }}
+                      {{ FEATURES.teams ? (item.type === 'head_office' ? 'Central Office' : 'No Head assigned') : '-' }}
                     </p>
-                    <div>
+                    <div v-if="FEATURES.teams">
                       <button
                         type="button"
                         @click="toggleExpandStore(item.id)"
@@ -512,7 +521,7 @@ onMounted(async () => {
               </tr>
 
               <!-- Expanded Teams Row for Location -->
-              <tr v-if="expandedStoreId === item.id" class="bg-blue-50/20">
+              <tr v-if="FEATURES.teams && expandedStoreId === item.id" class="bg-blue-50/20">
                 <td colspan="8" class="px-6 py-4">
                   <div class="flex items-center justify-between mb-3">
                     <p class="text-xs font-bold uppercase tracking-wider text-gray-600">
@@ -565,7 +574,7 @@ onMounted(async () => {
     </template>
 
     <!-- TAB 2: ALL TEAMS -->
-    <template v-else>
+    <template v-else-if="FEATURES.teams">
       <div class="bg-white border border-[#DCDEDD] rounded-[20px] p-4 sm:p-5">
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-3 items-center">
           <div class="lg:col-span-5">

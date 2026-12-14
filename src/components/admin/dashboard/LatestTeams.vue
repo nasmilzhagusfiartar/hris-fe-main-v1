@@ -9,6 +9,7 @@ import {
   UsersIcon,
 } from "lucide-vue-next";
 import { useTeamStore } from "@/stores/team";
+import { FEATURES } from "@/config/features";
 import { useRouter } from "vue-router";
 import { getTimeAgo } from "@/utils/dateUtils";
 import { getStatusBadgeClass } from "@/utils/badgeUtils";
@@ -22,6 +23,7 @@ const { fetchTeams } = teamStore;
 const router = useRouter();
 
 onMounted(() => {
+  if (!FEATURES.teams) return;
   fetchTeams({
     limit: 5,
   });
@@ -34,7 +36,7 @@ const goToTeamDetail = (id: number) => {
 
 <template>
   <!-- Latest Teams -->
-  <div class="bg-white border border-[#DCDEDD] rounded-[20px] p-4 sm:p-5">
+  <div v-if="FEATURES.teams" class="bg-white border border-[#DCDEDD] rounded-[20px] p-4 sm:p-5">
     <div class="flex items-center justify-between mb-4">
       <h3 class="text-brand-dark text-lg font-bold">Latest Teams</h3>
     </div>

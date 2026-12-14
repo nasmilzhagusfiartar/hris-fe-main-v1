@@ -10,6 +10,7 @@ import {
 import { formatTenureAtHip } from "@/utils/dateUtils";
 import { formatWorkPeriod } from "@/utils/formatMonthYear";
 import { formatIndonesianPhone } from "@/utils/phoneFormat";
+import { FEATURES } from "@/config/features";
 
 interface Props {
   step1Data: any;
@@ -215,7 +216,7 @@ const formatText = (text: string) => {
             {{ step2Data.role || "-" }}
           </p>
         </div>
-        <div>
+        <div v-if="FEATURES.teams">
           <p class="text-brand-light text-xs font-semibold mb-1">Team</p>
           <p class="text-brand-dark text-base font-semibold">
             {{ step2Data.team_name || step2Data.team_id || "-" }}

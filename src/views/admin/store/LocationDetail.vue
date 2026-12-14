@@ -309,8 +309,11 @@ onMounted(loadLocation);
       </div>
 
       <!-- Summary Stats Cards -->
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div v-if="FEATURES.teams" class="bg-white border border-[#DCDEDD] rounded-[20px] p-5 flex items-center justify-between">
+      <div
+        class="grid grid-cols-1 gap-4"
+        :class="FEATURES.teams ? 'md:grid-cols-3' : 'md:grid-cols-2'"
+      >
+        <div class="bg-white border border-[#DCDEDD] rounded-[20px] p-5 flex items-center justify-between">
           <div>
             <p class="text-xs font-semibold text-gray-500 uppercase">Active Employees</p>
             <p class="text-3xl font-extrabold text-brand-dark mt-1">

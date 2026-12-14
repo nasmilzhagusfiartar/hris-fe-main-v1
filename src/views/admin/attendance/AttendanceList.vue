@@ -26,6 +26,7 @@ import {
 } from "@/utils/dateUtils.js";
 import { capitalize } from "@/utils/formatUtils.js";
 import { can } from "@/helpers/permissionHelper";
+import { FEATURES } from "@/config/features";
 import { getImageUrl, handleImageError } from "@/helpers/imageHelper";
 
 const attendanceStore = useAttendanceStore();
@@ -599,7 +600,7 @@ onMounted(async () => {
               <p class="text-brand-light text-sm">
                 {{ attendance.employee?.jobInformation?.job_title }}
               </p>
-              <p class="text-brand-light text-sm">
+              <p v-if="FEATURES.teams" class="text-brand-light text-sm">
                 Team
                 {{ attendance.employee?.jobInformation?.team?.name || "N/A" }}
               </p>

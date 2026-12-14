@@ -1,6 +1,7 @@
 import { defineStore } from "pinia";
 import { axiosInstance } from '@/plugins/axios';
 import { handleError } from "@/helpers/errorHelper";
+import { FEATURES } from "@/config/features";
 
 let paginatedAbortController = null;
 
@@ -220,6 +221,7 @@ export const useEmployeeStore = defineStore("employee", {
         },
 
         async fetchMyTeam() {
+            if (!FEATURES.teams) return null;
             this.loading = true;
             this.error = null;
 
@@ -236,6 +238,7 @@ export const useEmployeeStore = defineStore("employee", {
         },
 
         async fetchMyTeamMembers() {
+            if (!FEATURES.teams) return [];
             this.loading = true;
             this.error = null;
 
@@ -252,6 +255,7 @@ export const useEmployeeStore = defineStore("employee", {
         },
 
         async fetchMyTeamProjects() {
+            if (!FEATURES.teams) return [];
             this.loading = true;
             this.error = null;
 
