@@ -54,8 +54,16 @@ const EDUCATION_LEVELS = [
   { value: "s3", label: "S3 (Doctorate)" },
 ];
 
+const APPROVAL_SECTION_KEYS = new Set([
+  "personal_identity",
+  "tax_bpjs",
+  "bank_information",
+]);
+
 const availableSections = computed(() =>
-  ALL_SECTIONS.filter((s) => !(s.hideForVendor && props.isVendor))
+  ALL_SECTIONS.filter(
+    (s) => APPROVAL_SECTION_KEYS.has(s.key) && !(s.hideForVendor && props.isVendor)
+  )
 );
 
 const step = ref(1); // 1 = choose section, 2 = edit form
@@ -345,6 +353,17 @@ const markHighestEducation = (idx) => {
   });
 };
 
+const DIRECT_EDIT_SECTIONS = [
+  "family_members",
+  "educations",
+  "work_experiences",
+  "certifications",
+];
+
+const isDirectEditSection = computed(() =>
+  DIRECT_EDIT_SECTIONS.includes(activeSection.value)
+);
+
 const submit = async () => {
   if (!hasChanges.value) {
     toast.warning("No changes detected.");
@@ -355,15 +374,20 @@ const submit = async () => {
   try {
     const payload = { ...changedPayload.value };
 
-    await pcrStore.submitRequest(activeSection.value, payload, employeeNote.value, files.value);
-    toast.success("Profile change request submitted for HR review.");
+    if (isDirectEditSection.value) {
+      await pcrStore.updateDirectProfile(payload);
+      toast.success("Profile updated successfully.");
+    } else {
+      await pcrStore.submitRequest(activeSection.value, payload, employeeNote.value, files.value);
+      toast.success("Profile change request submitted for HR review.");
+    }
     emit("submitted");
     emit("close");
   } catch (err) {
     const errData = err?.response?.data?.data?.errors || err?.response?.data?.errors || {};
     errors.value = errData;
     const firstErr = Object.values(errData)?.[0]?.[0];
-    toast.error(firstErr || err?.response?.data?.message || "Failed to submit change request.");
+    toast.error(firstErr || err?.response?.data?.message || "Failed to save profile changes.");
   } finally {
     submitting.value = false;
   }
@@ -381,13 +405,21 @@ const submit = async () => {
         <div class="flex items-center justify-between px-6 py-4 border-b border-[#DCDEDD] sticky top-0 bg-white z-10">
           <div>
             <h3 class="text-lg font-bold text-brand-dark">
-              {{ step === 1 ? "Request Profile Change" : `Request Change — ${sectionTitle}` }}
+              {{
+                step === 1
+                  ? "Request Profile Change"
+                  : isDirectEditSection
+                    ? `Edit — ${sectionTitle}`
+                    : `Request Change — ${sectionTitle}`
+              }}
             </h3>
             <p class="text-xs text-gray-500">
               {{
                 step === 1
                   ? "Step 1 of 2: Choose the biodata section you want to update."
-                  : "Changes will be reviewed by HR Head Office before updating your official record."
+                  : isDirectEditSection
+                    ? "Changes will be saved directly to your profile."
+                    : "Changes will be reviewed by HR Head Office before updating your official record."
               }}
             </p>
           </div>
@@ -777,6 +809,8 @@ const submit = async () => {
             <label class="block text-xs font-semibold text-brand-dark">
               Supporting Documents (Optional — JPG, PNG, PDF, max 2MB each, up to 3 files)
             </label>
+          <!-- Optional Supporting Documents (only for HR-approved sections) -->
+          <div v-if="!isDirectEditSection" class="space-y-2">
             <div class="flex items-center gap-3">
               <label
                 class="inline-flex items-center gap-2 px-4 py-2 rounded-[10px] border border-dashed border-[#0C51D9] bg-blue-50/50 text-[#0C51D9] text-xs font-semibold hover:bg-blue-50 cursor-pointer"
@@ -802,8 +836,8 @@ const submit = async () => {
             </div>
           </div>
 
-          <!-- Optional Employee Note -->
-          <div>
+          <!-- Optional Employee Note (only for HR-approved sections) -->
+          <div v-if="!isDirectEditSection">
             <label class="block text-xs font-semibold text-brand-dark mb-1">Note for HR (Optional)</label>
             <textarea
               v-model="employeeNote"
@@ -824,6 +858,8 @@ const submit = async () => {
               <span>Back</span>
             </button>
             <div v-else></div>
+          <!-- Optional Supporting Documents (only for HR-approved sections) -->
+          <div v-if="!isDirectEditSection" class="space-y-2">
             <div class="flex items-center gap-3">
               <span v-if="!hasChanges" class="text-xs text-gray-400 font-medium">
                 No changes detected
@@ -842,7 +878,15 @@ const submit = async () => {
               >
                 <Loader2 v-if="submitting" class="w-4 h-4 animate-spin" />
                 <Send v-else class="w-4 h-4" />
-                <span>{{ submitting ? "Submitting..." : "Submit Request" }}</span>
+                <span>{{
+                  submitting
+                    ? isDirectEditSection
+                      ? "Saving..."
+                      : "Submitting..."
+                    : isDirectEditSection
+                      ? "Save Changes"
+                      : "Submit Request"
+                }}</span>
               </button>
             </div>
           </div>

@@ -54,10 +54,6 @@ const sectionOptions = [
   { value: "personal_identity", label: "Personal Identity" },
   { value: "tax_bpjs", label: "Tax & BPJS" },
   { value: "bank_information", label: "Bank Information" },
-  { value: "family_members", label: "Family Members" },
-  { value: "educations", label: "Education History" },
-  { value: "work_experiences", label: "Work Experience" },
-  { value: "certifications", label: "Certifications" },
 ];
 
 // Detail modal state
