@@ -1,6 +1,5 @@
 <script setup>
 import { ref, computed, onMounted } from "vue";
-import { storeToRefs } from "pinia";
 import {
   Users,
   CalendarCheck,
@@ -10,18 +9,16 @@ import {
   Loader2,
 } from "lucide-vue-next";
 import { axiosInstance } from "@/plugins/axios";
-import { useStoreStore } from "@/stores/store";
 import { useAuthStore } from "@/stores/auth";
 import { useToastStore } from "@/stores/toast";
 import { downloadFile } from "@/utils/downloadFile";
 import { can } from "@/helpers/permissionHelper";
 import FilterSelect from "@/components/common/FilterSelect.vue";
 
-const storeStore = useStoreStore();
 const authStore = useAuthStore();
 const toast = useToastStore();
 
-const { stores } = storeToRefs(storeStore);
+const stores = ref([]);
 
 const canExportAttendance = computed(() => can("report-export"));
 const canExportEmployees = computed(() => can("employee-export"));
@@ -186,7 +183,16 @@ const exportPayroll = (format) => {
 onMounted(async () => {
   const tasks = [];
   if (!isStoreHeadOnly.value) {
-    tasks.push(storeStore.fetchStores({ is_active: 1 }).catch(() => {}));
+    tasks.push(
+      axiosInstance
+        .get("/options/stores")
+        .then((res) => {
+          stores.value = Array.isArray(res.data?.data) ? res.data.data : [];
+        })
+        .catch(() => {
+          stores.value = [];
+        })
+    );
   }
   if (canExportPayroll.value) {
     tasks.push(

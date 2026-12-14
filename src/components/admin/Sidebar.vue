@@ -212,9 +212,9 @@ const portalSubtitle = computed(() => {
       <div v-if="hasManagementAccess">
         <h3 class="section-title">{{ t("nav.sections.management") }}</h3>
         <div class="space-y-2">
-          <!-- Locations (Super Admin, Admin, HR, Finance) -->
+          <!-- Locations (Super Admin, Admin, HR) -->
           <RouterLink
-            v-if="!isStoreHead && (can('store-menu') || isAdmin || isHr || isFinance)"
+            v-if="!isStoreHead && (can('store-menu') || isAdmin || isHr)"
             :to="{ name: 'admin.stores' }"
             class="nav-link border border-[#DCDEDD] rounded-[20px] hover:border-[#0C51D9] hover:border-2 focus:bg-white transition-all duration-300"
             :class="{
