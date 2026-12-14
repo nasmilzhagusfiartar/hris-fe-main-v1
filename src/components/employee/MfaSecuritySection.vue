@@ -161,7 +161,7 @@ const downloadRecoveryCodes = () => {
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;
-  link.download = "hip-hris-mfa-recovery-codes.txt";
+  link.download = "tc-hris-mfa-recovery-codes.txt";
   link.click();
   URL.revokeObjectURL(url);
 };

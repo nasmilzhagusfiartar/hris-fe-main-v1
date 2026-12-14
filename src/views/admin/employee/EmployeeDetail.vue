@@ -607,7 +607,7 @@ onMounted(() => {
             </span>
           </div>
           <div class="flex justify-between items-center">
-            <span class="text-brand-light text-base">Tenure at HIP</span>
+            <span class="text-brand-light text-base">Tenure</span>
             <span class="text-brand-dark text-base font-medium">
               {{ employee.job_information?.tenure_at_hip || formatTenureAtHip(employee.job_information?.start_date, employee.job_information?.end_date) }}
             </span>

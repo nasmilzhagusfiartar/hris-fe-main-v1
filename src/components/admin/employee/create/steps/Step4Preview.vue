@@ -223,7 +223,7 @@ const formatText = (text: string) => {
         </div>
         <div>
           <p class="text-brand-light text-xs font-semibold mb-1">
-            Tenure at HIP
+            Tenure
           </p>
           <p class="text-brand-dark text-base font-semibold">
             {{ formatTenureAtHip(step2Data.start_date, step2Data.end_date) }}

@@ -146,7 +146,7 @@
     "female": "Female"
   },
   "auth": {
-    "brandSubtitle": "HIP Dashboard",
+    "brandSubtitle": "TC HRIS Dashboard",
     "emailLabel": "Email Address",
     "emailPlaceholder": "Enter your email",
     "passwordLabel": "Password",

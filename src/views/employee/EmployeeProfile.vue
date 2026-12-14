@@ -567,7 +567,7 @@ onMounted(() => {
                 <dd class="text-brand-dark font-medium text-right">{{ formatJoinedDate(profile?.job_information?.start_date) }}</dd>
               </div>
               <div class="flex justify-between gap-4">
-                <dt class="text-brand-light">Tenure at HIP</dt>
+                <dt class="text-brand-light">Tenure</dt>
                 <dd class="text-brand-dark font-medium text-right">
                   {{
                     profile?.job_information?.tenure_at_hip ||
