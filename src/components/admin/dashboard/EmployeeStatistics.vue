@@ -47,30 +47,7 @@ const statistics = ref({
 
 const taskStore = useTaskStore();
 const employeeStore = useEmployeeStore();
-const upcomingTasks = computed(() => {
-  return taskStore.tasks.map((t: any) => ({
-    id: t.id,
-    title: t.title || t.name || "Task",
-    project: t.project?.name || t.project_name || "-",
-    priority: t.priority || "medium",
-    dueDate: t.due_date || t.deadline || "",
-    status: t.status || "todo",
-  }));
-});
-
-// Real recent activities from /dashboard/my-statistics
-const recentActivities = ref<any[]>([]);
 const statsError = ref<string | null>(null);
-
-const mapActivityIcon = (type: string) => {
-  if (type === "task_completed") return { icon: CheckCircle2, color: "text-green-600" };
-  if (type === "leave") return { icon: Calendar, color: "text-blue-600" };
-  if (type === "check_out") return { icon: Clock3, color: "text-indigo-600" };
-  if (type === "profile") return { icon: UserCheck, color: "text-teal-600" };
-  if (type === "security") return { icon: AlertCircle, color: "text-amber-600" };
-  return { icon: Clock3, color: "text-purple-600" };
-};
-
 const loading = ref(false);
 const userName = computed(() => authStore.user?.name || "Employee");
 const currentDayOfMonth = computed(() => new Date().getDate());
@@ -87,44 +64,6 @@ const performanceLabel = computed(() => {
   return "Needs attention";
 });
 
-const getPriorityClass = (priority: string) => {
-  switch (priority) {
-    case "high":
-      return "bg-red-100 text-red-600";
-    case "medium":
-      return "bg-yellow-100 text-yellow-600";
-    case "low":
-      return "bg-green-100 text-green-600";
-    default:
-      return "bg-gray-100 text-gray-600";
-  }
-};
-
-const getStatusClass = (status: string) => {
-  switch (status) {
-    case "in_progress":
-      return "bg-blue-100 text-blue-600";
-    case "pending":
-      return "bg-gray-100 text-gray-600";
-    case "completed":
-      return "bg-green-100 text-green-600";
-    default:
-      return "bg-gray-100 text-gray-600";
-  }
-};
-
-const formatDate = (dateString: string) => {
-  const date = new Date(dateString);
-  const today = new Date();
-  const tomorrow = new Date(today);
-  tomorrow.setDate(tomorrow.getDate() + 1);
-
-  if (date.toDateString() === today.toDateString()) return "Today";
-  if (date.toDateString() === tomorrow.toDateString()) return "Tomorrow";
-
-  return date.toLocaleDateString("en-US", { month: "short", day: "numeric" });
-};
-
 const fetchMyStatistics = async () => {
   loading.value = true;
   statsError.value = null;
@@ -135,19 +74,6 @@ const fetchMyStatistics = async () => {
     const attendance = data.attendance || {};
     const tasks = data.tasks || {};
     const projects = data.projects || {};
-    const activities = Array.isArray(data.recent_activities) ? data.recent_activities : [];
-
-    recentActivities.value = activities.map((act: any) => {
-      const style = mapActivityIcon(act.type);
-      return {
-        id: act.id,
-        type: act.type,
-        title: act.title,
-        time: act.created_at ? getTimeAgo(act.created_at) : "-",
-        icon: style.icon,
-        color: style.color,
-      };
-    });
 
     statistics.value = {
       attendance_rate: attendance.rate ?? 0,
@@ -169,7 +95,6 @@ const fetchMyStatistics = async () => {
     };
   } catch (error: any) {
     statsError.value = error?.response?.data?.message || "Failed to load dashboard statistics.";
-    recentActivities.value = [];
   } finally {
     loading.value = false;
   }
@@ -177,16 +102,6 @@ const fetchMyStatistics = async () => {
 
 onMounted(() => {
   fetchMyStatistics();
-  employeeStore
-    .fetchMyTeamProjects()
-    .then((projects: any[]) => {
-      const firstProjectId =
-        Array.isArray(projects) && projects.length ? projects[0].id : null;
-      if (firstProjectId) {
-        return taskStore.fetchProjectTasks(firstProjectId);
-      }
-    })
-    .catch(() => {});
 });
 </script>
 
@@ -376,113 +291,5 @@ onMounted(() => {
 
     <!-- Quick Actions Section (Dedicated Full-Width Section) -->
     <QuickActions />
-  </div>
-
-  <!-- Additional Sections -->
-  <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6 mb-6">
-    <!-- Upcoming Tasks -->
-    <div class="bg-white border border-[#DCDEDD] rounded-[20px] p-4 sm:p-6">
-      <div class="flex items-center justify-between mb-4">
-        <h3 class="text-brand-dark text-base sm:text-lg font-bold">
-          Upcoming Tasks
-        </h3>
-        <RouterLink
-          :to="{ name: 'admin.projects' }"
-          class="text-[#0C51D9] text-xs sm:text-sm font-medium hover:underline"
-          >View All</RouterLink
-        >
-      </div>
-
-      <div class="space-y-3">
-        <div
-          v-for="task in upcomingTasks"
-          :key="task.id"
-          class="p-4 border border-[#DCDEDD] rounded-[12px] hover:border-[#0C51D9] transition-all duration-300"
-        >
-          <div class="flex items-start justify-between mb-2">
-            <div class="flex-1">
-              <h4 class="text-brand-dark text-sm font-semibold mb-1">
-                {{ task.title }}
-              </h4>
-              <p class="text-gray-500 text-xs">{{ task.project }}</p>
-            </div>
-            <span
-              :class="getPriorityClass(task.priority)"
-              class="px-2 py-1 rounded-md text-xs font-semibold capitalize"
-            >
-              {{ task.priority }}
-            </span>
-          </div>
-          <div class="flex items-center justify-between">
-            <div class="flex items-center gap-2 text-xs text-gray-500">
-              <Calendar class="w-3.5 h-3.5" />
-              <span>{{ formatDate(task.dueDate) }}</span>
-            </div>
-            <span
-              :class="getStatusClass(task.status)"
-              class="px-2 py-1 rounded-md text-xs font-medium capitalize"
-            >
-              {{ task.status.replace("_", " ") }}
-            </span>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Recent Activities -->
-    <div class="bg-white border border-[#DCDEDD] rounded-[20px] p-4 sm:p-6">
-      <div class="flex items-center justify-between mb-4">
-        <h3 class="text-brand-dark text-base sm:text-lg font-bold">
-          {{ t("dashboard.recentActivities") }}
-        </h3>
-      </div>
-
-      <div v-if="statsError" class="py-6 text-center space-y-2">
-        <AlertCircle class="w-8 h-8 text-red-500 mx-auto" />
-        <p class="text-sm text-red-600 font-medium">{{ statsError }}</p>
-        <button
-          type="button"
-          @click="fetchMyStatistics"
-          class="px-4 py-1.5 rounded-lg bg-[#0C51D9] text-white text-xs font-semibold hover:bg-blue-700 cursor-pointer"
-        >
-          {{ t("dashboard.retry") }}
-        </button>
-      </div>
-
-      <div v-else-if="recentActivities.length === 0" class="py-8 text-center">
-        <Clock3 class="w-8 h-8 text-gray-300 mx-auto mb-2" />
-        <p class="text-sm font-semibold text-gray-600">{{ t("dashboard.noRecentActivities") }}</p>
-        <p class="text-xs text-gray-400 mt-1">
-          {{ t("dashboard.noRecentActivitiesSub") }}
-        </p>
-      </div>
-
-      <div v-else class="space-y-4">
-        <div
-          v-for="activity in recentActivities"
-          :key="activity.id"
-          class="flex items-start gap-3"
-        >
-          <div
-            :class="`${activity.color
-              .replace('text-', 'bg-')
-              .replace('600', '50')}`"
-            class="w-10 h-10 rounded-[12px] flex items-center justify-center flex-shrink-0"
-          >
-            <component
-              :is="activity.icon"
-              :class="activity.color"
-              class="w-5 h-5"
-            />
-          </div>
-          <div class="flex-1 min-w-0">
-            <p class="text-brand-dark text-sm font-medium">
-              {{ activity.title }}
-            </p>
-            <p class="text-gray-500 text-xs">{{ activity.time }}</p>
-          </div>
-        </div>
-      </div>
-    </div>
   </div>
 </template>
