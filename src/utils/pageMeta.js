@@ -110,16 +110,29 @@ export function getPageSubtitle(pageKey, can = defaultCan, canOneOf = defaultCan
       return "View and download your monthly payslips";
 
     case "admin_locations":
+      if (!FEATURES.teams) {
+        return canManageStores
+          ? "Manage Head Office and retail store locations"
+          : "View your assigned location and active staff";
+      }
       return canManageStores
         ? "Manage Head Office, retail stores, and teams"
         : "View your assigned location, teams, and active staff";
 
     case "admin_stores":
+      if (!FEATURES.teams) {
+        return canManageStores
+          ? "Manage Head Office and retail store locations"
+          : "View your assigned store location and active staff";
+      }
       return canManageStores
         ? "Manage Head Office and retail store locations"
         : "View your assigned store location and teams";
 
     case "admin_locations_detail":
+      if (!FEATURES.teams) {
+        return "Location information, store head, and active staff";
+      }
       return canManageStores
         ? "Manage location teams, store head, and active staff"
         : "View location teams, store head, and active staff summary";
