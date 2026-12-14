@@ -17,6 +17,7 @@ import {
   MessageSquare,
 } from "lucide-vue-next";
 import QuickActions from "./QuickActions.vue";
+import { FEATURES } from "@/config/features";
 import { useAuthStore } from "@/stores/auth";
 import { axiosInstance } from "@/plugins/axios";
 import { useTaskStore } from "@/stores/task";
@@ -241,6 +242,7 @@ onMounted(() => {
       <!-- Row 2 Stats Cards -->
       <!-- Tasks Done -->
       <div
+        v-if="FEATURES.projectTasks"
         class="bg-white border border-[#DCDEDD] rounded-[20px] hover:border-[#0C51D9] hover:border-2 transition-all duration-300 p-4 sm:p-5"
       >
         <div class="flex items-center justify-between">

@@ -9,6 +9,7 @@ import {
   FolderIcon,
 } from "lucide-vue-next";
 import { useDashboardStore } from "@/stores/dashboard";
+import { FEATURES } from "@/config/features";
 
 const { t } = useI18n();
 const dashboardStore = useDashboardStore();
@@ -123,6 +124,7 @@ const loading = computed(() => dashboardStore.loading);
     <!-- Row 2 Stats Cards -->
     <!-- Tasks Completed (below Total Employees) -->
     <div
+      v-if="FEATURES.projectTasks"
       class="bg-white border border-[#DCDEDD] rounded-[20px] hover:border-[#0C51D9] hover:border-2 transition-all duration-300 p-4 sm:p-5"
     >
       <div class="flex items-center justify-between">

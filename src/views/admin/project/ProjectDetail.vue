@@ -1,6 +1,7 @@
 <script setup>
 import { useProjectStore } from "@/stores/project";
 import { useTaskStore } from "@/stores/task";
+import { FEATURES } from "@/config/features";
 import { storeToRefs } from "pinia";
 import {
   Briefcase,
@@ -544,7 +545,7 @@ onMounted(async () => {
 
       <!-- Progress Card (only shown when project has tasks) -->
       <div
-        v-if="hasActiveTasks"
+        v-if="FEATURES.projectTasks && hasActiveTasks"
         class="bg-white border border-[#DCDEDD] rounded-[20px] p-5"
       >
         <div class="flex items-center justify-between mb-4">
@@ -644,7 +645,7 @@ onMounted(async () => {
   </div>
 
   <!-- Tasks Section -->
-  <TaskBoard :project="project" @updated="handleFetchProject" />
+  <TaskBoard v-if="FEATURES.projectTasks" :project="project" @updated="handleFetchProject" />
 
   <!-- Mark as Finished Modal -->
   <div
