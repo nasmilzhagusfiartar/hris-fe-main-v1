@@ -594,12 +594,6 @@ onMounted(() => {
           </div>
         </div>
         <div class="space-y-4">
-          <div class="flex justify-between items-center" v-if="employee.job_information?.department_name || employee.job_information?.department">
-            <span class="text-brand-light text-base">Department</span>
-            <span class="text-brand-dark text-base font-medium">
-              {{ employee.job_information?.department_name || capitalize(employee.job_information.department.replace(/_/g, ' ')) }}
-            </span>
-          </div>
           <div class="flex justify-between items-center">
             <span class="text-brand-light text-base">Location</span>
             <span class="text-brand-dark text-base font-medium">

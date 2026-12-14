@@ -182,19 +182,6 @@ const formatPeriod = (slip) => {
                   </p>
                 </div>
               </div>
-              <div class="flex items-center gap-3">
-                <div
-                  class="w-10 h-10 bg-purple-50 rounded-[12px] flex items-center justify-center"
-                >
-                  <Building class="w-5 h-5 text-purple-600" />
-                </div>
-                <div>
-                  <p class="text-xs text-gray-500">Department</p>
-                  <p class="font-semibold text-brand-dark">
-                    {{ payslip.department }}
-                  </p>
-                </div>
-              </div>
             </div>
           </div>
 

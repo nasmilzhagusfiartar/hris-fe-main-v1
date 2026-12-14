@@ -23,10 +23,9 @@ const { employees, meta, loading, success } = storeToRefs(employeeStore);
 const { fetchEmployeesPaginated } = employeeStore;
 
 const optionStore = useOptionStore();
-const { departments, employmentTypes, jobStatuses, workLocations } =
+const { employmentTypes, jobStatuses, workLocations } =
   storeToRefs(optionStore);
 const {
-  fetchDepartments,
   fetchEmploymentTypes,
   fetchJobStatuses,
   fetchWorkLocations,
@@ -43,7 +42,6 @@ const showImportModal = ref(false);
 
 const filters = ref({
   search: "",
-  department_id: "",
   store_id: "",
   type: "",
   work_location: "",
@@ -61,7 +59,6 @@ const storeOptions = computed(() =>
 const activeFilterCount = computed(() => {
   let count = 0;
   if (filters.value.search?.trim()) count++;
-  if (filters.value.department_id) count++;
   if (filters.value.store_id) count++;
   if (filters.value.type) count++;
   if (filters.value.work_location) count++;
@@ -73,7 +70,6 @@ const activeFilterCount = computed(() => {
 const resetFilters = () => {
   filters.value = {
     search: "",
-    department_id: "",
     store_id: "",
     type: "",
     work_location: "",
@@ -92,7 +88,6 @@ const fetchData = async () => {
 onMounted(async () => {
   await fetchData();
   await Promise.all([
-    fetchDepartments(),
     fetchEmploymentTypes(),
     fetchJobStatuses(),
     fetchWorkLocations ? fetchWorkLocations() : Promise.resolve(),
@@ -148,15 +143,6 @@ const handlePerPageChange = (perPage) => {
           :options="storeOptions"
           :placeholder="t('employee.allStores')"
           aria-label="Filter by location"
-        />
-      </div>
-
-      <div class="lg:col-span-2">
-        <FilterSelect
-          v-model="filters.department_id"
-          :options="departments"
-          :placeholder="t('employee.allDepartments')"
-          aria-label="Filter by department"
         />
       </div>
 

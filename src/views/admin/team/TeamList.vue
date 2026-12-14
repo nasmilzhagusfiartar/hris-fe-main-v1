@@ -79,10 +79,7 @@ const fetchData = async () => {
 };
 
 onMounted(async () => {
-  await Promise.all([
-    fetchDepartments(),
-    storeStore.fetchStores({ is_active: 1 }).catch(() => {}),
-  ]);
+  await storeStore.fetchStores({ is_active: 1 }).catch(() => {});
   fetchData();
 });
 
@@ -140,12 +137,6 @@ const handlePerPageChange = (perPage) => {
       </div>
 
       <div class="lg:col-span-3 flex items-center gap-2">
-        <FilterSelect
-          v-model="filters.department"
-          :options="departments"
-          placeholder="All Departments"
-          aria-label="Filter by department"
-        />
         <button
           v-if="activeFilterCount > 1"
           type="button"

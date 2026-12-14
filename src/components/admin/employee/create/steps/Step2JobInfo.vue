@@ -101,7 +101,7 @@ const { teams } = storeToRefs(teamStore);
 // Option store
 const { t } = useI18n();
 const optionStore = useOptionStore();
-const { departments, employmentTypes, jobStatuses, workLocations } =
+const { employmentTypes, jobStatuses, workLocations } =
   storeToRefs(optionStore);
 
 // Store store (retail branches)
@@ -333,7 +333,6 @@ onMounted(async () => {
   await Promise.allSettled([
     form.value.store_id ? fetchTeamsForLocation(form.value.store_id) : Promise.resolve((teams.value = [])),
     storeStore.fetchStores({ is_active: 1 }),
-    optionStore.fetchDepartments(),
     optionStore.fetchEmploymentTypes(),
     optionStore.fetchJobStatuses(),
     optionStore.fetchWorkLocations(),
@@ -381,7 +380,7 @@ watch(
           <div>
             <h3 class="text-brand-dark text-xl font-bold">Job Information</h3>
             <p class="text-brand-light text-sm font-normal">
-              Role, department, and employment details
+              Role, location, team, and employment details
             </p>
           </div>
         </div>
@@ -619,52 +618,6 @@ watch(
                 <Building2 class="h-5 w-5 text-gray-400" />
               </template>
             </Input>
-          </div>
-
-          <!-- Department Combobox (choose existing or type new) -->
-          <div class="mb-4">
-            <label
-              for="department"
-              class="block text-brand-dark text-sm font-semibold mb-1.5"
-            >
-              {{ t("employee.department") }}
-            </label>
-            <div class="relative">
-              <span
-                class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none"
-              >
-                <Building2 class="h-5 w-5 text-gray-400" />
-              </span>
-              <input
-                id="department"
-                name="department"
-                type="text"
-                list="department-combobox-options"
-                v-model="departmentInputText"
-                :placeholder="t('employee.selectDepartment') + ' or type new...'"
-                class="w-full pl-11 pr-4 py-3 border border-[#DCDEDD] rounded-[12px] text-sm text-brand-dark bg-white focus:outline-none focus:border-[#0C51D9] focus:ring-2 focus:ring-blue-100"
-              />
-              <datalist id="department-combobox-options">
-                <option
-                  v-for="dept in departmentComboOptions"
-                  :key="dept.value || dept.label"
-                  :value="dept.label || dept.name"
-                />
-              </datalist>
-            </div>
-            <p class="text-[11px] text-gray-500 mt-1">
-              Choose an active department or type a new name (auto-created on save).
-            </p>
-            <p
-              v-if="errors?.department_id?.length || errors?.department?.length || errors?.department_name?.length"
-              class="text-xs text-red-600 mt-1"
-            >
-              {{
-                errors?.department_id?.join(", ") ||
-                errors?.department?.join(", ") ||
-                errors?.department_name?.join(", ")
-              }}
-            </p>
           </div>
 
           <div class="mb-4">

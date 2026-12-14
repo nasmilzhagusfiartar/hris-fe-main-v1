@@ -213,7 +213,6 @@ onMounted(async () => {
     fetchPayrollSummary(),
     fetchPayrollStatistics(),
     fetchPayrollDetails(1),
-    optionStore.fetchDepartments().catch(() => {}),
   ]);
 });
 
@@ -301,7 +300,7 @@ const handleMarkAsPaid = async () => {
             <p class="text-brand-dark text-3xl font-extrabold leading-tight my-2">
               {{ loadingStatistics ? "..." : (payrollStatistics?.total_employees || 0) }}
             </p>
-            <p class="text-success text-sm font-medium">All departments</p>
+            <p class="text-success text-sm font-medium">All locations</p>
           </div>
           <div class="w-14 h-14 bg-blue-50 rounded-[16px] flex items-center justify-center">
             <Users class="w-7 h-7 text-blue-600" />
@@ -369,14 +368,6 @@ const handleMarkAsPaid = async () => {
             class="w-full sm:w-64"
           />
 
-          <div class="w-full sm:w-48">
-            <FilterSelect
-              v-model="departmentFilter"
-              :options="departments"
-              placeholder="All Departments"
-              aria-label="Filter by department"
-            />
-          </div>
           <div class="w-full sm:w-48">
             <FilterSelect
               v-model="positionFilter"
