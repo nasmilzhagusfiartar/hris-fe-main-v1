@@ -102,7 +102,7 @@ const canIncludeSalary = computed(() =>
   canOneOf(["payroll-list", "payroll-menu", "payroll-process"])
 );
 const canShowFullSensitive = computed(
-  () => hasRole("super-admin") || hasRole("hr")
+  () => can("employee-sensitive-view")
 );
 
 useDismissibleModal(
