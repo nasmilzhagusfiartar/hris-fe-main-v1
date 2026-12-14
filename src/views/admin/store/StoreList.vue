@@ -100,7 +100,6 @@ watch(activeTab, (tab) => {
   }
 });
 
-const BRANDS = ["Toys City", "Intex Indonesia"];
 const expandedStoreId = ref(null);
 
 const toggleExpandStore = (storeId) => {
@@ -115,7 +114,6 @@ const serverOptions = ref({
 
 const filters = ref({
   search: "",
-  brand: "",
   city: "",
   is_active: "",
 });
@@ -128,7 +126,6 @@ const form = ref({
   code: "",
   type: "store",
   name: "",
-  brand: "Toys City",
   city: "",
   address: "",
   phone: "",
@@ -140,7 +137,6 @@ const loadStores = async () => {
   await storeStore.fetchStoresPaginated({
     ...serverOptions.value,
     search: filters.value.search || undefined,
-    brand: filters.value.brand || undefined,
     city: filters.value.city || undefined,
     is_active: filters.value.is_active !== "" ? filters.value.is_active : undefined,
   });
@@ -153,9 +149,9 @@ const openCreateModal = () => {
     code: "",
     type: "store",
     name: "",
-    brand: "Toys City",
     city: "",
     address: "",
+    phone: "",
     head_user_id: "",
     is_active: true,
   };
@@ -169,7 +165,6 @@ const openEditModal = (item) => {
     code: item.code || "",
     type: item.type || "store",
     name: item.name || "",
-    brand: item.brand || (item.type === "head_office" ? "PT Toys City" : "Toys City"),
     city: item.city || "",
     address: item.address || "",
     phone: item.phone || "",
@@ -214,7 +209,6 @@ const handleSubmit = async () => {
       code: form.value.code || null,
       type: form.value.type || "store",
       name: form.value.name,
-      brand: form.value.brand,
       city: form.value.city,
       address: form.value.address || null,
       phone: form.value.phone || null,
@@ -325,7 +319,7 @@ onMounted(async () => {
     <!-- Toolbar / Filters -->
     <div class="bg-white border border-[#DCDEDD] rounded-[20px] p-4 sm:p-5 space-y-4">
       <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-3 items-center">
-        <div class="lg:col-span-4">
+        <div class="lg:col-span-5">
           <SearchInput
             v-model="filters.search"
             :placeholder="t('store.searchPlaceholder')"
@@ -333,16 +327,7 @@ onMounted(async () => {
           />
         </div>
 
-        <div class="lg:col-span-2">
-          <FilterSelect
-            v-model="filters.brand"
-            :options="BRANDS"
-            :placeholder="t('store.allBrands')"
-            aria-label="Filter by brand"
-          />
-        </div>
-
-        <div class="lg:col-span-2">
+        <div class="lg:col-span-3">
           <SearchInput
             v-model="filters.city"
             :placeholder="t('store.filterCity')"
@@ -403,7 +388,7 @@ onMounted(async () => {
             <tr class="bg-gray-50 border-b border-[#DCDEDD] text-xs uppercase tracking-wider text-gray-600">
               <th class="p-4 font-bold">{{ t("store.code") }}</th>
               <th class="p-4 font-bold">Location</th>
-              <th class="p-4 font-bold">Type / Brand</th>
+              <th class="p-4 font-bold">Type</th>
               <th class="p-4 font-bold">{{ t("store.city") }}</th>
               <th class="p-4 font-bold">{{ FEATURES.teams ? "Head / Teams" : "Head" }}</th>
               <th class="p-4 font-bold">{{ t("store.activeEmployees") }}</th>
@@ -436,15 +421,12 @@ onMounted(async () => {
                   </div>
                 </td>
                 <td class="p-4">
-                  <div class="flex flex-col gap-1 items-start">
-                    <span
-                      :class="item.type === 'head_office' ? 'bg-indigo-50 text-indigo-700 border-indigo-200' : 'bg-blue-50 text-[#0C51D9] border-blue-100'"
-                      class="px-2 py-0.5 rounded-md text-[11px] font-bold border"
-                    >
-                      {{ item.type === 'head_office' ? 'Head Office' : 'Store' }}
-                    </span>
-                    <span class="text-xs text-gray-600 font-medium">{{ item.brand }}</span>
-                  </div>
+                  <span
+                    :class="item.type === 'head_office' ? 'bg-indigo-50 text-indigo-700 border-indigo-200' : 'bg-blue-50 text-[#0C51D9] border-blue-100'"
+                    class="px-2 py-0.5 rounded-md text-[11px] font-bold border inline-block"
+                  >
+                    {{ item.type === 'head_office' ? 'Head Office' : 'Store' }}
+                  </span>
                 </td>
                 <td class="p-4 text-gray-700">
                   <span class="inline-flex items-center gap-1">
@@ -454,12 +436,15 @@ onMounted(async () => {
                 </td>
                 <td class="p-4">
                   <div class="space-y-1">
-                    <p v-if="item.head" class="text-xs font-semibold text-brand-dark inline-flex items-center gap-1">
+                    <p v-if="item.type === 'head_office'" class="text-xs text-gray-400">
+                      -
+                    </p>
+                    <p v-else-if="item.head" class="text-xs font-semibold text-brand-dark inline-flex items-center gap-1">
                       <UserCheck class="w-3.5 h-3.5 text-emerald-600" />
                       {{ item.head.name }}
                     </p>
                     <p v-else class="text-xs text-gray-400">
-                      {{ FEATURES.teams ? (item.type === 'head_office' ? 'Central Office' : 'No Head assigned') : '-' }}
+                      -
                     </p>
                     <div v-if="FEATURES.teams">
                       <button
@@ -716,7 +701,6 @@ onMounted(async () => {
               </label>
               <select
                 v-model="form.type"
-                @change="form.brand = form.type === 'head_office' ? 'PT Toys City' : 'Toys City'"
                 required
                 class="w-full px-3.5 py-2.5 text-sm border border-[#DCDEDD] rounded-xl bg-white focus:outline-none focus:border-[#0C51D9]"
               >
@@ -740,49 +724,24 @@ onMounted(async () => {
             </div>
           </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label class="block text-xs font-semibold text-gray-700 mb-1">
-                {{ t("store.brand") }} *
-              </label>
-              <select
-                v-if="form.type === 'store'"
-                v-model="form.brand"
-                required
-                class="w-full px-3.5 py-2.5 text-sm border border-[#DCDEDD] rounded-xl bg-white focus:outline-none focus:border-[#0C51D9]"
+          <div v-if="form.type === 'store'">
+            <label class="block text-xs font-semibold text-gray-700 mb-1">
+              Head of Store (Kepala Toko)
+            </label>
+            <select
+              v-model="form.head_user_id"
+              class="w-full px-3.5 py-2.5 text-sm border border-[#DCDEDD] rounded-xl bg-white focus:outline-none focus:border-[#0C51D9]"
+            >
+              <option value="">-- Not assigned --</option>
+              <option
+                v-for="emp in headCandidates"
+                :key="emp.id"
+                :value="String(emp.user?.id || '')"
               >
-                <option v-for="b in BRANDS" :key="b" :value="b">{{ b }}</option>
-              </select>
-              <input
-                v-else
-                v-model="form.brand"
-                type="text"
-                required
-                placeholder="e.g. PT Toys City"
-                class="w-full px-3.5 py-2.5 text-sm border border-[#DCDEDD] rounded-xl focus:outline-none focus:border-[#0C51D9]"
-              />
-              <p v-if="formErrors.brand" class="text-xs text-red-600 mt-1">{{ formErrors.brand[0] }}</p>
-            </div>
-
-            <div v-if="form.type === 'store'">
-              <label class="block text-xs font-semibold text-gray-700 mb-1">
-                Head of Store (Kepala Toko)
-              </label>
-              <select
-                v-model="form.head_user_id"
-                class="w-full px-3.5 py-2.5 text-sm border border-[#DCDEDD] rounded-xl bg-white focus:outline-none focus:border-[#0C51D9]"
-              >
-                <option value="">-- Not assigned --</option>
-                <option
-                  v-for="emp in headCandidates"
-                  :key="emp.id"
-                  :value="String(emp.user?.id || '')"
-                >
-                  {{ emp.user?.name }} ({{ emp.job_information?.job_title || "Staff" }})
-                </option>
-              </select>
-              <p v-if="formErrors.head_user_id" class="text-xs text-red-600 mt-1">{{ formErrors.head_user_id[0] }}</p>
-            </div>
+                {{ emp.user?.name }} ({{ emp.job_information?.job_title || "Staff" }})
+              </option>
+            </select>
+            <p v-if="formErrors.head_user_id" class="text-xs text-red-600 mt-1">{{ formErrors.head_user_id[0] }}</p>
           </div>
 
           <div>
