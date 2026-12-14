@@ -34,6 +34,7 @@ import { useOptionStore } from "@/stores/option";
 import { useStoreStore } from "@/stores/store";
 import { useI18n } from "vue-i18n";
 import { can, isSuperAdmin } from "@/helpers/permissionHelper";
+import { FEATURES } from "@/config/features";
 import { storeToRefs } from "pinia";
 import { focusAndHighlightField } from "@/utils/focusFormField";
 
@@ -292,7 +293,7 @@ watch(
 );
 
 const fetchTeamsForLocation = async (storeId: any) => {
-  if (!storeId) {
+  if (!FEATURES.teams || !storeId) {
     teams.value = [];
     return;
   }
@@ -473,7 +474,7 @@ watch(
           </div>
 
           <!-- Team -->
-          <div class="mb-4">
+          <div v-if="FEATURES.teams" class="mb-4">
             <label class="block text-brand-dark text-base font-semibold mb-1"
               >Team</label
             >

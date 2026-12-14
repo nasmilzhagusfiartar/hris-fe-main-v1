@@ -29,6 +29,7 @@ import { useEmployeeStore } from "@/stores/employee";
 import { useAuthStore } from "@/stores/auth";
 import { useToastStore } from "@/stores/toast";
 import { can } from "@/helpers/permissionHelper";
+import { FEATURES } from "@/config/features";
 import { getImageUrl, handleImageError } from "@/helpers/imageHelper";
 import { formatIndonesianPhone } from "@/utils/phoneFormat";
 import { useDismissibleModal } from "@/composables/useDismissibleModal";
@@ -59,7 +60,7 @@ const vendorsMeta = ref({ current_page: 1, last_page: 1, per_page: 10, total: 0,
 const totalVendorsCount = ref(0);
 const totalVendorEmployees = ref(0);
 const loadingVendors = ref(false);
-const activeTab = ref("teams");
+const activeTab = ref(FEATURES.teams ? "teams" : "projects");
 const loading = ref(true);
 const forbidden = ref(false);
 const showAssignHeadModal = ref(false);
@@ -346,7 +347,7 @@ onMounted(loadLocation);
 
       <!-- Summary Stats Cards -->
       <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div class="bg-white border border-[#DCDEDD] rounded-[20px] p-5 flex items-center justify-between">
+        <div v-if="FEATURES.teams" class="bg-white border border-[#DCDEDD] rounded-[20px] p-5 flex items-center justify-between">
           <div>
             <p class="text-xs font-semibold text-gray-500 uppercase">Active Employees</p>
             <p class="text-3xl font-extrabold text-brand-dark mt-1">
@@ -361,7 +362,7 @@ onMounted(loadLocation);
           </div>
         </div>
 
-        <div class="bg-white border border-[#DCDEDD] rounded-[20px] p-5 flex items-center justify-between">
+        <div v-if="FEATURES.teams" class="bg-white border border-[#DCDEDD] rounded-[20px] p-5 flex items-center justify-between">
           <div>
             <p class="text-xs font-semibold text-gray-500 uppercase">Teams in Location</p>
             <p class="text-3xl font-extrabold text-brand-dark mt-1">
@@ -400,6 +401,7 @@ onMounted(loadLocation);
         <div class="flex flex-wrap items-center justify-between gap-3 border-b border-gray-200 pb-4 mb-5">
           <div class="flex items-center gap-2">
             <button
+              v-if="FEATURES.teams"
               type="button"
               @click="activeTab = 'teams'"
               :class="
@@ -440,7 +442,7 @@ onMounted(loadLocation);
 
           <div class="flex flex-wrap items-center gap-2">
             <button
-              v-if="activeTab === 'teams' && location.type === 'store' && can('team-create')"
+              v-if="FEATURES.teams && activeTab === 'teams' && location.type === 'store' && can('team-create')"
               type="button"
               :disabled="generatingTeams"
               @click="showGenerateTeamsModal = true"
@@ -450,7 +452,7 @@ onMounted(loadLocation);
               <span>Generate Default Teams</span>
             </button>
             <button
-              v-if="activeTab === 'teams' && can('team-create')"
+              v-if="FEATURES.teams && activeTab === 'teams' && can('team-create')"
               type="button"
               @click="router.push({ name: 'admin.team.create', query: { store_id: location.id } })"
               class="btn-primary rounded-[12px] border border-[#2151A0] blue-gradient blue-btn-shadow hover:brightness-110 px-4 py-2.5 text-white text-sm font-semibold inline-flex items-center gap-2 cursor-pointer"

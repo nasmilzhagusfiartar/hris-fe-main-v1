@@ -1,6 +1,7 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { useToastStore } from '@/stores/toast'
+import { FEATURES } from '@/config/features'
 import i18n, { updateDocumentTitle } from '@/plugins/i18n'
 import AuthLayout from '@/layouts/Auth.vue'
 import AdminLayout from '@/layouts/Admin.vue'
@@ -78,7 +79,8 @@ const router = createRouter({
         {
           path: 'my-team',
           name: 'employee.team',
-          component: EmployeeTeam,
+          component: () => import('@/views/employee/EmployeeTeam.vue'),
+          beforeEnter: () => (FEATURES.teams ? true : { name: 'admin.dashboard' }),
           meta: {
             requiresAuth: true,
             permission: 'team-view',

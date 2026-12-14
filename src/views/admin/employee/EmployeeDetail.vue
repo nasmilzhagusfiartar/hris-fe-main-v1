@@ -12,6 +12,7 @@ import {
 import ConfirmationModal from "@/components/common/ConfirmationModal.vue";
 import { getImageUrl, handleImageError } from "@/helpers/imageHelper";
 import { can, canOneOf, hasRole } from "@/helpers/permissionHelper";
+import { FEATURES } from "@/config/features";
 import { axiosInstance } from "@/plugins/axios";
 import { useDismissibleModal } from "@/composables/useDismissibleModal";
 import { useRoute, useRouter } from "vue-router";
@@ -351,7 +352,7 @@ onMounted(() => {
     <!-- Information Cards Row 1 -->
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
       <!-- Team Information -->
-      <div class="bg-white border border-[#DCDEDD] rounded-[16px] p-6">
+      <div v-if="FEATURES.teams" class="bg-white border border-[#DCDEDD] rounded-[16px] p-6">
         <div class="flex items-center gap-3 mb-4">
           <div
             class="w-12 h-12 bg-indigo-50 rounded-[12px] flex items-center justify-center"

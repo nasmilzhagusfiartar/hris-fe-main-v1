@@ -564,7 +564,7 @@ const portalSubtitle = computed(() => {
 
           <!-- My Team -->
           <RouterLink
-            v-if="can('team-view') || isEmployee"
+            v-if="FEATURES.teams && (can('team-view') || isEmployee)"
             :to="{ name: 'employee.team' }"
             class="nav-link border border-[#DCDEDD] rounded-[20px] hover:border-[#0C51D9] hover:border-2 focus:bg-white transition-all duration-300"
             :class="{
