@@ -13,18 +13,15 @@ import {
   capitalize,
 } from "@/utils/formatUtils.js";
 import { getImageUrl, handleImageError } from "@/helpers/imageHelper";
-import { downloadFile } from "@/utils/downloadFile";
 import DirectProfileEditModal from "@/components/employee/DirectProfileEditModal.vue";
 import ProfileChangeRequestModal from "@/components/employee/ProfileChangeRequestModal.vue";
 import ProfilePhotoModal from "@/components/employee/ProfilePhotoModal.vue";
 import MyChangeRequestsTab from "@/components/employee/MyChangeRequestsTab.vue";
 import {
   Camera,
-  Download,
   Edit3,
   Pencil,
   FileEdit,
-  Loader2,
   Contact,
   Briefcase,
   MapPin,
@@ -49,7 +46,6 @@ const { myRequests, loading: loadingRequests, pendingSections, myPendingCount } 
 
 const profile = ref<any>(null);
 const profileError = ref<string | null>(null);
-const exportingMyPdf = ref(false);
 
 const activeProfileTab = ref<"overview" | "requests">("overview");
 const showDirectEditModal = ref(false);
@@ -123,23 +119,6 @@ const handlePhotoUpdated = (newPhotoUrl: string | null) => {
         profile_photo: newPhotoUrl,
       },
     };
-  }
-};
-
-const downloadMyProfilePdf = async () => {
-  if (!profile.value?.id || exportingMyPdf.value) return;
-  exportingMyPdf.value = true;
-  try {
-    const code = profile.value.code || `employee-${profile.value.id}`;
-    await downloadFile("/my-profile/export-pdf", {
-      fallbackFilename: `my-profile-${code}.pdf`,
-      mimeType: "application/pdf",
-    });
-    toast.success("Your profile PDF has been downloaded.");
-  } catch (err: any) {
-    toast.error(err?.message || "Failed to download profile PDF.");
-  } finally {
-    exportingMyPdf.value = false;
   }
 };
 
@@ -248,17 +227,6 @@ onMounted(() => {
           >
             <Edit3 class="w-4 h-4" />
             <span>Edit Contact &amp; Address</span>
-          </button>
-          <button
-            type="button"
-            @click="downloadMyProfilePdf"
-            :disabled="exportingMyPdf"
-            title="Download My Profile (PDF)"
-            aria-label="Download My Profile (PDF)"
-            class="inline-flex items-center justify-center w-10 h-10 rounded-[10px] text-gray-500 hover:text-[#0C51D9] hover:bg-gray-100 transition-colors disabled:opacity-50 cursor-pointer"
-          >
-            <Loader2 v-if="exportingMyPdf" class="w-4 h-4 animate-spin" />
-            <Download v-else class="w-4 h-4" />
           </button>
         </div>
       </div>
