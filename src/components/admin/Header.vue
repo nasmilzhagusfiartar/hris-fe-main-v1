@@ -73,6 +73,26 @@ const formattedUserRoles = computed(() => {
     .join(", ");
 });
 
+const userPositionLabel = computed(() => {
+  const u = user.value;
+  if (!u) return "";
+  const empType = String(
+    u.employment_type || u.employee_profile?.job_information?.employment_type || ""
+  ).toLowerCase();
+  const isVendor = Boolean(u.is_vendor) || empType === "vendor";
+  if (isVendor) {
+    const vendorName = String(
+      u.vendor_name || u.employee_profile?.job_information?.vendor_name || ""
+    ).trim();
+    if (vendorName) return vendorName;
+  }
+  const jobTitle = String(
+    u.job_title || u.employee_profile?.job_information?.job_title || ""
+  ).trim();
+  if (jobTitle) return jobTitle;
+  return formattedUserRoles.value;
+});
+
 const canAccessSettings = computed(() => {
   const roles = (user.value?.roles || []).map((r) =>
     typeof r === "string" ? r.toLowerCase() : (r?.name || "").toLowerCase()
@@ -268,14 +288,15 @@ onUnmounted(() => {
               class="w-10 h-10 sm:w-11 sm:h-11 rounded-full object-cover shrink-0"
               @error="(e) => handleImageError(e, user?.name)"
             />
-            <div class="hidden md:block text-left">
-              <p class="text-brand-dark text-sm sm:text-base font-semibold">
+            <div class="hidden md:block text-left max-w-[160px]">
+              <p class="text-brand-dark text-sm sm:text-base font-semibold truncate">
                 {{ user?.name }}
               </p>
               <p
-                class="text-brand-dark text-xs sm:text-sm font-normal leading-5 text-gray-500"
+                class="text-brand-dark text-xs sm:text-sm font-normal leading-5 text-gray-500 truncate"
+                :title="userPositionLabel"
               >
-                {{ formattedUserRoles }}
+                {{ userPositionLabel }}
               </p>
             </div>
             <ChevronDownIcon
@@ -398,8 +419,11 @@ onUnmounted(() => {
             {{ user?.name }}
           </p>
           <p class="text-xs text-gray-600 truncate">{{ user?.email }}</p>
-          <p class="text-xs text-[#0C51D9] mt-0.5 font-semibold truncate">
-            {{ formattedUserRoles }}
+          <p
+            class="text-xs text-[#0C51D9] mt-0.5 font-semibold truncate"
+            :title="userPositionLabel"
+          >
+            {{ userPositionLabel }}
           </p>
         </div>
       </div>
