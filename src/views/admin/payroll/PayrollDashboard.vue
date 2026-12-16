@@ -1,7 +1,8 @@
 <script setup>
-import { ref, onMounted, computed } from "vue";
+import { ref, onMounted, onUnmounted, computed, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { usePayrollStore } from "@/stores/payroll";
+import { useToastStore } from "@/stores/toast";
 import { useRouter } from "vue-router";
 import { storeToRefs } from "pinia";
 import {
@@ -15,14 +16,30 @@ import {
   Calendar,
   Users,
 } from "lucide-vue-next";
-import Alert from "@/components/common/Alert.vue";
 import { can } from "@/helpers/permissionHelper";
 import { formatRupiah, formatRupiahCompact } from "@/utils/formatUtils";
 
 const { t, locale } = useI18n();
 const router = useRouter();
+const toast = useToastStore();
 const payrollStore = usePayrollStore();
 const { payrolls, statistics, loading, success } = storeToRefs(payrollStore);
+
+watch(
+  success,
+  (val) => {
+    if (val) {
+      toast.success(val);
+      payrollStore.success = null;
+    }
+  },
+  { immediate: true }
+);
+
+onUnmounted(() => {
+  payrollStore.success = null;
+  payrollStore.error = null;
+});
 
 onMounted(async () => {
   await payrollStore.fetchStatistics();
@@ -201,8 +218,6 @@ const viewDetails = (id) => {
         </div>
       </div>
     </div>
-
-    <Alert type="success" :title="success" :show="success" />
 
     <!-- Monthly Payroll Periods -->
     <div class="bg-white border border-[#DCDEDD] rounded-[20px] p-5">

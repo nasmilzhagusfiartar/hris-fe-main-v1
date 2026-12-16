@@ -116,7 +116,7 @@ const step2Data = ref({
   monthly_salary: "",
   skill_level: "",
   work_experiences: [] as any[],
-  bank_name: "",
+  bank_name: "bca",
   account_number: "",
   account_holder_name: "",
   bank_branch: "",
@@ -249,7 +249,7 @@ const loadEmployeeData = async () => {
             reason_for_leaving: exp.reason_for_leaving || "",
           }))
         : [];
-      step2Data.value.bank_name = employee.bank_information?.bank_name || "";
+      step2Data.value.bank_name = employee.bank_information?.bank_name || "bca";
       step2Data.value.account_number = "";
       step2Data.value.account_holder_name =
         employee.bank_information?.account_holder_name || "";
@@ -423,7 +423,9 @@ const handleSubmit = async (skipInactiveConfirm = false) => {
         formData.append(`work_experiences[${idx}][reason_for_leaving]`, exp.reason_for_leaving);
       }
     });
-    formData.append("bank_name", step2Data.value.bank_name);
+    if (step2Data.value.bank_name) {
+      formData.append("bank_name", step2Data.value.bank_name);
+    }
     const newAccountNumber = cleanSensitive(step2Data.value.account_number);
     if (newAccountNumber) {
       formData.append("account_number", newAccountNumber);

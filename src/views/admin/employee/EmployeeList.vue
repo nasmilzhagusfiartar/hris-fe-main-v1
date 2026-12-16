@@ -7,7 +7,7 @@ import { useEmployeeStore } from "@/stores/employee";
 import { useOptionStore } from "@/stores/option";
 import { useStoreStore } from "@/stores/store";
 import { storeToRefs } from "pinia";
-import { ref, computed, onMounted, watch } from "vue";
+import { ref, computed, onMounted, onUnmounted, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { useI18n } from "vue-i18n";
 import { debounce } from "lodash";
@@ -15,7 +15,7 @@ import { UserPlus, RotateCcw, Upload } from "lucide-vue-next";
 import Pagination from "@/components/common/Pagination.vue";
 import EmployeeImportModal from "@/components/admin/employee/EmployeeImportModal.vue";
 import { can } from "@/helpers/permissionHelper";
-import Alert from "@/components/common/Alert.vue";
+import { useToastStore } from "@/stores/toast";
 
 const { t } = useI18n();
 const route = useRoute();
@@ -45,6 +45,23 @@ const syncStoreIdToUrl = (storeId) => {
 const employeeStore = useEmployeeStore();
 const { employees, meta, loading, success } = storeToRefs(employeeStore);
 const { fetchEmployeesPaginated } = employeeStore;
+const toast = useToastStore();
+
+watch(
+  success,
+  (val) => {
+    if (val) {
+      toast.success(val);
+      employeeStore.success = null;
+    }
+  },
+  { immediate: true }
+);
+
+onUnmounted(() => {
+  employeeStore.success = null;
+  employeeStore.error = null;
+});
 
 const optionStore = useOptionStore();
 const { employmentTypes, jobStatuses, workLocations } =
@@ -263,8 +280,6 @@ const handlePerPageChange = (perPage) => {
       </div>
     </div>
   </div>
-
-  <Alert type="success" :title="success" :show="success" />
 
   <div class="bg-white border border-[#DCDEDD] rounded-[20px] mb-6 p-5">
     <div class="flex items-center justify-between mb-6">

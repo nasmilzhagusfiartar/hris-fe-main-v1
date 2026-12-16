@@ -94,7 +94,7 @@ const initialStep2 = () => ({
   monthly_salary: "",
   skill_level: "",
   work_experiences: [] as any[],
-  bank_name: "",
+  bank_name: "bca",
   account_number: "",
   account_holder_name: "",
   bank_branch: "",
@@ -599,7 +599,7 @@ const handleSubmit = async () => {
     if (step2Data.value.skill_level) {
       formData.append("skill_level", step2Data.value.skill_level);
     }
-    formData.append("bank_name", step2Data.value.bank_name);
+    formData.append("bank_name", step2Data.value.bank_name || "bca");
     formData.append("account_number", step2Data.value.account_number);
     formData.append(
       "account_holder_name",

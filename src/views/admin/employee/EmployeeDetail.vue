@@ -466,12 +466,6 @@ onMounted(() => {
               {{ capitalize(employee.gender) }}
             </span>
           </div>
-          <div class="flex justify-between items-center">
-            <span class="text-brand-light text-base">Hobby</span>
-            <span class="text-brand-dark text-base font-medium">
-              {{ employee.hobby || "-" }}
-            </span>
-          </div>
         </div>
       </div>
 
@@ -913,48 +907,6 @@ onMounted(() => {
           </div>
         </div>
         <p v-else class="text-brand-light text-sm italic">No family members recorded.</p>
-      </div>
-
-      <div class="bg-white border border-[#DCDEDD] rounded-[16px] p-6">
-        <div class="flex items-center gap-3 mb-4">
-          <div class="w-12 h-12 bg-purple-50 rounded-[12px] flex items-center justify-center">
-            <Award class="w-6 h-6 text-purple-600" />
-          </div>
-          <div>
-            <h3 class="text-brand-dark text-lg font-bold">Certifications</h3>
-            <p class="text-brand-light text-sm">Professional certificates &amp; validity</p>
-          </div>
-        </div>
-        <div v-if="employee.certifications && employee.certifications.length > 0" class="space-y-3">
-          <div
-            v-for="cert in employee.certifications"
-            :key="cert.id"
-            class="border border-[#DCDEDD] rounded-[12px] p-3.5 bg-gray-50/50 space-y-1"
-          >
-            <div class="flex items-center justify-between gap-2 flex-wrap">
-              <p class="font-bold text-brand-dark text-sm">{{ cert.name }}</p>
-              <span
-                v-if="cert.is_expired"
-                class="px-2 py-0.5 text-xs font-bold rounded-full bg-red-100 text-red-700 border border-red-200"
-              >
-                Expired
-              </span>
-              <span
-                v-else-if="cert.is_expiring_soon"
-                class="px-2 py-0.5 text-xs font-bold rounded-full bg-amber-100 text-amber-800 border border-amber-200"
-              >
-                Expiring within 30 days
-              </span>
-            </div>
-            <p class="text-xs text-brand-dark font-medium">{{ cert.issuer }}</p>
-            <p class="text-xs text-brand-light">
-              Issued: {{ formatDate(cert.issued_date) }}
-              <span v-if="cert.expiry_date"> &middot; Expires: {{ formatDate(cert.expiry_date) }}</span>
-              <span v-if="cert.certificate_number"> &middot; #{{ cert.certificate_number }}</span>
-            </p>
-          </div>
-        </div>
-        <p v-else class="text-brand-light text-sm italic">No certifications recorded.</p>
       </div>
     </div>
 

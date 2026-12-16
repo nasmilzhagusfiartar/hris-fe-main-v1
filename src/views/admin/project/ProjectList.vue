@@ -7,11 +7,11 @@ import { useProjectStore } from "@/stores/project";
 import { useStoreStore } from "@/stores/store";
 import { storeToRefs } from "pinia";
 import { Plus, Briefcase, SearchX, RotateCcw } from "lucide-vue-next";
-import { ref, computed, onMounted, watch } from "vue";
+import { ref, computed, onMounted, onUnmounted, watch } from "vue";
 import Pagination from "@/components/common/Pagination.vue";
 import { debounce } from "lodash";
 import { can, canOneOf } from "@/helpers/permissionHelper";
-import Alert from "@/components/common/Alert.vue";
+import { useToastStore } from "@/stores/toast";
 import {
   PROJECT_TYPE_OPTIONS,
   PROJECT_STATUS_OPTIONS,
@@ -20,6 +20,23 @@ import {
 const projectStore = useProjectStore();
 const { projects, meta, loading, success } = storeToRefs(projectStore);
 const { fetchProjectsPaginated } = projectStore;
+const toast = useToastStore();
+
+watch(
+  success,
+  (val) => {
+    if (val) {
+      toast.success(val);
+      projectStore.success = null;
+    }
+  },
+  { immediate: true }
+);
+
+onUnmounted(() => {
+  projectStore.success = null;
+  projectStore.error = null;
+});
 
 const storeStore = useStoreStore();
 const { stores } = storeToRefs(storeStore);
@@ -117,8 +134,6 @@ const handlePerPageChange = (perPage) => {
 
 <template>
   <Statistics v-if="can('project-statistic')" />
-
-  <Alert type="success" :title="success" :show="success" />
 
   <!-- Projects Grid Section -->
   <div class="bg-white border border-[#DCDEDD] rounded-[20px] p-6">

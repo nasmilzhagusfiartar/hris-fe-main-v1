@@ -160,12 +160,6 @@ const formatText = (text: string) => {
             {{ step1Data.place_of_birth || "-" }}
           </p>
         </div>
-        <div>
-          <p class="text-brand-light text-xs font-semibold mb-1">Hobby</p>
-          <p class="text-brand-dark text-base font-semibold">
-            {{ step1Data.hobby || "-" }}
-          </p>
-        </div>
         <div class="md:col-span-2">
           <p class="text-brand-light text-xs font-semibold mb-1">Address</p>
           <p class="text-brand-dark text-base font-semibold">

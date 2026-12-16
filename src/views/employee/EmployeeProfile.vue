@@ -670,38 +670,6 @@ onMounted(() => {
             </div>
             <p v-else class="text-xs text-gray-400 italic">No previous work experience recorded.</p>
           </div>
-
-          <!-- 9. Certifications -->
-          <div class="bg-white border border-[#DCDEDD] rounded-[16px] p-5">
-            <div class="flex items-center justify-between gap-2 pb-3 mb-4 border-b border-gray-100">
-              <div class="flex items-center gap-2.5 min-w-0">
-                <Award class="w-5 h-5 text-amber-600 shrink-0" />
-                <h3 class="text-brand-dark text-base font-bold truncate">Certifications</h3>
-              </div>
-              <button
-                type="button"
-                @click="openRequestSectionModal('certifications')"
-                class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-[#DCDEDD] bg-white text-xs font-semibold text-brand-dark hover:border-[#0C51D9] hover:text-[#0C51D9] hover:bg-blue-50/50 transition-colors shrink-0 cursor-pointer"
-              >
-                <Pencil class="w-3.5 h-3.5" />
-                <span>Edit</span>
-              </button>
-            </div>
-            <div v-if="profile?.certifications && profile.certifications.length > 0" class="space-y-2.5">
-              <div
-                v-for="cert in profile.certifications"
-                :key="cert.id"
-                class="p-3 rounded-[12px] border border-gray-200 bg-gray-50/40"
-              >
-                <p class="text-sm font-semibold text-brand-dark">{{ cert.name }}</p>
-                <p class="text-xs text-brand-light mt-0.5">
-                  {{ cert.issuer }} • Issued {{ formatJoinedDate(cert.issued_date) }}
-                  <span v-if="cert.expiry_date"> • Expires {{ formatJoinedDate(cert.expiry_date) }}</span>
-                </p>
-              </div>
-            </div>
-            <p v-else class="text-xs text-gray-400 italic">No certifications recorded.</p>
-          </div>
         </div>
       </div>
     </template>

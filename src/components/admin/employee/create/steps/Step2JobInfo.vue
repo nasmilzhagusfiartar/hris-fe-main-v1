@@ -839,31 +839,16 @@ watch(
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
           <div class="mb-4">
-            <Select
-              id="bank_name"
-              name="bank_name"
-              v-model="form.bank_name"
-              label="Bank Name *"
-              placeholder="Select bank"
-              :options="[
-                { value: 'bca', label: 'Bank Central Asia (BCA)' },
-                { value: 'mandiri', label: 'Bank Mandiri' },
-                { value: 'bni', label: 'Bank Negara Indonesia (BNI)' },
-                { value: 'bri', label: 'Bank Rakyat Indonesia (BRI)' },
-                { value: 'cimb_niaga', label: 'CIMB Niaga' },
-                { value: 'danamon', label: 'Bank Danamon' },
-                { value: 'permata', label: 'Bank Permata' },
-                { value: 'maybank_indonesia', label: 'Maybank Indonesia' },
-                { value: 'ocbc_nisp', label: 'OCBC NISP' },
-                { value: 'panin_bank', label: 'Panin Bank' },
-              ]"
-              :error="Array.isArray(errors?.bank_name) ? errors?.bank_name?.join(', ') : errors?.bank_name"
-              required
-            >
-              <template #icon>
-                <Building2 class="h-5 w-5 text-gray-400" />
-              </template>
-            </Select>
+            <label class="block text-brand-dark text-sm font-semibold mb-2">
+              Bank Name
+            </label>
+            <div class="flex items-center gap-2.5 w-full px-4 py-3 border border-[#DCDEDD] rounded-[16px] bg-gray-50 text-brand-dark text-sm font-semibold">
+              <Building2 class="h-5 w-5 text-gray-400 shrink-0" />
+              <span>BCA</span>
+            </div>
+            <p class="text-brand-light text-xs font-normal mt-1">
+              Payroll disbursements use BCA accounts only
+            </p>
           </div>
 
           <div class="mb-4">
@@ -877,9 +862,12 @@ watch(
               id="account_number"
               name="account_number"
               type="text"
-              v-model="form.account_number"
+              inputmode="numeric"
+              maxlength="10"
+              :modelValue="form.account_number"
+              @update:modelValue="(val) => (form.account_number = String(val ?? '').replace(/\D/g, '').slice(0, 10))"
               :label="isEdit ? 'Account Number' : 'Account Number *'"
-              :placeholder="isEdit ? 'Leave blank to keep current value' : 'e.g. 1234567890'"
+              :placeholder="isEdit ? 'Leave blank to keep current value' : '10-digit BCA account number'"
               :error="errors?.account_number?.join(', ')"
               :required="!isEdit"
             >
@@ -888,7 +876,7 @@ watch(
               </template>
             </Input>
             <p class="text-brand-light text-xs font-normal mt-1">
-              {{ isEdit ? "Leave blank to keep current value (8-20 digits if changing)" : "Enter only numbers (8-20 digits)" }}
+              {{ isEdit ? "Leave blank to keep current value (10 numeric digits if changing)" : "Enter exactly 10 numeric digits" }}
             </p>
           </div>
 

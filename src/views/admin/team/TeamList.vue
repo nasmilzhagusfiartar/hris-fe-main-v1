@@ -8,14 +8,31 @@ import { useTeamStore } from "@/stores/team";
 import { useOptionStore } from "@/stores/option";
 import { useStoreStore } from "@/stores/store";
 import { storeToRefs } from "pinia";
-import { computed, onMounted, ref, watch } from "vue";
+import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import { debounce } from "lodash";
 import { RotateCcw } from "lucide-vue-next";
-import Alert from "@/components/common/Alert.vue";
+import { useToastStore } from "@/stores/toast";
 
 const teamStore = useTeamStore();
 const { teams, meta, loading, success } = storeToRefs(teamStore);
 const { fetchTeamsPaginated } = teamStore;
+const toast = useToastStore();
+
+watch(
+  success,
+  (val) => {
+    if (val) {
+      toast.success(val);
+      teamStore.success = null;
+    }
+  },
+  { immediate: true }
+);
+
+onUnmounted(() => {
+  teamStore.success = null;
+  teamStore.error = null;
+});
 
 const storeStore = useStoreStore();
 const { stores } = storeToRefs(storeStore);
@@ -142,8 +159,6 @@ const handlePerPageChange = (perPage) => {
       </div>
     </div>
   </div>
-
-  <Alert type="success" :title="success" :show="success" />
 
   <!-- Team List Section -->
   <div class="bg-white border border-[#DCDEDD] rounded-[20px] mb-6 p-4 sm:p-5">

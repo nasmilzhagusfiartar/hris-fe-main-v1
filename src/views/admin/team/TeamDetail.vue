@@ -417,8 +417,6 @@ watch(
     <span class="text-brand-dark font-semibold">{{ team.name || "Team Detail" }}</span>
   </nav>
 
-  <Alert type="success" :title="success" :show="success" />
-
   <Header :team="team" />
 
   <Statistic :team="team" />

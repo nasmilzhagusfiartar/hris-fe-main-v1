@@ -508,22 +508,6 @@ const setHighestEducation = (index: number) => {
 
           <div class="mb-4">
             <Input
-              id="hobby"
-              name="hobby"
-              type="text"
-              v-model="form.hobby"
-              label="Hobby"
-              placeholder="e.g. Reading, Swimming, Gaming"
-              :error="errors?.hobby?.join(', ')"
-            >
-              <template #icon>
-                <Heart class="h-5 w-5 text-gray-400" />
-              </template>
-            </Input>
-          </div>
-
-          <div class="mb-4">
-            <Input
               id="place_of_birth"
               name="place_of_birth"
               type="text"
@@ -1096,79 +1080,6 @@ const setHighestEducation = (index: number) => {
                 <span>Tax / BPJS Dependent</span>
               </label>
               <button type="button" @click="removeFamilyMemberRow(idx)" class="px-2.5 py-1 rounded-lg border border-red-200 bg-red-50/60 text-xs font-semibold text-red-600 hover:bg-red-100 inline-flex items-center gap-1">
-                <Trash2 class="w-3.5 h-3.5" /> Remove
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Certifications Section (Accordion) -->
-      <div class="bg-white border border-[#DCDEDD] rounded-[20px] p-6 mt-6">
-        <div class="flex flex-wrap items-center justify-between gap-3">
-          <button
-            type="button"
-            @click="openSections.certifications = !openSections.certifications"
-            class="flex items-center gap-3 text-left flex-1"
-          >
-            <div class="w-12 h-12 bg-purple-50 rounded-[12px] flex items-center justify-center shrink-0">
-              <Award class="w-6 h-6 text-purple-600" />
-            </div>
-            <div>
-              <h3 class="text-brand-dark text-xl font-bold">Certifications</h3>
-              <p class="text-brand-light text-sm">Professional certificates &amp; expiry dates (optional)</p>
-            </div>
-          </button>
-          <div class="flex items-center gap-2">
-            <button
-              type="button"
-              @click="addCertificationRow"
-              class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-[10px] border border-[#0C51D9] text-[#0C51D9] bg-blue-50/50 hover:bg-blue-50 text-xs font-semibold cursor-pointer"
-            >
-              <Plus class="w-4 h-4" /> Add Certification
-            </button>
-            <button type="button" @click="openSections.certifications = !openSections.certifications" class="p-1.5 text-gray-500">
-              <ChevronUp v-if="openSections.certifications" class="w-5 h-5" />
-              <ChevronDown v-else class="w-5 h-5" />
-            </button>
-          </div>
-        </div>
-
-        <div v-show="openSections.certifications" class="mt-5 space-y-4">
-          <p v-if="!form.certifications || form.certifications.length === 0" class="text-sm text-gray-500 italic">
-            No certifications added.
-          </p>
-          <div
-            v-for="(cert, idx) in form.certifications"
-            :key="idx"
-            class="border border-[#DCDEDD] rounded-[14px] p-4 bg-gray-50/40 space-y-3"
-          >
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-              <div>
-                <label class="block text-xs font-semibold text-brand-dark mb-1">Certification Name *</label>
-                <input v-model="cert.name" type="text" placeholder="e.g. K3 Retail Safety" class="w-full px-3 py-2 border border-[#DCDEDD] rounded-[10px] bg-white text-sm" />
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-brand-dark mb-1">Issuer *</label>
-                <input v-model="cert.issuer" type="text" placeholder="e.g. BNSP" class="w-full px-3 py-2 border border-[#DCDEDD] rounded-[10px] bg-white text-sm" />
-              </div>
-            </div>
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
-              <div>
-                <label class="block text-xs font-semibold text-brand-dark mb-1">Issued Date *</label>
-                <input v-model="cert.issued_date" type="date" class="w-full px-3 py-2 border border-[#DCDEDD] rounded-[10px] bg-white text-sm" />
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-brand-dark mb-1">Expiry Date (Optional)</label>
-                <input v-model="cert.expiry_date" type="date" class="w-full px-3 py-2 border border-[#DCDEDD] rounded-[10px] bg-white text-sm" />
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-brand-dark mb-1">Certificate Number</label>
-                <input v-model="cert.certificate_number" type="text" placeholder="Optional" class="w-full px-3 py-2 border border-[#DCDEDD] rounded-[10px] bg-white text-sm" />
-              </div>
-            </div>
-            <div class="flex justify-end">
-              <button type="button" @click="removeCertificationRow(idx)" class="px-2.5 py-1 rounded-lg border border-red-200 bg-red-50/60 text-xs font-semibold text-red-600 hover:bg-red-100 inline-flex items-center gap-1">
                 <Trash2 class="w-3.5 h-3.5" /> Remove
               </button>
             </div>

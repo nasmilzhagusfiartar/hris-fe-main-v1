@@ -27,7 +27,6 @@ const ALL_SECTIONS = [
   { key: "family_members", label: "Family Members", desc: "Spouse, children, parents & phone numbers" },
   { key: "educations", label: "Education History", desc: "Degrees, institutions, major & graduation years" },
   { key: "work_experiences", label: "Work Experience", desc: "Previous employers, positions & work periods" },
-  { key: "certifications", label: "Certifications", desc: "Certificates, issuers & expiry dates" },
 ];
 
 const BANK_OPTIONS = [
@@ -586,18 +585,26 @@ const submit = async () => {
           <!-- Bank Information -->
           <div v-else-if="activeSection === 'bank_information'" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label class="block text-xs font-semibold text-brand-dark mb-1">Bank Name *</label>
-              <select v-model="form.bank_name" class="w-full px-3.5 py-2.5 border border-[#DCDEDD] rounded-[12px] text-sm bg-white">
-                <option v-for="b in BANK_OPTIONS" :key="b.value" :value="b.value">{{ b.label }}</option>
-              </select>
+              <label class="block text-xs font-semibold text-brand-dark mb-1">Bank Name</label>
+              <div class="w-full px-3.5 py-2.5 border border-[#DCDEDD] rounded-[12px] text-sm bg-gray-50 font-semibold text-brand-dark">
+                BCA
+              </div>
             </div>
             <div>
               <label class="block text-xs font-semibold text-brand-dark mb-1">Account Number</label>
               <p class="text-[11px] text-gray-500 mb-1">
                 Current: <span class="font-mono font-semibold text-gray-700">{{ currentMasked.account_number }}</span>
               </p>
-              <input v-model="form.account_number" type="text" placeholder="Leave blank to keep current value" class="w-full px-3.5 py-2.5 border border-[#DCDEDD] rounded-[12px] text-sm" />
-              <p class="text-[11px] text-gray-400 mt-0.5">Leave blank to keep current value</p>
+              <input
+                :value="form.account_number"
+                @input="(e) => (form.account_number = e.target.value.replace(/\D/g, '').slice(0, 10))"
+                type="text"
+                inputmode="numeric"
+                maxlength="10"
+                placeholder="10-digit BCA account number (leave blank to keep)"
+                class="w-full px-3.5 py-2.5 border border-[#DCDEDD] rounded-[12px] text-sm"
+              />
+              <p class="text-[11px] text-gray-400 mt-0.5">Leave blank to keep current value (10 numeric digits if changing)</p>
               <p v-if="errors.account_number" class="text-xs text-red-600 mt-1">{{ errors.account_number[0] }}</p>
             </div>
             <div class="sm:col-span-2">
