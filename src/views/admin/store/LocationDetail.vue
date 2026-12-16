@@ -263,7 +263,6 @@ onMounted(loadLocation);
                 </span>
               </div>
               <div class="flex flex-wrap items-center gap-4 text-sm text-gray-600">
-                <span v-if="location.code" class="font-mono text-xs bg-gray-100 px-2 py-0.5 rounded">{{ location.code }}</span>
                 <span
                   v-if="location.brand && !['Toys City', 'PT Toys City'].includes(location.brand)"
                   class="font-semibold"

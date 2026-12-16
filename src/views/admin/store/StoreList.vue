@@ -115,7 +115,6 @@ const serverOptions = ref({
 
 const filters = ref({
   search: "",
-  city: "",
   is_active: "",
 });
 
@@ -124,7 +123,6 @@ const editingStore = ref(null);
 const saving = ref(false);
 const formErrors = ref({});
 const form = ref({
-  code: "",
   type: "store",
   name: "",
   city: "",
@@ -138,7 +136,6 @@ const loadStores = async () => {
   await storeStore.fetchStoresPaginated({
     ...serverOptions.value,
     search: filters.value.search || undefined,
-    city: filters.value.city || undefined,
     is_active: filters.value.is_active !== "" ? filters.value.is_active : undefined,
   });
 };
@@ -147,7 +144,6 @@ const openCreateModal = () => {
   editingStore.value = null;
   formErrors.value = {};
   form.value = {
-    code: "",
     type: "store",
     name: "",
     city: "",
@@ -163,7 +159,6 @@ const openEditModal = (item) => {
   editingStore.value = item;
   formErrors.value = {};
   form.value = {
-    code: item.code || "",
     type: item.type || "store",
     name: item.name || "",
     city: item.city || "",
@@ -207,7 +202,6 @@ const handleSubmit = async () => {
   formErrors.value = {};
   try {
     const payload = {
-      code: form.value.code || null,
       type: form.value.type || "store",
       name: form.value.name,
       city: form.value.city,
@@ -320,23 +314,15 @@ onMounted(async () => {
     <!-- Toolbar / Filters -->
     <div class="bg-white border border-[#DCDEDD] rounded-[20px] p-4 sm:p-5 space-y-4">
       <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-3 items-center">
-        <div class="lg:col-span-5">
+        <div class="lg:col-span-7">
           <SearchInput
             v-model="filters.search"
-            :placeholder="t('store.searchPlaceholder')"
+            placeholder="Search location by name, city, or address..."
             aria-label="Search locations"
           />
         </div>
 
         <div class="lg:col-span-3">
-          <SearchInput
-            v-model="filters.city"
-            :placeholder="t('store.filterCity')"
-            aria-label="Filter by city"
-          />
-        </div>
-
-        <div class="lg:col-span-2">
           <FilterSelect
             v-model="filters.is_active"
             :options="[
@@ -397,20 +383,18 @@ onMounted(async () => {
         <table class="w-full text-left border-collapse">
           <thead>
             <tr class="bg-gray-50 border-b border-[#DCDEDD] text-xs uppercase tracking-wider text-gray-600">
-              <th class="p-4 font-bold">{{ t("store.code") }}</th>
               <th class="p-4 font-bold">Location</th>
-              <th class="p-4 font-bold">Type</th>
-              <th class="p-4 font-bold">{{ t("store.city") }}</th>
-              <th class="p-4 font-bold">{{ FEATURES.teams ? "Head / Teams" : "Head" }}</th>
-              <th class="p-4 font-bold">{{ t("store.activeEmployees") }}</th>
-              <th class="p-4 font-bold">{{ t("store.status") }}</th>
-              <th class="p-4 font-bold text-right">{{ t("store.actions") }}</th>
+              <th class="p-4 font-bold whitespace-nowrap">Type</th>
+              <th class="p-4 font-bold whitespace-nowrap">{{ t("store.city") }}</th>
+              <th class="p-4 font-bold whitespace-nowrap">{{ FEATURES.teams ? "Head / Teams" : "Head" }}</th>
+              <th class="p-4 font-bold whitespace-nowrap">{{ t("store.activeEmployees") }}</th>
+              <th class="p-4 font-bold whitespace-nowrap">{{ t("store.status") }}</th>
+              <th class="p-4 font-bold text-right whitespace-nowrap">{{ t("store.actions") }}</th>
             </tr>
           </thead>
           <tbody class="divide-y divide-gray-100 text-sm">
             <template v-for="item in stores" :key="item.id">
               <tr class="hover:bg-blue-50/30">
-                <td class="p-4 font-mono text-xs text-gray-600">{{ item.code || "-" }}</td>
                 <td class="p-4">
                   <div
                     @click="router.push({ name: 'admin.locations.detail', params: { id: item.id } })"
@@ -431,7 +415,7 @@ onMounted(async () => {
                     </div>
                   </div>
                 </td>
-                <td class="p-4">
+                <td class="p-4 whitespace-nowrap">
                   <span
                     :class="item.type === 'head_office' ? 'bg-indigo-50 text-indigo-700 border-indigo-200' : 'bg-blue-50 text-[#0C51D9] border-blue-100'"
                     class="px-2 py-0.5 rounded-md text-[11px] font-bold border inline-block"
@@ -439,10 +423,10 @@ onMounted(async () => {
                     {{ item.type === 'head_office' ? 'Head Office' : 'Store' }}
                   </span>
                 </td>
-                <td class="p-4 text-gray-700">
-                  <span class="inline-flex items-center gap-1">
-                    <MapPin class="w-3.5 h-3.5 text-gray-400" />
-                    {{ item.city }}
+                <td class="p-4 text-gray-700 whitespace-nowrap">
+                  <span class="inline-flex items-center gap-1 whitespace-nowrap">
+                    <MapPin class="w-3.5 h-3.5 text-gray-400 shrink-0" />
+                    <span>{{ item.city }}</span>
                   </span>
                 </td>
                 <td class="p-4">
@@ -705,34 +689,19 @@ onMounted(async () => {
         </div>
 
         <form @submit.prevent="handleSubmit" class="p-6 space-y-4">
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label class="block text-xs font-semibold text-gray-700 mb-1">
-                Location Type *
-              </label>
-              <select
-                v-model="form.type"
-                required
-                class="w-full px-3.5 py-2.5 text-sm border border-[#DCDEDD] rounded-xl bg-white focus:outline-none focus:border-[#0C51D9]"
-              >
-                <option value="store">Store (Retail Branch)</option>
-                <option value="head_office">Head Office</option>
-              </select>
-              <p v-if="formErrors.type" class="text-xs text-red-600 mt-1">{{ formErrors.type[0] }}</p>
-            </div>
-
-            <div>
-              <label class="block text-xs font-semibold text-gray-700 mb-1">
-                {{ t("store.code") }}
-              </label>
-              <input
-                v-model="form.code"
-                type="text"
-                placeholder="TC-JKT-01"
-                class="w-full px-3.5 py-2.5 text-sm border border-[#DCDEDD] rounded-xl focus:outline-none focus:border-[#0C51D9]"
-              />
-              <p v-if="formErrors.code" class="text-xs text-red-600 mt-1">{{ formErrors.code[0] }}</p>
-            </div>
+          <div>
+            <label class="block text-xs font-semibold text-gray-700 mb-1">
+              Location Type *
+            </label>
+            <select
+              v-model="form.type"
+              required
+              class="w-full px-3.5 py-2.5 text-sm border border-[#DCDEDD] rounded-xl bg-white focus:outline-none focus:border-[#0C51D9]"
+            >
+              <option value="store">Store (Retail Branch)</option>
+              <option value="head_office">Head Office</option>
+            </select>
+            <p v-if="formErrors.type" class="text-xs text-red-600 mt-1">{{ formErrors.type[0] }}</p>
           </div>
 
           <div v-if="form.type === 'store'">
