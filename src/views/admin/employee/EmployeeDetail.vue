@@ -14,6 +14,7 @@ import { getImageUrl, handleImageError } from "@/helpers/imageHelper";
 import { can, canOneOf, hasRole } from "@/helpers/permissionHelper";
 import { FEATURES } from "@/config/features";
 import { axiosInstance } from "@/plugins/axios";
+import { downloadFile } from "@/utils/downloadFile";
 import { useDismissibleModal } from "@/composables/useDismissibleModal";
 import { useRoute, useRouter } from "vue-router";
 import { useEmployeeStore } from "@/stores/employee";
@@ -228,6 +229,71 @@ const copyProfileLink = async () => {
   }
 };
 
+// Employment Certificate (Surat Keterangan Kerja / Paklaring)
+const INACTIVE_JOB_STATUSES = new Set(["resigned", "inactive", "terminated"]);
+const canGenerateEmploymentLetter = computed(() => {
+  if (!can("employee-letter-generate") || !employee.value) return false;
+  const job = employee.value.job_information;
+  if (!job) return false;
+  const empType = String(job.employment_type || "").toLowerCase();
+  const status = String(job.status || "").toLowerCase();
+  return empType !== "vendor" && INACTIVE_JOB_STATUSES.has(status) && Boolean(job.end_date);
+});
+
+const showLetterModal = ref(false);
+const loadingLetter = ref(false);
+const submittingLetter = ref(false);
+const existingLetter = ref<any>(null);
+const letterForm = ref({
+  signer_name: "",
+  signer_title: "",
+});
+
+const openLetterModal = async () => {
+  if (!employee.value?.id) return;
+  showLetterModal.value = true;
+  loadingLetter.value = true;
+  existingLetter.value = null;
+  try {
+    const res = await axiosInstance.get(`/employees/${employee.value.id}/employment-letter`);
+    const payload = res.data?.data || {};
+    existingLetter.value = payload.letter || null;
+    letterForm.value = {
+      signer_name: payload.letter?.signer_name || payload.defaults?.signer_name || "HR Manager",
+      signer_title: payload.letter?.signer_title || payload.defaults?.signer_title || "HR Manager",
+    };
+  } catch (err: any) {
+    toast.error(err?.response?.data?.message || "Failed to load employment certificate status.");
+  } finally {
+    loadingLetter.value = false;
+  }
+};
+
+const handleGenerateOrDownloadLetter = async () => {
+  if (!employee.value?.id || submittingLetter.value) return;
+  submittingLetter.value = true;
+  try {
+    if (!existingLetter.value) {
+      const res = await axiosInstance.post(`/employees/${employee.value.id}/employment-letter`, {
+        signer_name: letterForm.value.signer_name?.trim() || undefined,
+        signer_title: letterForm.value.signer_title?.trim() || undefined,
+      });
+      existingLetter.value = res.data?.data || null;
+    }
+    const code = (employee.value.code || `emp-${employee.value.id}`).toLowerCase();
+    await downloadFile(`/employees/${employee.value.id}/employment-letter/download`, {
+      fallbackFilename: `surat-keterangan-kerja_${code}.pdf`,
+      mimeType: "application/pdf",
+    });
+    toast.success("Surat Keterangan Kerja downloaded.");
+    showLetterModal.value = false;
+  } catch (err: any) {
+    toast.error(err?.response?.data?.message || err?.message || "Failed to generate employment certificate.");
+  } finally {
+    submittingLetter.value = false;
+  }
+};
+
 const handleDeleteEmployee = async () => {
   try {
     await employeeStore.deleteEmployee(route.params.id as string);
@@ -336,6 +402,15 @@ onMounted(() => {
             <Loader2 v-if="exportingPdf" class="w-4 h-4 animate-spin" />
             <Download v-else class="w-4 h-4" />
             Export PDF
+          </button>
+          <button
+            v-if="canGenerateEmploymentLetter"
+            type="button"
+            @click="openLetterModal"
+            class="bg-white border border-emerald-300 text-emerald-700 py-3 px-6 rounded-[8px] font-semibold hover:bg-emerald-50 transition-colors flex items-center gap-2 cursor-pointer"
+          >
+            <FileText class="w-4 h-4" />
+            Download Surat Keterangan Kerja
           </button>
           <button
             type="button"
@@ -1066,6 +1141,103 @@ onMounted(() => {
             <Loader2 v-if="exportingPdf" class="w-4 h-4 animate-spin" />
             <Download v-else class="w-4 h-4" />
             <span>{{ exportingPdf ? "Generating PDF..." : "Download PDF" }}</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Employment Certificate (Paklaring) Modal -->
+    <div
+      v-if="showLetterModal"
+      class="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4"
+      @click.self="!submittingLetter && (showLetterModal = false)"
+    >
+      <div class="bg-white rounded-[20px] border border-[#DCDEDD] w-full max-w-md shadow-2xl overflow-hidden">
+        <div class="p-6 border-b border-[#DCDEDD] flex items-center justify-between">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 bg-emerald-50 rounded-[12px] flex items-center justify-center">
+              <FileText class="w-5 h-5 text-emerald-600" />
+            </div>
+            <div>
+              <h3 class="text-brand-dark text-lg font-bold">Surat Keterangan Kerja</h3>
+              <p class="text-brand-light text-xs">
+                {{ employee?.user?.name }} ({{ employee?.code }})
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            :disabled="submittingLetter"
+            @click="showLetterModal = false"
+            class="text-gray-400 hover:text-gray-600 p-1 rounded-lg cursor-pointer"
+          >
+            <X class="w-5 h-5" />
+          </button>
+        </div>
+
+        <div class="p-6 space-y-4">
+          <div v-if="loadingLetter" class="py-6 text-center text-sm text-gray-500">
+            Loading certificate details...
+          </div>
+
+          <template v-else-if="existingLetter">
+            <div class="p-4 rounded-[12px] bg-emerald-50 border border-emerald-200 space-y-1.5">
+              <p class="text-xs font-semibold text-emerald-700 uppercase tracking-wide">
+                Certificate Already Issued
+              </p>
+              <p class="text-sm font-bold text-brand-dark font-mono">
+                {{ existingLetter.letter_number }}
+              </p>
+              <p class="text-xs text-gray-600">
+                Signed by: <strong>{{ existingLetter.signer_name }}</strong> ({{ existingLetter.signer_title }})
+              </p>
+            </div>
+          </template>
+
+          <template v-else>
+            <div>
+              <label class="block text-xs font-semibold text-brand-dark mb-1">
+                Signer Name
+              </label>
+              <input
+                v-model="letterForm.signer_name"
+                type="text"
+                placeholder="e.g. HR Manager"
+                class="w-full px-3.5 py-2.5 border border-[#DCDEDD] rounded-[12px] text-sm focus:border-[#0C51D9] focus:outline-none"
+              />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-brand-dark mb-1">
+                Signer Title
+              </label>
+              <input
+                v-model="letterForm.signer_title"
+                type="text"
+                placeholder="e.g. HR Manager"
+                class="w-full px-3.5 py-2.5 border border-[#DCDEDD] rounded-[12px] text-sm focus:border-[#0C51D9] focus:outline-none"
+              />
+            </div>
+          </template>
+        </div>
+
+        <div class="p-6 border-t border-[#DCDEDD] flex justify-end gap-3">
+          <button
+            type="button"
+            :disabled="submittingLetter"
+            @click="showLetterModal = false"
+            class="border border-[#DCDEDD] rounded-[8px] px-5 py-2.5 text-sm font-semibold text-brand-dark hover:bg-gray-50 disabled:opacity-50 cursor-pointer"
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            :disabled="loadingLetter || submittingLetter"
+            @click="handleGenerateOrDownloadLetter"
+            class="btn-primary rounded-[8px] border border-[#2151A0] blue-gradient blue-btn-shadow px-5 py-2.5 text-sm font-semibold text-white flex items-center gap-2 disabled:opacity-50 cursor-pointer"
+          >
+            <Loader2 v-if="submittingLetter" class="w-4 h-4 animate-spin" />
+            <Download v-else class="w-4 h-4" />
+            <span>{{ existingLetter ? "Unduh Ulang" : "Buat & Unduh" }}</span>
           </button>
         </div>
       </div>
