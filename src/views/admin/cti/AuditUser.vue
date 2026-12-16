@@ -40,6 +40,8 @@ import {
   Activity,
   Server,
   User as UserIcon,
+  ChevronRight,
+  ChevronDown,
 } from "lucide-vue-next";
 
 const { t } = useI18n();
@@ -79,9 +81,65 @@ const endDate = ref("");
 const perPage = ref(15);
 const currentPage = ref(1);
 
-// Detail Modal & Copy Feedback State
+// Detail Modal, Inline Expand & Copy Feedback State
 const selectedLog = ref(null);
+const expandedLogIds = ref(new Set());
 const copiedKey = ref(null);
+
+const toggleExpandRow = (id) => {
+  const next = new Set(expandedLogIds.value);
+  if (next.has(id)) {
+    next.delete(id);
+  } else {
+    next.add(id);
+  }
+  expandedLogIds.value = next;
+};
+
+const activeDateRangeLabel = computed(() => {
+  if (startDate.value && endDate.value) {
+    return `${startDate.value} – ${endDate.value}`;
+  }
+  if (startDate.value) {
+    return `From ${startDate.value}`;
+  }
+  if (endDate.value) {
+    return `Up to ${endDate.value}`;
+  }
+  return "Last 7 days (default)";
+});
+
+const getCategoryBadgeClass = (category) => {
+  switch (String(category || "").toLowerCase()) {
+    case "auth":
+      return "bg-indigo-50 text-indigo-700 border-indigo-200 dark:bg-indigo-950/60 dark:text-indigo-300 dark:border-indigo-800";
+    case "create":
+      return "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800";
+    case "update":
+      return "bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800";
+    case "delete":
+      return "bg-red-50 text-red-700 border-red-200 dark:bg-red-950/60 dark:text-red-300 dark:border-red-800";
+    case "export":
+      return "bg-purple-50 text-purple-700 border-purple-200 dark:bg-purple-950/60 dark:text-purple-300 dark:border-purple-800";
+    default:
+      return "bg-gray-100 text-gray-700 border-gray-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700";
+  }
+};
+
+const getStatusMeta = (statusCode) => {
+  const code = Number(statusCode || 0);
+  if (!code) return { label: "—", cls: "text-gray-400" };
+  if (code >= 400) {
+    return {
+      label: `Failed (${code})`,
+      cls: "bg-red-50 text-red-700 border-red-200 dark:bg-red-950/60 dark:text-red-300 dark:border-red-800",
+    };
+  }
+  return {
+    label: "Success",
+    cls: "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800",
+  };
+};
 
 let debounceTimer = null;
 let auditAbortController = null;
@@ -91,6 +149,7 @@ const activityOptions = [
   { value: "update", label: "Update" },
   { value: "delete", label: "Delete" },
   { value: "auth", label: "Authentication" },
+  { value: "export", label: "Export" },
 ];
 
 // Current user display helpers
@@ -761,247 +820,199 @@ onBeforeUnmount(() => {
         @reset-filters="resetFilters"
       />
 
-      <!-- Data Content: Desktop Table + Mobile Card List -->
-      <div v-else>
-        <!-- DESKTOP & TABLET TABLE (>= 768px) -->
+      <!-- Data Content: Desktop Log Viewer Table + Mobile Card List -->
+      <div v-else class="space-y-3">
+        <!-- Active date range bar -->
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-gray-600 dark:text-slate-400 px-1">
+          <div class="inline-flex items-center gap-1.5">
+            <Calendar class="w-3.5 h-3.5 text-gray-400" />
+            <span>Active range: <strong class="text-gray-800 dark:text-slate-200 font-mono">{{ activeDateRangeLabel }}</strong></span>
+          </div>
+          <span class="font-mono text-[11px]">{{ meta.total || logs.length }} event(s) • Click a row to expand details</span>
+        </div>
+
+        <!-- DESKTOP & TABLET LOG-VIEWER TABLE (>= 768px) -->
         <div
-          class="hidden md:block border border-[#DCDEDD] rounded-[14px] overflow-hidden"
+          class="hidden md:block border border-[#DCDEDD] dark:border-slate-700 rounded-[14px] overflow-hidden"
         >
           <div class="overflow-x-auto max-h-[640px]">
-            <table class="w-full text-left border-collapse">
+            <table class="w-full text-left border-collapse text-xs">
               <thead
-                class="bg-gray-50/95 backdrop-blur-sm sticky top-0 z-10 border-b border-[#DCDEDD]"
+                class="bg-gray-50/95 dark:bg-slate-800/95 backdrop-blur-sm sticky top-0 z-10 border-b border-[#DCDEDD] dark:border-slate-700"
               >
                 <tr>
-                  <th
-                    scope="col"
-                    class="py-3.5 px-4 text-xs font-bold text-gray-600 uppercase tracking-wider w-[175px] min-w-[165px]"
-                  >
-                    Access Time
+                  <th scope="col" class="py-2.5 px-2 w-8"></th>
+                  <th scope="col" class="py-2.5 px-3 font-bold text-gray-600 dark:text-slate-300 uppercase tracking-wider whitespace-nowrap">
+                    Timestamp (WIB)
                   </th>
-                  <th
-                    scope="col"
-                    class="py-3.5 px-4 text-xs font-bold text-gray-600 uppercase tracking-wider w-[240px] min-w-[210px]"
-                  >
+                  <th scope="col" class="py-2.5 px-3 font-bold text-gray-600 dark:text-slate-300 uppercase tracking-wider whitespace-nowrap">
                     User
                   </th>
-                  <th
-                    scope="col"
-                    class="py-3.5 px-4 text-xs font-bold text-gray-600 uppercase tracking-wider w-[145px] min-w-[130px]"
-                  >
-                    IP Address
+                  <th scope="col" class="py-2.5 px-3 font-bold text-gray-600 dark:text-slate-300 uppercase tracking-wider whitespace-nowrap">
+                    Category
                   </th>
-                  <th
-                    scope="col"
-                    class="py-3.5 px-4 text-xs font-bold text-gray-600 uppercase tracking-wider w-[230px] min-w-[210px]"
-                  >
-                    Device
+                  <th scope="col" class="py-2.5 px-3 font-bold text-gray-600 dark:text-slate-300 uppercase tracking-wider whitespace-nowrap">
+                    Action / Event
                   </th>
-                  <th
-                    scope="col"
-                    class="py-3.5 px-4 text-xs font-bold text-gray-600 uppercase tracking-wider min-w-[240px]"
-                  >
-                    Activity
+                  <th scope="col" class="py-2.5 px-3 font-bold text-gray-600 dark:text-slate-300 uppercase tracking-wider whitespace-nowrap">
+                    Target / Module
                   </th>
-                  <th
-                    scope="col"
-                    class="py-3.5 px-4 text-xs font-bold text-gray-600 uppercase tracking-wider w-[110px] min-w-[100px] text-center"
-                  >
-                    Action
+                  <th scope="col" class="py-2.5 px-3 font-bold text-gray-600 dark:text-slate-300 uppercase tracking-wider whitespace-nowrap">
+                    IP
+                  </th>
+                  <th scope="col" class="py-2.5 px-3 font-bold text-gray-600 dark:text-slate-300 uppercase tracking-wider whitespace-nowrap text-right">
+                    Status
                   </th>
                 </tr>
               </thead>
-              <tbody class="divide-y divide-gray-100 text-sm">
-                <tr
-                  v-for="log in logs"
-                  :key="log.id"
-                  class="bg-white dark:bg-slate-900 even:bg-gray-50/60 dark:even:bg-slate-800/60 hover:bg-blue-50/40 dark:hover:bg-slate-700/60 transition-colors"
-                >
-                  <!-- 1. Kolom Waktu -->
-                  <td class="py-3.5 px-4 align-middle whitespace-nowrap">
-                    <div class="flex items-center gap-1.5 text-gray-900 font-semibold text-xs">
-                      <Clock class="w-3.5 h-3.5 text-gray-400 shrink-0" />
-                      <span>{{ log.accessed_at_formatted }}</span>
-                    </div>
-                    <div class="text-[11px] text-gray-400 mt-0.5 pl-5 font-mono">
-                      #{{ log.sequence }}
-                    </div>
-                  </td>
+              <tbody class="divide-y divide-gray-100 dark:divide-slate-800">
+                <template v-for="log in logs" :key="log.id">
+                  <tr
+                    @click="toggleExpandRow(log.id)"
+                    class="bg-white dark:bg-slate-900 hover:bg-blue-50/50 dark:hover:bg-slate-800/80 transition-colors cursor-pointer select-none"
+                    :class="{ 'bg-blue-50/30 dark:bg-slate-800/60': expandedLogIds.has(log.id) }"
+                  >
+                    <!-- Expand Chevron -->
+                    <td class="py-2 px-2 text-center text-gray-400">
+                      <ChevronDown v-if="expandedLogIds.has(log.id)" class="w-4 h-4 mx-auto text-[#0C51D9]" />
+                      <ChevronRight v-else class="w-4 h-4 mx-auto" />
+                    </td>
 
-                  <!-- 2. Kolom User -->
-                  <td class="py-3.5 px-4 align-middle">
-                    <div class="flex items-center gap-3 max-w-[230px]">
-                      <img
-                        :src="
-                          getImageUrl(
-                            log.user?.profile_photo,
-                            log.user?.name || 'User'
-                          )
-                        "
-                        :alt="log.user?.name || 'User'"
-                        @error="
-                          handleImageError($event, log.user?.name || 'User')
-                        "
-                        class="w-9 h-9 rounded-full object-cover border border-gray-200 shrink-0"
-                      />
-                      <div class="min-w-0 flex-1">
-                        <div class="flex items-center gap-1.5 min-w-0">
-                          <p
-                            class="text-sm font-semibold text-gray-900 truncate"
-                            :title="log.user?.name"
-                          >
-                            {{ log.user?.name || "Guest" }}
-                          </p>
-                          <span
-                            v-if="log.user?.is_deleted"
-                            class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-red-50 text-red-700 border border-red-200 dark:bg-red-950/70 dark:text-red-300 dark:border-red-800 shrink-0"
-                          >
-                            Deleted
-                          </span>
-                        </div>
-                        <div class="flex items-center gap-1.5 mt-0.5">
-                          <span
-                            class="inline-flex items-center px-1.5 py-0.2 rounded text-[10px] font-semibold bg-blue-50 text-blue-700 border border-blue-100 shrink-0"
-                          >
-                            {{ log.user?.role || "User" }}
-                          </span>
-                          <span
-                            class="text-xs text-gray-500 truncate"
-                            :title="log.user?.email"
-                          >
-                            {{ log.user?.email || "-" }}
-                          </span>
-                        </div>
+                    <!-- Timestamp (monospace WIB) -->
+                    <td class="py-2 px-3 align-middle whitespace-nowrap font-mono text-[11px] text-gray-800 dark:text-slate-200">
+                      {{ log.accessed_at_formatted }}
+                    </td>
+
+                    <!-- User (email only, no photo) -->
+                    <td class="py-2 px-3 align-middle max-w-[210px]">
+                      <div class="flex items-center gap-1.5 min-w-0">
+                        <span
+                          class="font-mono text-[11px] text-gray-800 dark:text-slate-200 truncate"
+                          :title="log.user?.email || log.user?.name || 'Guest'"
+                        >
+                          {{ log.user?.email || log.user?.name || "guest" }}
+                        </span>
+                        <span
+                          v-if="log.user?.is_deleted"
+                          class="px-1 py-0.5 rounded text-[10px] font-semibold bg-red-50 text-red-700 border border-red-200 dark:bg-red-950/70 dark:text-red-300 dark:border-red-800 shrink-0"
+                        >
+                          Deleted
+                        </span>
                       </div>
-                    </div>
-                  </td>
+                    </td>
 
-                  <!-- 3. Kolom IP Address -->
-                  <td class="py-3.5 px-4 align-middle whitespace-nowrap">
-                    <div class="inline-flex items-center gap-1.5">
+                    <!-- Category Badge -->
+                    <td class="py-2 px-3 align-middle whitespace-nowrap">
                       <span
-                        class="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-mono font-medium bg-gray-100 text-gray-800 border border-gray-200"
+                        class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide border"
+                        :class="getCategoryBadgeClass(log.category || log.activity?.category)"
                       >
-                        {{ log.ip_address }}
+                        {{ log.category || log.activity?.category || "event" }}
                       </span>
-                      <template v-if="log.ip_reputation_links">
-                        <a
-                          :href="log.ip_reputation_links.abuseipdb"
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          title="Check IP on AbuseIPDB"
-                          class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-amber-50 text-amber-700 border border-amber-200 hover:bg-amber-100 transition-colors"
-                          @click.stop
-                        >
-                          AbuseIPDB
-                        </a>
-                        <a
-                          :href="log.ip_reputation_links.virustotal"
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          title="Check IP on VirusTotal"
-                          class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-100 transition-colors"
-                          @click.stop
-                        >
-                          VT
-                        </a>
-                      </template>
-                    </div>
-                  </td>
+                    </td>
 
-                  <!-- 4. Kolom Device (Parsed Browser/OS/Device + Hover Tooltip Raw UA) -->
-                  <td class="py-3.5 px-4 align-middle">
-                    <div
-                      class="group relative inline-flex flex-col gap-1 cursor-help max-w-[220px]"
-                      :title="
-                        log.user_agent
-                          ? `Raw User Agent:\n${log.user_agent}`
-                          : 'User Agent unavailable'
-                      "
-                    >
-                      <div class="flex items-center gap-1.5 flex-wrap">
-                        <span
-                          class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold border"
-                          :class="getDeviceBadgeClass(log.device?.device_type)"
-                        >
-                          <component
-                            :is="getDeviceIcon(log.device?.device_type)"
-                            class="w-3 h-3 shrink-0"
-                          />
-                          <span>{{ log.device?.device_type || "Desktop" }}</span>
+                    <!-- Action / Event -->
+                    <td class="py-2 px-3 align-middle max-w-[230px]">
+                      <span class="font-semibold text-gray-900 dark:text-slate-100 truncate block" :title="log.activity?.label">
+                        {{ log.activity?.label || log.event || "Activity" }}
+                      </span>
+                    </td>
+
+                    <!-- Target / Module -->
+                    <td class="py-2 px-3 align-middle whitespace-nowrap">
+                      <span class="px-2 py-0.5 rounded bg-gray-100 dark:bg-slate-800 text-gray-700 dark:text-slate-300 font-medium text-[11px]">
+                        {{ log.activity?.module || "System" }}
+                      </span>
+                    </td>
+
+                    <!-- IP + AbuseIPDB / VT links -->
+                    <td class="py-2 px-3 align-middle whitespace-nowrap">
+                      <div class="inline-flex items-center gap-1">
+                        <span class="font-mono text-[11px] text-gray-700 dark:text-slate-300">
+                          {{ log.ip_address || "—" }}
                         </span>
-
-                        <span
-                          class="inline-flex items-center gap-1 text-xs font-semibold text-gray-900"
-                        >
-                          <Globe class="w-3.5 h-3.5 text-blue-600 shrink-0" />
-                          <span>{{ log.device?.browser_label || "Browser" }}</span>
-                        </span>
+                        <template v-if="log.ip_reputation_links">
+                          <a
+                            :href="log.ip_reputation_links.abuseipdb"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            title="Check IP on AbuseIPDB"
+                            class="px-1 py-0.5 rounded text-[10px] font-semibold bg-amber-50 text-amber-700 border border-amber-200 hover:bg-amber-100"
+                            @click.stop
+                          >
+                            AbuseIPDB
+                          </a>
+                          <a
+                            :href="log.ip_reputation_links.virustotal"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            title="Check IP on VirusTotal"
+                            class="px-1 py-0.5 rounded text-[10px] font-semibold bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-100"
+                            @click.stop
+                          >
+                            VT
+                          </a>
+                        </template>
                       </div>
+                    </td>
 
-                      <div class="flex items-center gap-1 text-xs text-gray-500">
-                        <Cpu class="w-3.5 h-3.5 text-gray-400 shrink-0" />
-                        <span class="truncate">{{
-                          log.device?.os_label || "Unknown OS"
-                        }}</span>
-                      </div>
-
-                      <!-- Floating Rich Tooltip for Raw User Agent -->
-                      <div
-                        v-if="log.user_agent"
-                        class="invisible opacity-0 group-hover:visible group-hover:opacity-100 transition-opacity duration-150 pointer-events-none absolute left-0 bottom-full mb-2 z-30 w-80 p-3 rounded-xl bg-slate-900 text-white shadow-xl border border-slate-700"
+                    <!-- Status -->
+                    <td class="py-2 px-3 align-middle whitespace-nowrap text-right">
+                      <span
+                        class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold border"
+                        :class="getStatusMeta(log.request?.status_code).cls"
                       >
-                        <div
-                          class="text-[10px] font-bold uppercase tracking-wider text-blue-300 mb-1"
-                        >
-                          Raw User Agent
+                        {{ getStatusMeta(log.request?.status_code).label }}
+                      </span>
+                    </td>
+                  </tr>
+
+                  <!-- Inline Expanded Detail Row -->
+                  <tr v-if="expandedLogIds.has(log.id)" class="bg-slate-50/90 dark:bg-slate-950/70">
+                    <td colspan="8" class="px-5 py-3.5 border-t border-gray-200/70 dark:border-slate-800">
+                      <div class="grid grid-cols-1 lg:grid-cols-2 gap-3 text-xs">
+                        <div class="space-y-1.5">
+                          <div>
+                            <span class="text-gray-500 dark:text-slate-400 font-semibold">Description: </span>
+                            <span class="text-gray-800 dark:text-slate-200">{{ log.activity?.description || "—" }}</span>
+                          </div>
+                          <div>
+                            <span class="text-gray-500 dark:text-slate-400 font-semibold">Endpoint: </span>
+                            <code class="font-mono text-[11px] bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-700 px-1.5 py-0.5 rounded text-gray-800 dark:text-slate-200">
+                              {{ log.request?.method || "—" }} {{ log.request?.uri || "—" }}
+                            </code>
+                          </div>
+                          <div>
+                            <span class="text-gray-500 dark:text-slate-400 font-semibold">Actor: </span>
+                            <span class="text-gray-800 dark:text-slate-200">
+                              {{ log.user?.name || "Guest" }} ({{ log.user?.role || "—" }})
+                            </span>
+                          </div>
                         </div>
-                        <div class="text-[11px] font-mono leading-relaxed break-all text-slate-100">
-                          {{ log.user_agent }}
+                        <div class="space-y-1.5">
+                          <div>
+                            <span class="text-gray-500 dark:text-slate-400 font-semibold">Device: </span>
+                            <span class="text-gray-800 dark:text-slate-200">
+                              {{ log.device?.browser_label || "Unknown" }} / {{ log.device?.os_label || "Unknown" }} ({{ log.device?.device_type || "Desktop" }})
+                            </span>
+                          </div>
+                          <div>
+                            <span class="text-gray-500 dark:text-slate-400 font-semibold">User Agent: </span>
+                            <span class="font-mono text-[11px] text-gray-600 dark:text-slate-400 break-all">
+                              {{ log.user_agent || "—" }}
+                            </span>
+                          </div>
                         </div>
                       </div>
-                    </div>
-                  </td>
-
-                  <!-- 5. Kolom Aktivitas -->
-                  <td class="py-3.5 px-4 align-middle">
-                    <div class="flex flex-col gap-1">
-                      <div class="flex items-center gap-2 flex-wrap">
-                        <span
-                          class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold border"
-                          :class="getActivityBadgeClass(log.activity?.type)"
-                        >
-                          <component
-                            :is="getActivityIcon(log.activity?.type)"
-                            class="w-3 h-3 shrink-0"
-                          />
-                          <span>{{ log.activity?.label || "Activity" }}</span>
-                        </span>
-                        <span
-                          class="text-[11px] font-medium text-gray-500 bg-gray-100 px-2 py-0.5 rounded"
-                        >
-                          {{ log.activity?.module || "System" }}
-                        </span>
+                      <div v-if="log.meta && Object.keys(log.meta).length > 0" class="mt-2.5 pt-2.5 border-t border-gray-200/70 dark:border-slate-800">
+                        <div class="text-[10px] font-bold uppercase tracking-wider text-gray-500 dark:text-slate-400 mb-1">
+                          Event Metadata / Changes
+                        </div>
+                        <pre class="font-mono text-[11px] bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-700 rounded-lg p-2.5 overflow-x-auto text-gray-800 dark:text-slate-200">{{ JSON.stringify(log.meta, null, 2) }}</pre>
                       </div>
-                      <p class="text-xs text-gray-700 line-clamp-1">
-                        {{ log.activity?.description }}
-                      </p>
-                    </div>
-                  </td>
-
-                  <!-- 6. Action Column (Detail) -->
-                  <td class="py-3.5 px-4 align-middle text-center whitespace-nowrap">
-                    <button
-                      type="button"
-                      @click="openDetailModal(log)"
-                      class="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-[10px] text-xs font-semibold text-[#0C51D9] dark:text-blue-300 bg-blue-50 dark:bg-blue-950/60 hover:bg-blue-100 dark:hover:bg-blue-900/60 border border-blue-200 dark:border-blue-800 transition-colors"
-                      :aria-label="`View log detail for ${log.user?.name || ''}`"
-                    >
-                      <Eye class="w-3.5 h-3.5" />
-                      <span>Detail</span>
-                    </button>
-                  </td>
-                </tr>
+                    </td>
+                  </tr>
+                </template>
               </tbody>
             </table>
           </div>

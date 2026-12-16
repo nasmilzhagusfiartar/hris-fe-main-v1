@@ -5,6 +5,7 @@ import { handleError } from "@/helpers/errorHelper";
 export const useCtiStore = defineStore("cti", {
   state: () => ({
     breachChecks: [],
+    breachRetentionDays: 90,
     meta: {
       current_page: 1,
       last_page: 1,
@@ -55,6 +56,9 @@ export const useCtiStore = defineStore("cti", {
       try {
         const response = await axiosInstance.get('/cti/breach-checks/all/paginated', { params });
         this.breachChecks = response.data.data?.data || [];
+        if (response.data.data?.retention_days) {
+          this.breachRetentionDays = Number(response.data.data.retention_days);
+        }
         this.meta = response.data.data?.meta || {
           current_page: 1,
           last_page: 1,

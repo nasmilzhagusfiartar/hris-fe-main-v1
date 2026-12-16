@@ -372,7 +372,9 @@
         <div class="p-5 border-b border-gray-200 flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
             <h4 class="text-lg font-bold text-gray-900">Email Check History</h4>
-            <p class="text-xs text-gray-500 mt-0.5">Complete audit history of previous email breach checks.</p>
+            <p class="text-xs text-gray-500 mt-0.5">
+              Complete audit history of previous email breach checks. History is kept for {{ ctiStore.breachRetentionDays || 90 }} days.
+            </p>
           </div>
           <div v-if="canCheckAnyEmail" class="flex flex-col sm:flex-row sm:items-center gap-2.5 w-full md:w-auto">
             <div class="w-full sm:w-64">
