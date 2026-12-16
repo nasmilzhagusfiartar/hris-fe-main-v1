@@ -28,6 +28,7 @@ import { capitalize } from "@/utils/formatUtils.js";
 import { can } from "@/helpers/permissionHelper";
 import { FEATURES } from "@/config/features";
 import { getImageUrl, handleImageError } from "@/helpers/imageHelper";
+import EmptyState from "@/components/common/EmptyState.vue";
 
 const attendanceStore = useAttendanceStore();
 const leaveRequestStore = useLeaveRequestStore();
@@ -528,15 +529,13 @@ onMounted(async () => {
           </div>
 
           <!-- Empty State -->
-          <div
+          <EmptyState
             v-if="!loadingLeaveRequests && leaveRequests.length === 0"
-            class="text-center py-12"
-          >
-            <CalendarClock class="w-12 h-12 text-gray-400 mx-auto mb-4" />
-            <p class="text-gray-500 text-lg font-medium">
-              No leave requests found
-            </p>
-          </div>
+            :icon="CalendarClock"
+            title="No leave requests found"
+            description="There are no leave requests matching the current view."
+            compact
+          />
         </div>
       </div>
 
@@ -624,15 +623,13 @@ onMounted(async () => {
           </div>
 
           <!-- Empty State -->
-          <div
+          <EmptyState
             v-if="!loadingAttendances && todayAttendances.length === 0"
-            class="text-center py-12"
-          >
-            <Users class="w-12 h-12 text-gray-400 mx-auto mb-4" />
-            <p class="text-gray-500 text-lg font-medium">
-              No attendance records yet
-            </p>
-          </div>
+            :icon="Users"
+            title="No attendance records yet"
+            description="Attendance check-ins will appear here as employees clock in."
+            compact
+          />
         </div>
       </div>
     </div>

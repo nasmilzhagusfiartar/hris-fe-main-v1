@@ -18,12 +18,18 @@ import {
 } from "lucide-vue-next";
 import { can } from "@/helpers/permissionHelper";
 import { formatRupiah, formatRupiahCompact } from "@/utils/formatUtils";
+import EmptyState from "@/components/common/EmptyState.vue";
 
 const { t, locale } = useI18n();
 const router = useRouter();
 const toast = useToastStore();
 const payrollStore = usePayrollStore();
-const { payrolls, statistics, loading, success } = storeToRefs(payrollStore);
+const { payrolls, statistics, loading, error, success } = storeToRefs(payrollStore);
+
+const reloadPayrolls = async () => {
+  await payrollStore.fetchStatistics();
+  await payrollStore.fetchPayrolls({ page: 1, row_per_page: 10 });
+};
 
 watch(
   success,
@@ -224,18 +230,31 @@ const viewDetails = (id) => {
       <div class="flex items-center justify-between mb-4">
         <h3 class="text-brand-dark text-lg font-bold">Monthly Payroll Periods</h3>
       </div>
-      <div v-if="!loading && payrolls.length === 0" class="py-10 text-center">
-        <Calendar class="w-10 h-10 text-gray-300 mx-auto mb-2" />
-        <p class="text-sm font-semibold text-gray-600">No payroll periods yet</p>
-        <p class="text-xs text-gray-400 mt-1 mb-4">Create your first payroll period to start managing employee disbursements.</p>
-        <RouterLink
-          :to="{ name: 'admin.payroll.create' }"
-          class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#0C51D9] text-white text-xs font-semibold hover:bg-blue-700"
-        >
-          <Plus class="w-4 h-4" />
-          <span>Create New Payroll</span>
-        </RouterLink>
+      <div v-if="loading" class="space-y-3 py-4">
+        <div v-for="i in 3" :key="i" class="h-24 rounded-[16px] bg-gray-100 animate-pulse" />
       </div>
+      <EmptyState
+        v-else-if="error"
+        :error="error"
+        @retry="reloadPayrolls"
+      />
+      <EmptyState
+        v-else-if="payrolls.length === 0"
+        :icon="Calendar"
+        title="No payroll periods yet"
+        description="Create your first payroll period to start managing employee disbursements."
+      >
+        <template #action>
+          <RouterLink
+            v-if="can('payroll-create')"
+            :to="{ name: 'admin.payroll.create' }"
+            class="inline-flex items-center gap-2 px-4 py-2 rounded-[10px] bg-[#0C51D9] text-white text-sm font-semibold hover:bg-blue-700"
+          >
+            <Plus class="w-4 h-4" />
+            <span>Create New Payroll</span>
+          </RouterLink>
+        </template>
+      </EmptyState>
       <div v-else class="space-y-4">
         <div v-for="payroll in payrolls" :key="payroll.id"
           class="flex flex-col sm:flex-row sm:items-center gap-4 p-4 border border-[#DCDEDD] rounded-[16px] hover:border-[#0C51D9] hover:border-2 transition-all duration-300">
@@ -288,11 +307,6 @@ const viewDetails = (id) => {
             class="btn-details w-full sm:w-auto border border-[#DCDEDD] rounded-xl hover:ring-2 hover:ring-[#0C51D9] hover:text-[#0C51D9] transition-all duration-300 py-3 sm:py-[14px] px-5 flex items-center justify-center shrink-0">
             <span class="text-brand-dark text-base font-medium">Details</span>
           </button>
-        </div>
-
-        <div v-if="!loading && payrolls.length === 0" class="text-center py-12 text-gray-500">
-          <p class="text-lg font-semibold">No payroll data found</p>
-          <p class="text-sm">Create your first payroll to get started</p>
         </div>
       </div>
     </div>

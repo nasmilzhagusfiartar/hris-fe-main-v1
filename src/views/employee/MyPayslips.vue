@@ -17,6 +17,7 @@ import {
   ArrowDownRight,
 } from "lucide-vue-next";
 import Pagination from "@/components/common/Pagination.vue";
+import EmptyState from "@/components/common/EmptyState.vue";
 import SearchInput from "@/components/common/SearchInput.vue";
 import FilterSelect from "@/components/common/FilterSelect.vue";
 import { downloadFile } from "@/utils/downloadFile";
@@ -25,7 +26,7 @@ const { t, locale } = useI18n();
 const router = useRouter();
 const dateLocale = computed(() => (locale.value === "id" ? "id-ID" : "en-US"));
 const payrollStore = usePayrollStore();
-const { payslips, meta, loading } = storeToRefs(payrollStore);
+const { payslips, meta, loading, error } = storeToRefs(payrollStore);
 const { fetchMyPayslips, downloadPayslip } = payrollStore;
 
 const serverOptions = ref({
@@ -33,9 +34,26 @@ const serverOptions = ref({
   row_per_page: 12,
 });
 
+const defaultYear = new Date().getFullYear();
 const filters = ref({
   search: null,
-  year: new Date().getFullYear(),
+  year: defaultYear,
+});
+
+const hasActiveFilters = computed(
+  () => Boolean(filters.value.search?.trim()) || filters.value.year !== defaultYear
+);
+
+const resetFilters = () => {
+  filters.value = { search: null, year: defaultYear };
+};
+
+const showingText = computed(() => {
+  const total = Number(meta.value?.total) || 0;
+  if (total === 0) return "Showing 0 of 0 payslips";
+  const from = Number(meta.value?.from) || 1;
+  const to = Number(meta.value?.to) || total;
+  return `Showing ${from}–${to} of ${total} payslips`;
 });
 
 const fetchData = async () => {
@@ -231,11 +249,34 @@ const totalDeductions = computed(() => {
       <div class="mb-6">
         <h3 class="text-[#0C1C3C] font-bold text-xl">All Payslips</h3>
         <p class="text-gray-600 text-sm mt-1">
-          Showing {{ meta.from }} - {{ meta.to }} of {{ meta.total }} payslips
+          {{ showingText }}
         </p>
       </div>
 
       <div
+        v-if="loading"
+        class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 mb-6"
+      >
+        <div v-for="i in 4" :key="i" class="h-44 rounded-[16px] bg-gray-100 animate-pulse" />
+      </div>
+
+      <EmptyState
+        v-else-if="error"
+        :error="error"
+        @retry="fetchData"
+      />
+
+      <EmptyState
+        v-else-if="payslips.length === 0"
+        :icon="FileText"
+        title="No payslips found"
+        :description="hasActiveFilters ? 'No payslips match the selected filters.' : 'Your payslips will appear here once they are processed.'"
+        :has-active-filters="hasActiveFilters"
+        @reset-filters="resetFilters"
+      />
+
+      <div
+        v-else
         class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 mb-6"
       >
         <div
@@ -292,19 +333,12 @@ const totalDeductions = computed(() => {
         </div>
       </div>
 
-      <div
-        v-if="!loading && payslips.length === 0"
-        class="text-center py-12 text-gray-500"
-      >
-        <FileText class="w-16 h-16 mx-auto mb-4 text-gray-300" />
-        <p class="text-lg font-semibold">No payslips found</p>
-        <p class="text-sm">Your payslips will appear here once they are processed</p>
-      </div>
-
       <!-- Pagination -->
       <Pagination
+        v-if="!loading && !error && (meta.total || 0) > 0"
         :meta="meta"
         :loading="loading"
+        item-label="payslips"
         @page-change="handlePageChange"
         @per-page-change="handlePerPageChange"
       />

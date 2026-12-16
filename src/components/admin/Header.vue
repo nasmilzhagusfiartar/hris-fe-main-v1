@@ -23,6 +23,7 @@ import { useClickOutside } from "@/composables/useClickOutside";
 import { getTimeAgo } from "@/utils/dateUtils";
 import { formatRoleLabel } from "@/plugins/i18n";
 import ConfirmationModal from "@/components/common/ConfirmationModal.vue";
+import EmptyState from "@/components/common/EmptyState.vue";
 import ThemeToggle from "@/components/common/ThemeToggle.vue";
 import toysCityLogo from "@/assets/images/toys-city-logo.png";
 
@@ -355,18 +356,13 @@ onUnmounted(() => {
           {{ t("header.loadingNotifications") }}
         </div>
 
-        <div
+        <EmptyState
           v-else-if="notifications.length === 0"
-          class="py-10 px-4 text-center"
-        >
-          <InboxIcon class="w-9 h-9 text-gray-300 mx-auto mb-2" />
-          <p class="text-sm font-semibold text-gray-700">
-            {{ t("header.noNotifications") }}
-          </p>
-          <p class="text-xs text-gray-400 mt-0.5">
-            {{ t("header.noNotificationsSub") }}
-          </p>
-        </div>
+          :icon="InboxIcon"
+          :title="t('header.noNotifications')"
+          :description="t('header.noNotificationsSub')"
+          compact
+        />
 
         <button
           v-else

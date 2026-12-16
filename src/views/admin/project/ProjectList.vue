@@ -6,9 +6,10 @@ import FilterSelect from "@/components/common/FilterSelect.vue";
 import { useProjectStore } from "@/stores/project";
 import { useStoreStore } from "@/stores/store";
 import { storeToRefs } from "pinia";
-import { Plus, Briefcase, SearchX, RotateCcw } from "lucide-vue-next";
+import { Plus, Briefcase, RotateCcw } from "lucide-vue-next";
 import { ref, computed, onMounted, onUnmounted, watch } from "vue";
 import Pagination from "@/components/common/Pagination.vue";
+import EmptyState from "@/components/common/EmptyState.vue";
 import { debounce } from "lodash";
 import { can, canOneOf } from "@/helpers/permissionHelper";
 import { useToastStore } from "@/stores/toast";
@@ -18,7 +19,7 @@ import {
 } from "@/utils/badgeUtils";
 
 const projectStore = useProjectStore();
-const { projects, meta, loading, success } = storeToRefs(projectStore);
+const { projects, meta, loading, error, success } = storeToRefs(projectStore);
 const { fetchProjectsPaginated } = projectStore;
 const toast = useToastStore();
 
@@ -242,24 +243,35 @@ const handlePerPageChange = (perPage) => {
       </div>
     </div>
 
-    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-      <CardList v-for="project in projects" :key="project.id" :data="project" />
+    <div v-if="loading" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+      <div v-for="i in 6" :key="i" class="h-44 rounded-[16px] bg-gray-100 animate-pulse" />
     </div>
 
-    <div class="text-center py-12" v-if="!loading && projects.length === 0">
-      <SearchX class="w-16 h-16 text-gray-400 mx-auto mb-4" />
-      <h4 class="text-brand-dark text-lg font-semibold mb-2">
-        No projects found
-      </h4>
-      <p class="text-brand-light text-sm">
-        Try adjusting your search terms or filters
-      </p>
+    <EmptyState
+      v-else-if="error"
+      :error="error"
+      @retry="fetchData"
+    />
+
+    <EmptyState
+      v-else-if="projects.length === 0"
+      :icon="Briefcase"
+      title="No projects found"
+      :description="activeFilterCount > 0 ? 'No projects match the selected filters.' : 'No store events or projects have been created yet.'"
+      :has-active-filters="activeFilterCount > 0"
+      @reset-filters="resetFilters"
+    />
+
+    <div v-else class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+      <CardList v-for="project in projects" :key="project.id" :data="project" />
     </div>
   </div>
 
   <Pagination
+    v-if="!loading && !error && (meta.total || 0) > 0"
     :meta="meta"
     :loading="loading"
+    item-label="projects"
     @page-change="handlePageChange"
     @per-page-change="handlePerPageChange"
   />

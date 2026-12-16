@@ -11,8 +11,9 @@ import { ref, computed, onMounted, onUnmounted, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { useI18n } from "vue-i18n";
 import { debounce } from "lodash";
-import { UserPlus, RotateCcw, Upload } from "lucide-vue-next";
+import { UserPlus, RotateCcw, Upload, Users } from "lucide-vue-next";
 import Pagination from "@/components/common/Pagination.vue";
+import EmptyState from "@/components/common/EmptyState.vue";
 import EmployeeImportModal from "@/components/admin/employee/EmployeeImportModal.vue";
 import { can } from "@/helpers/permissionHelper";
 import { useToastStore } from "@/stores/toast";
@@ -43,7 +44,7 @@ const syncStoreIdToUrl = (storeId) => {
 };
 
 const employeeStore = useEmployeeStore();
-const { employees, meta, loading, success } = storeToRefs(employeeStore);
+const { employees, meta, loading, error, success } = storeToRefs(employeeStore);
 const { fetchEmployeesPaginated } = employeeStore;
 const toast = useToastStore();
 
@@ -96,6 +97,36 @@ const storeOptions = computed(() =>
     label: s.name,
   }))
 );
+
+const selectedStoreName = computed(() => {
+  if (!filters.value.store_id) return "";
+  const match = (stores.value || []).find(
+    (s) => String(s.id) === String(filters.value.store_id)
+  );
+  return match?.name || "";
+});
+
+const emptyStateDescription = computed(() => {
+  if (
+    selectedStoreName.value &&
+    !filters.value.search?.trim() &&
+    !filters.value.type &&
+    !filters.value.work_location &&
+    !filters.value.vendor_name?.trim() &&
+    filters.value.status === "active"
+  ) {
+    return `No active employees at ${selectedStoreName.value} yet.`;
+  }
+  return "No employees match the selected filters.";
+});
+
+const showingText = computed(() => {
+  const total = Number(meta.value?.total) || 0;
+  if (total === 0) return "Showing 0 of 0 employees";
+  const from = Number(meta.value?.from) || 1;
+  const to = Number(meta.value?.to) || total;
+  return `Showing ${from}–${to} of ${total} employees`;
+});
 
 const activeFilterCount = computed(() => {
   let count = 0;
@@ -200,7 +231,7 @@ const handlePerPageChange = (perPage) => {
 </script>
 
 <template>
-  <Statisctics :store-id="filters.store_id" />
+  <Statisctics :store-id="filters.store_id" :store-name="selectedStoreName" />
 
   <!-- Search & Filter Section -->
   <div class="bg-white border border-[#DCDEDD] rounded-[20px] mb-6 p-4 space-y-3">
@@ -292,7 +323,7 @@ const handlePerPageChange = (perPage) => {
         <p
           class="text-[#6B7280] font-['Plus_Jakarta_Sans'] text-[14px] font-normal mt-1"
         >
-          Showing {{ meta.from }} - {{ meta.to }} of {{ meta.total }} employees
+          {{ showingText }}
         </p>
       </div>
       <div class="flex flex-wrap items-center gap-[10px]">
@@ -318,8 +349,38 @@ const handlePerPageChange = (perPage) => {
       </div>
     </div>
 
+    <!-- Loading State -->
+    <div
+      v-if="loading"
+      class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 mb-6"
+    >
+      <div
+        v-for="i in 8"
+        :key="i"
+        class="h-48 rounded-[16px] bg-gray-100 animate-pulse"
+      />
+    </div>
+
+    <!-- Error State -->
+    <EmptyState
+      v-else-if="error"
+      :error="error"
+      @retry="fetchData"
+    />
+
+    <!-- Empty State -->
+    <EmptyState
+      v-else-if="employees.length === 0"
+      :icon="Users"
+      title="No employees found"
+      :description="emptyStateDescription"
+      :has-active-filters="activeFilterCount > 0"
+      @reset-filters="resetFilters"
+    />
+
     <!-- Employee Grid -->
     <div
+      v-else
       class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 mb-6"
     >
       <CardList
@@ -331,8 +392,10 @@ const handlePerPageChange = (perPage) => {
 
     <!-- Pagination -->
     <Pagination
+      v-if="!loading && !error && (meta.total || 0) > 0"
       :meta="meta"
       :loading="loading"
+      item-label="employees"
       @page-change="handlePageChange"
       @per-page-change="handlePerPageChange"
     />

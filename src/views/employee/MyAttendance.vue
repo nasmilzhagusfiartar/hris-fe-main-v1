@@ -39,13 +39,14 @@ import {
 import { getStatusConfig, formatLeaveType } from "@/utils/attendanceUtils";
 import AttendanceStatsCards from "@/components/employee/attendance/AttendanceStatsCards.vue";
 import LeaveRequestSuccessModal from "@/components/employee/attendance/LeaveRequestSuccessModal.vue";
+import EmptyState from "@/components/common/EmptyState.vue";
 
 const attendanceStore = useAttendanceStore();
-const { loading: attendanceLoading, attendances, statistics } = storeToRefs(attendanceStore);
+const { loading: attendanceLoading, error: attendanceError, attendances, statistics } = storeToRefs(attendanceStore);
 const { fetchAttendances, fetchStatistics } = attendanceStore;
 
 const leaveRequestStore = useLeaveRequestStore();
-const { loading: leaveLoading, myLeaveRequests } = storeToRefs(leaveRequestStore);
+const { loading: leaveLoading, error: leaveError, myLeaveRequests } = storeToRefs(leaveRequestStore);
 const { fetchMyLeaveRequests, createLeaveRequest } = leaveRequestStore;
 
 const optionStore = useOptionStore();
@@ -342,12 +343,20 @@ onMounted(async () => {
             </div>
           </div>
 
-          <div
-            v-if="!loading && recentAttendances.length === 0"
-            class="text-center py-8"
-          >
-            <p class="text-brand-light">No attendance records found</p>
-          </div>
+          <EmptyState
+            v-if="!attendanceLoading && attendanceError"
+            :error="attendanceError"
+            compact
+            @retry="fetchAttendances()"
+          />
+
+          <EmptyState
+            v-else-if="!attendanceLoading && recentAttendances.length === 0"
+            :icon="CalendarCheck"
+            title="No attendance records found"
+            description="Your attendance history for this period will appear here."
+            compact
+          />
         </div>
       </div>
 
@@ -445,12 +454,20 @@ onMounted(async () => {
             </button>
           </div>
 
-          <div
-            v-if="!leaveLoading && myLeaveRequests.length === 0"
-            class="text-center py-8"
-          >
-            <p class="text-brand-light">No leave requests found</p>
-          </div>
+          <EmptyState
+            v-if="!leaveLoading && leaveError"
+            :error="leaveError"
+            compact
+            @retry="fetchMyLeaveRequests()"
+          />
+
+          <EmptyState
+            v-else-if="!leaveLoading && myLeaveRequests.length === 0"
+            :icon="CalendarX"
+            title="No leave requests found"
+            description="You have not submitted any leave requests yet."
+            compact
+          />
         </div>
       </div>
     </div>

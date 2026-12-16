@@ -122,6 +122,7 @@ const handlePerPageChange = (event) => {
 
 <template>
   <div
+    v-if="total > 0"
     class="flex flex-col md:flex-row md:items-center md:justify-between gap-3 pt-2"
     role="navigation"
     aria-label="Pagination"

@@ -25,6 +25,7 @@ import { useAuthStore } from "@/stores/auth";
 import { useToastStore } from "@/stores/toast";
 import { getImageUrl, handleImageError } from "@/helpers/imageHelper";
 import Pagination from "@/components/common/Pagination.vue";
+import EmptyState from "@/components/common/EmptyState.vue";
 
 const pcrStore = useProfileChangeRequestStore();
 const storeStore = useStoreStore();
@@ -37,7 +38,7 @@ const isOwnRequest = (req) => {
   return Number(req.requested_by) === myId;
 };
 
-const { adminRequests, adminMeta, loading, submitting, rejectReasons } = storeToRefs(pcrStore);
+const { adminRequests, adminMeta, loading, error, submitting, rejectReasons } = storeToRefs(pcrStore);
 const { stores } = storeToRefs(storeStore);
 
 const filters = ref({
@@ -48,6 +49,25 @@ const filters = ref({
   page: 1,
   row_per_page: 15,
 });
+
+const hasActiveFilters = computed(
+  () =>
+    Boolean(filters.value.search?.trim()) ||
+    Boolean(filters.value.store_id) ||
+    Boolean(filters.value.section) ||
+    filters.value.status !== "pending"
+);
+
+const resetFilters = () => {
+  filters.value = {
+    status: "pending",
+    store_id: "",
+    section: "",
+    search: "",
+    page: 1,
+    row_per_page: 15,
+  };
+};
 
 const sectionOptions = [
   { value: "", label: "All Sections" },
@@ -328,11 +348,20 @@ onMounted(async () => {
         <p class="text-sm text-gray-500">Loading change requests...</p>
       </div>
 
-      <div v-else-if="adminRequests.length === 0" class="p-12 text-center space-y-2">
-        <FileEdit class="w-10 h-10 text-gray-300 mx-auto" />
-        <p class="text-base font-bold text-brand-dark">No Profile Change Requests</p>
-        <p class="text-sm text-gray-500">No requests match your current filter criteria.</p>
-      </div>
+      <EmptyState
+        v-else-if="error"
+        :error="error"
+        @retry="loadList"
+      />
+
+      <EmptyState
+        v-else-if="adminRequests.length === 0"
+        :icon="FileEdit"
+        title="No profile change requests found"
+        :description="hasActiveFilters ? 'No requests match the selected filters.' : 'There are no pending profile change requests at the moment.'"
+        :has-active-filters="hasActiveFilters"
+        @reset-filters="resetFilters"
+      />
 
       <div v-else class="overflow-x-auto">
         <table class="w-full text-left text-sm">

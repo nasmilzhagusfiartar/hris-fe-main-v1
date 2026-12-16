@@ -1,5 +1,5 @@
 <script setup>
-import { ref, reactive, onMounted, watch } from "vue";
+import { ref, reactive, computed, onMounted, watch } from "vue";
 import {
   ShieldAlert,
   Lock,
@@ -14,12 +14,14 @@ import {
 import { axiosInstance } from "@/plugins/axios";
 import { useToastStore } from "@/stores/toast";
 import { getImageUrl, handleImageError } from "@/helpers/imageHelper";
+import EmptyState from "@/components/common/EmptyState.vue";
 import _ from "lodash";
 
 const toast = useToastStore();
 
 const users = ref([]);
 const loading = ref(false);
+const error = ref(null);
 const actionLoading = ref(false);
 
 const filters = reactive({
@@ -29,6 +31,17 @@ const filters = reactive({
   page: 1,
   row_per_page: 15,
 });
+
+const hasActiveFilters = computed(
+  () => Boolean(filters.search?.trim()) || Boolean(filters.status) || Boolean(filters.role)
+);
+
+const resetFilters = () => {
+  filters.search = "";
+  filters.status = "";
+  filters.role = "";
+  filters.page = 1;
+};
 
 const meta = ref({
   current_page: 1,
@@ -74,6 +87,7 @@ const resetMfaModal = reactive({
 
 const fetchUsers = async () => {
   loading.value = true;
+  error.value = null;
   try {
     const params = {
       page: filters.page,
@@ -90,7 +104,9 @@ const fetchUsers = async () => {
       meta.value = payload.meta;
     }
   } catch (err) {
-    toast.error(err?.response?.data?.message || "Failed to load account security list.");
+    const msg = err?.response?.data?.message || "Failed to load account security list.";
+    error.value = msg;
+    toast.error(msg);
   } finally {
     loading.value = false;
   }
@@ -300,9 +316,25 @@ onMounted(fetchUsers);
                 Loading accounts...
               </td>
             </tr>
+            <tr v-else-if="error">
+              <td colspan="7">
+                <EmptyState
+                  :error="error"
+                  compact
+                  @retry="fetchUsers"
+                />
+              </td>
+            </tr>
             <tr v-else-if="users.length === 0">
-              <td colspan="7" class="py-10 text-center text-gray-500">
-                No accounts match the selected filters.
+              <td colspan="7">
+                <EmptyState
+                  :icon="ShieldCheck"
+                  title="No accounts found"
+                  :description="hasActiveFilters ? 'No accounts match the selected filters.' : 'No user accounts available.'"
+                  :has-active-filters="hasActiveFilters"
+                  compact
+                  @reset-filters="resetFilters"
+                />
               </td>
             </tr>
             <tr v-for="u in users" :key="u.id" class="hover:bg-gray-50/60">

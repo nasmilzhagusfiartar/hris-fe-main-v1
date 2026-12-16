@@ -11,6 +11,7 @@ import { downloadFile } from "@/utils/downloadFile";
 import SearchInput from "@/components/common/SearchInput.vue";
 import FilterSelect from "@/components/common/FilterSelect.vue";
 import Pagination from "@/components/common/Pagination.vue";
+import EmptyState from "@/components/common/EmptyState.vue";
 import {
   ShieldCheck,
   Monitor,
@@ -760,27 +761,22 @@ onBeforeUnmount(() => {
         </div>
       </div>
 
+      <!-- Error State -->
+      <EmptyState
+        v-else-if="error"
+        :error="error"
+        @retry="fetchAuditLogs(meta.current_page || 1)"
+      />
+
       <!-- Empty State -->
-      <div
+      <EmptyState
         v-else-if="logs.length === 0"
-        class="border border-dashed border-gray-300 rounded-[16px] py-14 px-6 text-center"
-      >
-        <ShieldCheck class="w-12 h-12 text-gray-300 mx-auto mb-3" />
-        <h4 class="text-base font-bold text-gray-800 mb-1">
-          No Activity Log Data
-        </h4>
-        <p class="text-sm text-gray-500 max-w-md mx-auto mb-4">
-          No activity logs match the filter or search keywords you entered.
-        </p>
-        <button
-          v-if="hasActiveFilters"
-          type="button"
-          @click="resetFilters"
-          class="inline-flex items-center gap-2 px-4 py-2 rounded-[10px] text-xs font-semibold bg-[#0C51D9] text-white hover:bg-blue-700 transition-all"
-        >
-          Reset Filters
-        </button>
-      </div>
+        :icon="ShieldCheck"
+        title="No activity logs found"
+        description="No activity logs match the selected filters."
+        :has-active-filters="hasActiveFilters"
+        @reset-filters="resetFilters"
+      />
 
       <!-- Data Content: Desktop Table + Mobile Card List -->
       <div v-else>

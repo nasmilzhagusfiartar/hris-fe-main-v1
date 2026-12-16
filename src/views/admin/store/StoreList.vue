@@ -29,6 +29,7 @@ import { FEATURES } from "@/config/features";
 import { translateApiMessage } from "@/utils/apiMessage";
 import { useDismissibleModal } from "@/composables/useDismissibleModal";
 import Pagination from "@/components/common/Pagination.vue";
+import EmptyState from "@/components/common/EmptyState.vue";
 import PhoneInput from "@/components/common/form/PhoneInput.vue";
 import { formatIndonesianPhone } from "@/utils/phoneFormat";
 import SearchInput from "@/components/common/SearchInput.vue";
@@ -40,7 +41,7 @@ const storeStore = useStoreStore();
 const teamStore = useTeamStore();
 const employeeStore = useEmployeeStore();
 const toast = useToastStore();
-const { stores, meta, loading } = storeToRefs(storeStore);
+const { stores, meta, loading, error } = storeToRefs(storeStore);
 const { teams: allTeams, meta: teamMeta, loading: loadingTeams } = storeToRefs(teamStore);
 const { employees: headCandidates } = storeToRefs(employeeStore);
 
@@ -367,20 +368,30 @@ onMounted(async () => {
         {{ t("common.loading") }}
       </div>
 
-      <div v-else-if="stores.length === 0" class="p-12 text-center space-y-3">
-        <StoreIcon class="w-12 h-12 text-gray-300 mx-auto" />
-        <h3 class="text-base font-bold text-gray-800">{{ t("store.emptyTitle") }}</h3>
-        <p class="text-xs text-gray-500">{{ t("store.emptySub") }}</p>
-        <button
-          v-if="can('store-create')"
-          type="button"
-          @click="openCreateModal"
-          class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#0C51D9] text-white text-xs font-semibold hover:bg-blue-700 cursor-pointer"
-        >
-          <Plus class="w-4 h-4" />
-          <span>{{ t("store.addStore") }}</span>
-        </button>
-      </div>
+      <EmptyState
+        v-else-if="error"
+        :error="error"
+        @retry="loadStores"
+      />
+
+      <EmptyState
+        v-else-if="stores.length === 0"
+        :icon="StoreIcon"
+        :title="t('store.emptyTitle')"
+        :description="t('store.emptySub')"
+      >
+        <template #action>
+          <button
+            v-if="can('store-create')"
+            type="button"
+            @click="openCreateModal"
+            class="inline-flex items-center gap-2 px-4 py-2 rounded-[10px] bg-[#0C51D9] text-white text-sm font-semibold hover:bg-blue-700 cursor-pointer"
+          >
+            <Plus class="w-4 h-4" />
+            <span>{{ t("store.addStore") }}</span>
+          </button>
+        </template>
+      </EmptyState>
 
       <div v-else class="overflow-x-auto">
         <table class="w-full text-left border-collapse">

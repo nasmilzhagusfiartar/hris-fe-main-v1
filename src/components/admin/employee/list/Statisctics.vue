@@ -4,7 +4,7 @@ import {
   TrendingUp,
   Users,
   UserPlus,
-  Star,
+  MapPin,
   UserCheck,
   CalendarX,
 } from "lucide-vue-next";
@@ -12,6 +12,7 @@ import { useEmployeeStore } from "@/stores/employee";
 
 const props = defineProps<{
   storeId?: string | number;
+  storeName?: string;
 }>();
 
 const employeeStore = useEmployeeStore();
@@ -80,19 +81,11 @@ const loading = computed(() => employeeStore.loadingStatistics);
         </div>
 
         <!-- Additional Info -->
-        <div class="flex items-center gap-3 mt-auto">
-          <div class="flex items-center gap-1">
-            <div class="w-2 h-2 bg-green-400 rounded-full animate-pulse"></div>
-            <span class="text-brand-white-70 text-xs font-normal"
-              >All Departments</span
-            >
-          </div>
-          <div class="flex items-center gap-1">
-            <Star class="w-3 h-3 text-white opacity-70" />
-            <span class="text-brand-white-70 text-xs font-normal"
-              >Growing Team</span
-            >
-          </div>
+        <div class="flex items-center gap-2 mt-auto">
+          <MapPin class="w-3.5 h-3.5 text-white/80 shrink-0" />
+          <span class="text-brand-white-80 text-xs font-medium truncate">
+            {{ props.storeName || "All locations" }}
+          </span>
         </div>
       </div>
     </div>

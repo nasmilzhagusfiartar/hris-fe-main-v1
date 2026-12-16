@@ -13,6 +13,7 @@ import {
 } from "lucide-vue-next";
 import { useProfileChangeRequestStore } from "@/stores/profileChangeRequest";
 import { useToastStore } from "@/stores/toast";
+import EmptyState from "@/components/common/EmptyState.vue";
 
 const props = defineProps({
   requests: { type: Array, default: () => [] },
@@ -104,13 +105,13 @@ const handleDownload = async (reqId, att) => {
 
     <div
       v-else-if="requests.length === 0"
-      class="bg-white border border-[#DCDEDD] rounded-[20px] p-12 text-center space-y-2"
+      class="bg-white border border-[#DCDEDD] rounded-[20px]"
     >
-      <FileText class="w-10 h-10 text-gray-300 mx-auto" />
-      <h3 class="text-base font-bold text-brand-dark">No Change Requests Yet</h3>
-      <p class="text-sm text-gray-500">
-        When you request changes to protected profile fields (NIK, NPWP, Bank, Education, etc.), they will appear here.
-      </p>
+      <EmptyState
+        :icon="FileText"
+        title="No change requests yet"
+        description="When you request changes to protected profile fields (NIK, NPWP, Bank, Education, etc.), they will appear here."
+      />
     </div>
 
     <div
