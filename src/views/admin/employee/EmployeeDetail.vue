@@ -60,6 +60,17 @@ const formatShortDate = (raw?: string | null) => {
   });
 };
 
+const formatJoinedDate = (raw?: string | null) => {
+  if (!raw) return "-";
+  const d = new Date(raw);
+  if (Number.isNaN(d.getTime())) return formatDate(raw);
+  return d.toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
+};
+
 const route = useRoute();
 const router = useRouter();
 const employeeStore = useEmployeeStore();
@@ -322,105 +333,105 @@ onMounted(() => {
   </div>
 
   <div v-else-if="employee">
-    <!-- Employee Header -->
-    <div class="bg-white border border-[#DCDEDD] rounded-[20px] mb-6 p-4 sm:p-6">
-      <div class="flex flex-col lg:flex-row lg:items-center gap-5 lg:gap-6">
-        <div class="relative self-start shrink-0">
+    <!-- Employee Header (2-row responsive layout) -->
+    <div class="bg-white border border-[#DCDEDD] rounded-[20px] mb-6 p-4 sm:p-6 space-y-5">
+      <!-- Top Row: Photo + Identity & Job Info -->
+      <div class="flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-5">
+        <div class="flex flex-col items-center gap-2 shrink-0 self-start">
           <img
             :src="getImageUrl(employee.user?.profile_photo, employee.user?.name || 'Employee')"
             :alt="employee.user?.name || 'Employee'"
             @error="handleImageError($event, employee.user?.name || 'Employee')"
-            class="w-24 h-24 sm:w-32 sm:h-32 rounded-full object-cover"
+            class="w-20 h-20 sm:w-24 sm:h-24 rounded-full object-cover border border-[#DCDEDD]"
           />
           <span
             :class="statusBadgeClass"
-            class="absolute bottom-0 left-1/2 transform -translate-x-1/2 translate-y-1/2 px-3 py-1 rounded-full text-xs sm:text-sm font-semibold whitespace-nowrap"
+            class="px-3 py-0.5 rounded-full text-xs font-semibold whitespace-nowrap"
           >
             {{ capitalize(statusText) }}
           </span>
         </div>
+
         <div class="flex-1 min-w-0">
-          <div class="flex items-center gap-3 mb-2 flex-wrap">
+          <div class="flex items-center gap-2.5 mb-1 flex-wrap">
             <h1 class="text-brand-dark text-2xl sm:text-3xl font-extrabold break-words">
               {{ employee.user?.name }}
             </h1>
             <span
               v-if="isTargetSuperAdmin"
-              class="inline-flex items-center gap-1.5 px-3 py-1 rounded-md text-sm font-bold bg-amber-100 text-amber-800 border border-amber-300"
+              class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-xs font-bold bg-amber-100 text-amber-800 border border-amber-300 whitespace-nowrap"
             >
-              <Crown class="w-4 h-4" />
+              <Crown class="w-3.5 h-3.5" />
               Super Admin
             </span>
             <span
               v-if="employee.job_information?.employment_type === 'vendor'"
-              class="inline-flex items-center gap-1.5 px-3 py-1 rounded-md text-sm font-bold bg-purple-100 text-purple-800 border border-purple-200"
+              class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-xs font-bold bg-purple-100 text-purple-800 border border-purple-200 whitespace-nowrap"
             >
               Vendor{{ employee.job_information?.vendor_name ? ` · ${employee.job_information.vendor_name}` : '' }}
             </span>
           </div>
-          <p class="text-brand-light text-lg mb-3">
-            {{ employee.job_information?.job_title }}
+
+          <p class="text-brand-light text-base sm:text-lg mb-3">
+            {{ employee.job_information?.job_title || "—" }}
           </p>
-          <div class="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm sm:text-base text-gray-600">
-            <div class="flex items-center gap-2">
-              <Building class="w-4 h-4" />
-              <span>{{
-                employee.job_information?.store?.name || "—"
-              }}</span>
+
+          <div class="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-gray-600">
+            <div class="inline-flex items-center gap-1.5 whitespace-nowrap">
+              <Building class="w-4 h-4 text-gray-400 shrink-0" />
+              <span>{{ employee.job_information?.store?.name || "—" }}</span>
             </div>
-            <div class="flex items-center gap-2">
-              <User class="w-4 h-4" />
+            <div class="inline-flex items-center gap-1.5 whitespace-nowrap">
+              <User class="w-4 h-4 text-gray-400 shrink-0" />
               <span>{{ employee.code }}</span>
             </div>
-            <div class="flex items-center gap-2">
-              <Calendar class="w-4 h-4" />
-              <span
-                >Joined
-                {{ formatDate(employee.job_information?.start_date) }}</span
-              >
+            <div class="inline-flex items-center gap-1.5 whitespace-nowrap">
+              <Calendar class="w-4 h-4 text-gray-400 shrink-0" />
+              <span>Joined {{ formatJoinedDate(employee.job_information?.start_date) }}</span>
             </div>
           </div>
         </div>
-        <div class="flex flex-wrap gap-3">
-          <button
-            v-if="can('employee-edit') && !isTargetSuperAdmin"
-            @click="editEmployee"
-            class="btn-primary rounded-[8px] border border-[#2151A0] hover:brightness-110 focus:ring-2 focus:ring-[#0C51D9] transition-all duration-300 blue-gradient blue-btn-shadow px-6 py-3 flex items-center gap-2"
-          >
-            <Edit class="w-4 h-4 text-white" />
-            <span class="text-brand-white text-sm font-semibold"
-              >Edit Profile</span
-            >
-          </button>
-          <button
-            v-if="canExportPdf"
-            type="button"
-            @click="openExportModal"
-            :disabled="exportingPdf"
-            class="bg-white border border-[#DCDEDD] text-brand-dark py-3 px-6 rounded-[8px] font-medium hover:bg-gray-50 transition-colors flex items-center gap-2 disabled:opacity-50"
-          >
-            <Loader2 v-if="exportingPdf" class="w-4 h-4 animate-spin" />
-            <Download v-else class="w-4 h-4" />
-            Export PDF
-          </button>
-          <button
-            v-if="canGenerateEmploymentLetter"
-            type="button"
-            @click="openLetterModal"
-            class="bg-white border border-emerald-300 text-emerald-700 py-3 px-6 rounded-[8px] font-semibold hover:bg-emerald-50 transition-colors flex items-center gap-2 cursor-pointer"
-          >
-            <FileText class="w-4 h-4" />
-            Download Surat Keterangan Kerja
-          </button>
-          <button
-            type="button"
-            @click="copyProfileLink"
-            class="bg-white border border-[#DCDEDD] text-brand-dark py-3 px-6 rounded-[8px] font-medium hover:bg-gray-50 transition-colors flex items-center gap-2"
-          >
-            <Link2 class="w-4 h-4" />
-            Copy Link
-          </button>
-        </div>
+      </div>
+
+      <!-- Bottom Row: Uniform Action Buttons -->
+      <div class="pt-4 border-t border-gray-100 flex flex-wrap items-center gap-2.5">
+        <button
+          v-if="can('employee-edit') && !isTargetSuperAdmin"
+          type="button"
+          @click="editEmployee"
+          class="btn-primary h-10 px-4 rounded-[10px] border border-[#2151A0] hover:brightness-110 focus:ring-2 focus:ring-[#0C51D9] transition-all duration-200 blue-gradient blue-btn-shadow inline-flex items-center gap-2 text-sm font-semibold text-brand-white whitespace-nowrap cursor-pointer"
+        >
+          <Edit class="w-4 h-4 text-white shrink-0" />
+          <span>Edit Profile</span>
+        </button>
+        <button
+          v-if="canExportPdf"
+          type="button"
+          @click="openExportModal"
+          :disabled="exportingPdf"
+          class="h-10 px-4 rounded-[10px] bg-white border border-[#DCDEDD] text-brand-dark text-sm font-semibold hover:bg-gray-50 transition-colors inline-flex items-center gap-2 whitespace-nowrap disabled:opacity-50 cursor-pointer"
+        >
+          <Loader2 v-if="exportingPdf" class="w-4 h-4 animate-spin shrink-0" />
+          <Download v-else class="w-4 h-4 shrink-0" />
+          <span>Export PDF</span>
+        </button>
+        <button
+          v-if="canGenerateEmploymentLetter"
+          type="button"
+          @click="openLetterModal"
+          class="h-10 px-4 rounded-[10px] bg-white border border-emerald-300 text-emerald-700 text-sm font-semibold hover:bg-emerald-50 transition-colors inline-flex items-center gap-2 whitespace-nowrap cursor-pointer"
+        >
+          <FileText class="w-4 h-4 shrink-0" />
+          <span>Download Surat Keterangan Kerja</span>
+        </button>
+        <button
+          type="button"
+          @click="copyProfileLink"
+          class="h-10 px-4 rounded-[10px] bg-white border border-[#DCDEDD] text-brand-dark text-sm font-semibold hover:bg-gray-50 transition-colors inline-flex items-center gap-2 whitespace-nowrap cursor-pointer"
+        >
+          <Link2 class="w-4 h-4 shrink-0" />
+          <span>Copy Link</span>
+        </button>
       </div>
     </div>
 

@@ -154,34 +154,36 @@ onMounted(() => {
   </div>
 
   <div v-else-if="profile" class="space-y-6">
-    <!-- Employee Header -->
-    <div class="bg-white border border-[#DCDEDD] rounded-[20px] p-5 sm:p-6">
-      <div class="flex flex-col lg:flex-row lg:items-center gap-5 lg:gap-6">
-        <div class="relative self-start shrink-0">
-          <img
-            :src="
-              getImageUrl(
-                profile?.user?.profile_photo,
-                profile?.user?.name || 'Employee'
-              )
-            "
-            :alt="profile?.user?.name"
-            @error="handleImageError($event, profile?.user?.name || 'Employee')"
-            class="w-20 h-20 sm:w-24 sm:h-24 shrink-0 rounded-full object-cover"
-          />
-          <button
-            type="button"
-            @click="showPhotoModal = true"
-            title="Change profile photo"
-            aria-label="Change profile photo"
-            class="absolute -top-1 -right-1 w-8 h-8 rounded-full bg-[#0C51D9] text-white border-2 border-white shadow-sm flex items-center justify-center hover:bg-blue-700 transition-colors cursor-pointer"
-          >
-            <Camera class="w-3.5 h-3.5" />
-          </button>
+    <!-- Employee Header (2-row responsive layout) -->
+    <div class="bg-white border border-[#DCDEDD] rounded-[20px] p-5 sm:p-6 space-y-5">
+      <div class="flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-5">
+        <div class="flex flex-col items-center gap-2 shrink-0 self-start">
+          <div class="relative">
+            <img
+              :src="
+                getImageUrl(
+                  profile?.user?.profile_photo,
+                  profile?.user?.name || 'Employee'
+                )
+              "
+              :alt="profile?.user?.name"
+              @error="handleImageError($event, profile?.user?.name || 'Employee')"
+              class="w-20 h-20 sm:w-24 sm:h-24 shrink-0 rounded-full object-cover border border-[#DCDEDD]"
+            />
+            <button
+              type="button"
+              @click="showPhotoModal = true"
+              title="Change profile photo"
+              aria-label="Change profile photo"
+              class="absolute -top-1 -right-1 w-8 h-8 rounded-full bg-[#0C51D9] text-white border-2 border-white shadow-sm flex items-center justify-center hover:bg-blue-700 transition-colors cursor-pointer"
+            >
+              <Camera class="w-3.5 h-3.5" />
+            </button>
+          </div>
           <span
             v-if="profile?.job_information?.status"
             :class="statusBadgeClass"
-            class="absolute -bottom-1 left-1/2 -translate-x-1/2 px-2.5 py-0.5 rounded-full text-[11px] font-semibold whitespace-nowrap"
+            class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold whitespace-nowrap"
           >
             {{ capitalize(profile?.job_information?.status) }}
           </span>
@@ -195,40 +197,40 @@ onMounted(() => {
             {{ capitalize(profile?.job_information?.job_title) }}
           </p>
           <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs sm:text-sm text-gray-600 mt-2.5">
-            <span class="inline-flex items-center gap-1.5">
+            <span class="inline-flex items-center gap-1.5 whitespace-nowrap">
               <Building class="w-4 h-4 text-gray-400 shrink-0" />
               <span>{{ locationDisplayName }}</span>
             </span>
-            <span class="inline-flex items-center gap-1.5">
+            <span class="inline-flex items-center gap-1.5 whitespace-nowrap">
               <User class="w-4 h-4 text-gray-400 shrink-0" />
               <span>{{ profile?.code }}</span>
             </span>
-            <span class="inline-flex items-center gap-1.5">
+            <span class="inline-flex items-center gap-1.5 whitespace-nowrap">
               <Calendar class="w-4 h-4 text-gray-400 shrink-0" />
               <span>Joined {{ formatJoinedDate(profile?.job_information?.start_date) }}</span>
             </span>
           </div>
         </div>
+      </div>
 
-        <!-- Header Actions: 1 primary, 1 secondary/outline, 1 small icon/ghost PDF button -->
-        <div v-if="profile?.id" class="flex flex-wrap items-center gap-2 shrink-0">
-          <button
-            type="button"
-            @click="openRequestPickerModal"
-            class="inline-flex items-center gap-2 px-4 py-2.5 rounded-[10px] bg-[#0C51D9] text-white text-sm font-semibold hover:bg-blue-700 transition-colors cursor-pointer"
-          >
-            <FileEdit class="w-4 h-4" />
-            <span>Request Change</span>
-          </button>
-          <button
-            type="button"
-            @click="showDirectEditModal = true"
-            class="inline-flex items-center gap-2 px-4 py-2.5 rounded-[10px] border border-[#DCDEDD] bg-white text-brand-dark text-sm font-semibold hover:border-[#0C51D9] hover:text-[#0C51D9] transition-colors cursor-pointer"
-          >
-            <Edit3 class="w-4 h-4" />
-            <span>Edit Contact &amp; Address</span>
-          </button>
-        </div>
+      <!-- Header Actions -->
+      <div v-if="profile?.id" class="pt-4 border-t border-gray-100 flex flex-wrap items-center gap-2.5">
+        <button
+          type="button"
+          @click="openRequestPickerModal"
+          class="inline-flex items-center gap-2 h-10 px-4 rounded-[10px] bg-[#0C51D9] text-white text-sm font-semibold hover:bg-blue-700 transition-colors whitespace-nowrap cursor-pointer"
+        >
+          <FileEdit class="w-4 h-4 shrink-0" />
+          <span>Request Change</span>
+        </button>
+        <button
+          type="button"
+          @click="showDirectEditModal = true"
+          class="inline-flex items-center gap-2 h-10 px-4 rounded-[10px] border border-[#DCDEDD] bg-white text-brand-dark text-sm font-semibold hover:border-[#0C51D9] hover:text-[#0C51D9] transition-colors whitespace-nowrap cursor-pointer"
+        >
+          <Edit3 class="w-4 h-4 shrink-0" />
+          <span>Edit Contact &amp; Address</span>
+        </button>
       </div>
     </div>
 
