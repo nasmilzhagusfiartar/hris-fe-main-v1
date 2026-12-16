@@ -33,42 +33,27 @@ defineProps({
   <div
     class="border border-[#DCDEDD] rounded-[20px] hover:border-[#0C51D9] hover:border-2 hover:shadow-lg transition-all duration-300 p-4 flex flex-col"
   >
-    <!-- Project Image -->
-    <div
-      class="w-full h-32 bg-gradient-to-br from-blue-100 to-purple-100 relative overflow-hidden rounded-[12px] mb-4"
-    >
-      <img
-        class="w-full h-full object-cover rounded-[12px]"
-        :src="getImageUrl(data.photo, data.name)"
-        :alt="data.name || 'Project'"
-        @error="(e) => handleImageError(e, data.name)"
-      />
-      <!-- Event Type Badge Overlay -->
-      <div
-        class="absolute top-2 left-2 px-2.5 py-1 rounded-md text-xs font-semibold shadow-sm"
+    <!-- Type & Status Badges -->
+    <div class="flex items-center justify-between gap-2 mb-3 flex-wrap">
+      <span
+        class="px-2.5 py-1 rounded-md text-xs font-semibold"
         :class="getProjectTypeColor(data.type)"
       >
         {{ getProjectTypeLabel(data.type) }}
-      </div>
-      <!-- Status Badge Overlay -->
-      <div class="absolute bottom-2 right-2 flex items-center gap-1.5">
-        <span
-          class="px-2 py-1 rounded-md text-xs font-semibold"
-          :class="getProjectStatusColor(data.status)"
-        >
-          {{ getProjectStatusLabel(data.status) }}
-        </span>
-      </div>
+      </span>
+      <span
+        class="px-2 py-1 rounded-md text-xs font-semibold"
+        :class="getProjectStatusColor(data.status)"
+      >
+        {{ getProjectStatusLabel(data.status) }}
+      </span>
     </div>
 
     <div class="flex items-start justify-between mb-3">
       <div class="flex-1 min-w-0">
-        <h4 class="text-brand-dark text-lg font-bold mb-1 truncate">
+        <h4 class="text-brand-dark text-lg font-bold truncate">
           {{ data.name }}
         </h4>
-        <p class="text-brand-light text-sm line-clamp-2">
-          {{ data.description || "No description provided" }}
-        </p>
       </div>
     </div>
 

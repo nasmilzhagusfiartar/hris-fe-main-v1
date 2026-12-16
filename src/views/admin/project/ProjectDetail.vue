@@ -339,19 +339,6 @@ onMounted(async () => {
         </div>
       </div>
 
-      <!-- Project Image -->
-      <div
-        v-if="project.photo"
-        class="w-full max-h-64 bg-gradient-to-br from-blue-100 to-purple-100 relative overflow-hidden rounded-[12px] mb-6"
-      >
-        <img
-          :src="getImageUrl(project.photo, project.name || 'Project')"
-          :alt="project.name || 'Project Image'"
-          @error="handleImageError($event, project.name || 'Project')"
-          class="w-full max-h-64 object-cover rounded-[12px]"
-        />
-      </div>
-
       <!-- Project Basic Info -->
       <div class="space-y-5">
         <div>
@@ -373,53 +360,6 @@ onMounted(async () => {
               <span>{{ project.venue }}</span>
             </div>
           </div>
-        </div>
-
-        <!-- About Project Section -->
-        <div v-if="aboutParagraphs.length > 0 || (project.is_read_only && project.can_edit_description)">
-          <div class="flex items-center justify-between mb-2">
-            <h5 class="text-brand-dark text-base font-semibold">
-              About Project
-            </h5>
-            <button
-              v-if="project.is_read_only && project.can_edit_description && !editingDescription"
-              type="button"
-              @click="openEditDescription"
-              class="text-xs font-semibold text-[#0C51D9] hover:underline"
-            >
-              Edit Description
-            </button>
-          </div>
-          <div v-if="editingDescription" class="space-y-2">
-            <textarea
-              v-model="descriptionDraft"
-              rows="3"
-              class="w-full px-3.5 py-2.5 border border-[#DCDEDD] rounded-[12px] text-sm focus:border-[#0C51D9] focus:outline-none"
-            ></textarea>
-            <div class="flex items-center gap-2">
-              <button
-                type="button"
-                :disabled="actionLoading"
-                @click="saveDescriptionOnly"
-                class="px-3.5 py-1.5 rounded-[8px] bg-[#0C51D9] text-white text-xs font-semibold disabled:opacity-50"
-              >
-                Save Description
-              </button>
-              <button
-                type="button"
-                @click="editingDescription = false"
-                class="px-3.5 py-1.5 rounded-[8px] border border-[#DCDEDD] text-xs font-semibold text-gray-600"
-              >
-                Cancel
-              </button>
-            </div>
-          </div>
-          <div v-else-if="aboutParagraphs.length > 0" class="text-brand-light text-sm leading-relaxed space-y-2">
-            <p v-for="(paragraph, index) in aboutParagraphs" :key="index">
-              {{ paragraph }}
-            </p>
-          </div>
-          <p v-else class="text-xs text-gray-400 italic">No description provided.</p>
         </div>
 
         <!-- Project Members Table: Name | Job Title | Duty -->

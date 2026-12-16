@@ -67,9 +67,6 @@ const form = ref({
   status: "planned",
   start_date: "",
   end_date: "",
-  description: "",
-  photo: null,
-  photo_url: "",
   budget: "",
   target_sales: "",
   project_leader_id: "",
@@ -78,7 +75,6 @@ const form = ref({
   use_checklist_template: false,
 });
 
-const projectPhotoInput = ref(null);
 const memberSearch = ref("");
 const SALES_ELIGIBLE_TYPES = [
   "event_exhibition",
@@ -103,6 +99,13 @@ const storeOptions = computed(() =>
     label: s.code ? `${s.name} (${s.code})` : s.name,
   }))
 );
+
+const isSelectedHeadOffice = computed(() => {
+  const selected = stores.value.find(
+    (s) => String(s.id) === String(form.value.store_id)
+  );
+  return selected?.type === "head_office";
+});
 
 const picSearch = ref("");
 
@@ -231,30 +234,6 @@ watch(
   }
 );
 
-const handleProjectPhotoSelect = (e) => {
-  const file = e.target.files[0];
-  if (file) {
-    if (file.size > 2 * 1024 * 1024) {
-      toast.error(
-        "Project photo file size must not exceed 2MB.",
-        "File Too Large"
-      );
-      if (projectPhotoInput.value) projectPhotoInput.value.value = "";
-      return;
-    }
-    form.value.photo = file;
-    form.value.photo_url = URL.createObjectURL(file);
-  }
-};
-
-const handleRemovePhoto = () => {
-  form.value.photo = null;
-  form.value.photo_url = "";
-  if (projectPhotoInput.value) {
-    projectPhotoInput.value.value = "";
-  }
-};
-
 const handleSubmit = async () => {
   if (!form.value.store_id) {
     toast.error("Please select a project location.", "Validation");
@@ -286,7 +265,6 @@ const handleSubmit = async () => {
     status: form.value.status,
     start_date: form.value.start_date,
     end_date: form.value.end_date || null,
-    description: form.value.description || null,
     budget: budgetVal,
     target_sales: targetSalesVal,
     project_leader_id: form.value.project_leader_id
@@ -299,9 +277,6 @@ const handleSubmit = async () => {
     })),
     use_checklist_template: false,
   };
-  if (form.value.photo instanceof File) {
-    payload.photo = form.value.photo;
-  }
 
   const created = await createProject(payload);
 
@@ -362,81 +337,6 @@ onMounted(async () => {
           </div>
 
           <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
-            <!-- Project Photo -->
-            <div class="md:col-span-2 mb-2">
-              <label class="block text-brand-dark text-base font-semibold mb-1"
-                >Cover Photo (Optional)</label
-              >
-              <div class="flex flex-wrap items-start gap-4">
-                <div class="w-64 h-40 relative">
-                  <div
-                    class="w-64 h-40 absolute bg-gray-50 rounded-[16px] border-2 border-dashed border-[#DCDEDD]"
-                  ></div>
-                  <div
-                    class="w-64 h-40 relative z-10 flex items-center justify-center rounded-[16px] overflow-hidden"
-                  >
-                    <img
-                      :src="form.photo_url"
-                      alt="Project Photo"
-                      class="w-64 h-40 object-cover rounded-[16px]"
-                      v-if="form.photo_url"
-                    />
-                    <div
-                      v-else
-                      class="flex flex-col items-center justify-center text-gray-400"
-                    >
-                      <Image class="w-10 h-10 mb-2" />
-                      <span class="text-sm font-medium">Project Photo</span>
-                    </div>
-                  </div>
-                  <div
-                    class="absolute inset-0 rounded-[16px] flex items-center justify-center transition-all duration-300 cursor-pointer z-20 group"
-                    @click="projectPhotoInput?.click()"
-                  >
-                    <div
-                      class="absolute inset-0 bg-black opacity-0 group-hover:opacity-30 rounded-[16px] transition-opacity duration-300"
-                    ></div>
-                    <Upload
-                      class="w-10 h-10 text-white opacity-0 group-hover:opacity-100 transition-opacity duration-300 relative z-10"
-                    />
-                  </div>
-                </div>
-                <div class="flex flex-col gap-2">
-                  <input
-                    type="file"
-                    accept="image/jpeg,image/png,image/webp"
-                    class="hidden"
-                    ref="projectPhotoInput"
-                    @change="handleProjectPhotoSelect"
-                  />
-                  <button
-                    type="button"
-                    @click="projectPhotoInput?.click()"
-                    class="border border-[#DCDEDD] rounded-[8px] hover:border-[#0C51D9] hover:bg-gray-50 transition-all px-4 py-2 flex items-center gap-2"
-                  >
-                    <ImagePlus class="w-4 h-4 text-gray-600" />
-                    <span class="text-brand-dark text-sm font-semibold"
-                      >Select Photo</span
-                    >
-                  </button>
-                  <button
-                    v-if="form.photo_url"
-                    type="button"
-                    @click="handleRemovePhoto"
-                    class="border border-[#DCDEDD] rounded-[8px] hover:border-red-500 hover:bg-red-50 transition-all px-4 py-2 flex items-center gap-2"
-                  >
-                    <X class="w-4 h-4 text-gray-600" />
-                    <span class="text-brand-dark text-sm font-semibold"
-                      >Remove Photo</span
-                    >
-                  </button>
-                  <p class="text-brand-light text-xs">
-                    JPG, PNG, WEBP up to 2MB
-                  </p>
-                </div>
-              </div>
-            </div>
-
             <!-- Location (Store / Head Office) -->
             <div>
               <Select
@@ -541,23 +441,6 @@ onMounted(async () => {
                 </template>
               </Input>
             </div>
-
-            <!-- Description -->
-            <div class="md:col-span-2">
-              <TextArea
-                id="description"
-                name="description"
-                v-model="form.description"
-                label="Description"
-                placeholder="Describe event objectives, target, or operational scope..."
-                :rows="3"
-                :error="error?.description?.join(', ')"
-              >
-                <template #icon>
-                  <FileText class="h-5 w-5 text-gray-400" />
-                </template>
-              </TextArea>
-            </div>
           </div>
         </div>
 
@@ -574,7 +457,11 @@ onMounted(async () => {
                 Project PIC &amp; Members
               </h3>
               <p class="text-brand-light text-sm font-normal">
-                Eligible active employees from the selected location and Head Office
+                {{
+                  isSelectedHeadOffice
+                    ? "Eligible active employees from all locations"
+                    : "Eligible active employees from the selected location and Head Office"
+                }}
               </p>
             </div>
           </div>

@@ -161,7 +161,7 @@ const handlePerPageChange = (perPage) => {
         <div class="lg:col-span-5">
           <SearchInput
             v-model="filters.search"
-            placeholder="Search projects, venue, or description..."
+            placeholder="Search projects or venue..."
             aria-label="Search projects"
           />
         </div>
