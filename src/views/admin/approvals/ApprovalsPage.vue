@@ -81,17 +81,6 @@ onMounted(async () => {
   if (canLeave.value) tasks.push(leaveRequestStore.fetchPendingCount());
   if (canChanges.value) tasks.push(pcrStore.fetchPendingCount());
   await Promise.allSettled(tasks);
-
-  // If no explicit ?tab= was provided and both tabs are available, pick the tab with more pending items
-  if (!parseQueryTab(route.query.tab) && canLeave.value && canChanges.value) {
-    const leaves = pendingLeaveCount.value || 0;
-    const changes = pendingChangeCount.value || 0;
-    if (changes > leaves) {
-      activeTab.value = "changes";
-    } else {
-      activeTab.value = "leave";
-    }
-  }
 });
 </script>
 
