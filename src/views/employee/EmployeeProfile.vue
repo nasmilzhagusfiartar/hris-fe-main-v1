@@ -212,26 +212,6 @@ onMounted(() => {
           </div>
         </div>
       </div>
-
-      <!-- Header Actions -->
-      <div v-if="profile?.id" class="pt-4 border-t border-gray-100 flex flex-wrap items-center gap-2.5">
-        <button
-          type="button"
-          @click="openRequestPickerModal"
-          class="inline-flex items-center gap-2 h-10 px-4 rounded-[10px] bg-[#0C51D9] text-white text-sm font-semibold hover:bg-blue-700 transition-colors whitespace-nowrap cursor-pointer"
-        >
-          <FileEdit class="w-4 h-4 shrink-0" />
-          <span>Request Change</span>
-        </button>
-        <button
-          type="button"
-          @click="showDirectEditModal = true"
-          class="inline-flex items-center gap-2 h-10 px-4 rounded-[10px] border border-[#DCDEDD] bg-white text-brand-dark text-sm font-semibold hover:border-[#0C51D9] hover:text-[#0C51D9] transition-colors whitespace-nowrap cursor-pointer"
-        >
-          <Edit3 class="w-4 h-4 shrink-0" />
-          <span>Edit Contact &amp; Address</span>
-        </button>
-      </div>
     </div>
 
     <!-- Profile Sub-Navigation Tabs -->
@@ -287,7 +267,7 @@ onMounted(() => {
     <template v-else>
       <p class="text-xs text-gray-500 flex items-center gap-1.5 px-1">
         <Info class="w-3.5 h-3.5 text-gray-400 shrink-0" />
-        <span>Changes to identity, tax, bank, and history data require HR approval.</span>
+        <span>Personal Identity, Tax &amp; BPJS, and Bank Information require HR approval. Contact, emergency contact, family, education, and work experience can be edited directly.</span>
       </p>
 
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start">
@@ -309,10 +289,11 @@ onMounted(() => {
               <button
                 v-if="!pendingSections.has('personal_identity')"
                 type="button"
+                title="Requires HR approval"
                 @click="openRequestSectionModal('personal_identity')"
                 class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-[#DCDEDD] bg-white text-xs font-semibold text-brand-dark hover:border-[#0C51D9] hover:text-[#0C51D9] hover:bg-blue-50/50 transition-colors shrink-0 cursor-pointer"
               >
-                <Pencil class="w-3.5 h-3.5" />
+                <FileEdit class="w-3.5 h-3.5" />
                 <span>Request change</span>
               </button>
               <span v-else class="text-xs text-gray-400 font-medium shrink-0 select-none">
@@ -358,6 +339,7 @@ onMounted(() => {
               </div>
               <button
                 type="button"
+                title="Edit directly"
                 @click="showDirectEditModal = true"
                 class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-[#DCDEDD] bg-white text-xs font-semibold text-brand-dark hover:border-[#0C51D9] hover:text-[#0C51D9] hover:bg-blue-50/50 transition-colors shrink-0 cursor-pointer"
               >
@@ -442,10 +424,11 @@ onMounted(() => {
               <button
                 v-if="!pendingSections.has('tax_bpjs')"
                 type="button"
+                title="Requires HR approval"
                 @click="openRequestSectionModal('tax_bpjs')"
                 class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-[#DCDEDD] bg-white text-xs font-semibold text-brand-dark hover:border-[#0C51D9] hover:text-[#0C51D9] hover:bg-blue-50/50 transition-colors shrink-0 cursor-pointer"
               >
-                <Pencil class="w-3.5 h-3.5" />
+                <FileEdit class="w-3.5 h-3.5" />
                 <span>Request change</span>
               </button>
               <span v-else class="text-xs text-gray-400 font-medium shrink-0 select-none">
@@ -484,10 +467,11 @@ onMounted(() => {
               <button
                 v-if="!pendingSections.has('bank_information')"
                 type="button"
+                title="Requires HR approval"
                 @click="openRequestSectionModal('bank_information')"
                 class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-[#DCDEDD] bg-white text-xs font-semibold text-brand-dark hover:border-[#0C51D9] hover:text-[#0C51D9] hover:bg-blue-50/50 transition-colors shrink-0 cursor-pointer"
               >
-                <Pencil class="w-3.5 h-3.5" />
+                <FileEdit class="w-3.5 h-3.5" />
                 <span>Request change</span>
               </button>
               <span v-else class="text-xs text-gray-400 font-medium shrink-0 select-none">
@@ -561,6 +545,7 @@ onMounted(() => {
               </div>
               <button
                 type="button"
+                title="Edit directly"
                 @click="openRequestSectionModal('family_members')"
                 class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-[#DCDEDD] bg-white text-xs font-semibold text-brand-dark hover:border-[#0C51D9] hover:text-[#0C51D9] hover:bg-blue-50/50 transition-colors shrink-0 cursor-pointer"
               >
@@ -610,6 +595,7 @@ onMounted(() => {
               </div>
               <button
                 type="button"
+                title="Edit directly"
                 @click="openRequestSectionModal('educations')"
                 class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-[#DCDEDD] bg-white text-xs font-semibold text-brand-dark hover:border-[#0C51D9] hover:text-[#0C51D9] hover:bg-blue-50/50 transition-colors shrink-0 cursor-pointer"
               >
@@ -651,6 +637,7 @@ onMounted(() => {
               </div>
               <button
                 type="button"
+                title="Edit directly"
                 @click="openRequestSectionModal('work_experiences')"
                 class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-[#DCDEDD] bg-white text-xs font-semibold text-brand-dark hover:border-[#0C51D9] hover:text-[#0C51D9] hover:bg-blue-50/50 transition-colors shrink-0 cursor-pointer"
               >
