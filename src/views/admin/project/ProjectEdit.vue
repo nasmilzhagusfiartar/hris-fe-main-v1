@@ -270,18 +270,17 @@ const handleSubmit = async () => {
     })),
   };
 
-  const updated = await updateProject(id, payload);
-
-  if (updated || success.value) {
-    toast.success(success.value || "Project updated successfully!", "Success");
+  try {
+    await updateProject(id, payload);
+    toast.success("Project updated successfully!", "Success");
     router.push({ name: "admin.projects.detail", params: { id } });
-  } else if (error.value) {
-    let errorMsg = "Failed to update project. Please check your form inputs.";
-    if (typeof error.value === "object" && error.value !== null) {
-      const messages = Object.values(error.value).flat();
+  } catch (err) {
+    const resp = err?.response?.data;
+    const fieldErrors = resp?.errors || resp?.data?.errors;
+    let errorMsg = resp?.message || "Failed to update project. Please check your form inputs.";
+    if (fieldErrors && typeof fieldErrors === "object") {
+      const messages = Object.values(fieldErrors).flat();
       if (messages.length > 0) errorMsg = messages[0];
-    } else if (typeof error.value === "string") {
-      errorMsg = error.value;
     }
     toast.error(errorMsg, "Validation Failed");
   }

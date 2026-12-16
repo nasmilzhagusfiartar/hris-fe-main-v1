@@ -41,13 +41,9 @@ export const useProfileChangeRequestStore = defineStore("profileChangeRequest", 
   actions: {
     async updateMyDirectProfile(payload) {
       this.submitting = true;
-      this.error = null;
       try {
         const res = await axiosInstance.put("/my-profile", payload);
         return res.data?.data;
-      } catch (err) {
-        this.error = err?.response?.data?.data?.errors || err?.response?.data?.errors || err?.response?.data?.message || "Failed to update profile.";
-        throw err;
       } finally {
         this.submitting = false;
       }
@@ -66,7 +62,6 @@ export const useProfileChangeRequestStore = defineStore("profileChangeRequest", 
 
     async submitRequest(section, payloadObj, employeeNote = "", files = []) {
       this.submitting = true;
-      this.error = null;
       try {
         const formData = new FormData();
         formData.append("section", section);
@@ -83,9 +78,6 @@ export const useProfileChangeRequestStore = defineStore("profileChangeRequest", 
         });
         await this.fetchMyRequests();
         return res.data?.data;
-      } catch (err) {
-        this.error = err?.response?.data?.data?.errors || err?.response?.data?.errors || err?.response?.data?.message || "Failed to submit change request.";
-        throw err;
       } finally {
         this.submitting = false;
       }

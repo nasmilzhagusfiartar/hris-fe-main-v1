@@ -18,7 +18,6 @@ export const useDepartmentStore = defineStore("department", {
     loading: false,
     saving: false,
     error: null,
-    success: null,
   }),
 
   actions: {
@@ -64,15 +63,9 @@ export const useDepartmentStore = defineStore("department", {
 
     async createDepartment(payload) {
       this.saving = true;
-      this.error = null;
-      this.success = null;
       try {
         const response = await axiosInstance.post("/departments", payload);
-        this.success = response.data.message;
         return response.data.data;
-      } catch (error) {
-        this.error = handleError(error);
-        throw error;
       } finally {
         this.saving = false;
       }
@@ -80,15 +73,9 @@ export const useDepartmentStore = defineStore("department", {
 
     async updateDepartment(id, payload) {
       this.saving = true;
-      this.error = null;
-      this.success = null;
       try {
         const response = await axiosInstance.put(`/departments/${id}`, payload);
-        this.success = response.data.message;
         return response.data.data;
-      } catch (error) {
-        this.error = handleError(error);
-        throw error;
       } finally {
         this.saving = false;
       }
@@ -96,14 +83,9 @@ export const useDepartmentStore = defineStore("department", {
 
     async toggleActive(id) {
       this.saving = true;
-      this.error = null;
       try {
         const response = await axiosInstance.patch(`/departments/${id}/toggle-active`);
-        this.success = response.data.message;
         return response.data.data;
-      } catch (error) {
-        this.error = handleError(error);
-        throw error;
       } finally {
         this.saving = false;
       }
@@ -111,14 +93,9 @@ export const useDepartmentStore = defineStore("department", {
 
     async deleteDepartment(id) {
       this.saving = true;
-      this.error = null;
       try {
-        const response = await axiosInstance.delete(`/departments/${id}`);
-        this.success = response.data.message;
+        await axiosInstance.delete(`/departments/${id}`);
         return true;
-      } catch (error) {
-        this.error = handleError(error);
-        throw error;
       } finally {
         this.saving = false;
       }

@@ -31,7 +31,6 @@ export const useProjectStore = defineStore("project", {
     loadingUpcoming: false,
     loadingEligibleMembers: false,
     error: null,
-    success: null,
   }),
 
   actions: {
@@ -169,8 +168,6 @@ export const useProjectStore = defineStore("project", {
 
     async createProject(payload) {
       this.loading = true;
-      this.error = null;
-      this.success = null;
 
       try {
         const body =
@@ -179,11 +176,7 @@ export const useProjectStore = defineStore("project", {
             : payload;
         const response = await axiosInstance.post("projects", body);
 
-        this.success = response.data.message;
         return response.data.data;
-      } catch (error) {
-        this.error = handleError(error);
-        return null;
       } finally {
         this.loading = false;
       }
@@ -191,8 +184,6 @@ export const useProjectStore = defineStore("project", {
 
     async updateProject(id, payload) {
       this.loading = true;
-      this.error = null;
-      this.success = null;
 
       try {
         const body =
@@ -204,11 +195,7 @@ export const useProjectStore = defineStore("project", {
             ? await axiosInstance.post(`projects/${id}`, body)
             : await axiosInstance.put(`projects/${id}`, body);
 
-        this.success = response.data.message;
         return response.data.data;
-      } catch (error) {
-        this.error = handleError(error);
-        return null;
       } finally {
         this.loading = false;
       }
@@ -216,16 +203,10 @@ export const useProjectStore = defineStore("project", {
 
     async deleteProject(id) {
       this.loading = true;
-      this.error = null;
-      this.success = null;
 
       try {
-        const response = await axiosInstance.delete(`projects/${id}`);
-        this.success = response.data.message;
+        await axiosInstance.delete(`projects/${id}`);
         return true;
-      } catch (error) {
-        this.error = handleError(error);
-        return false;
       } finally {
         this.loading = false;
       }
@@ -233,15 +214,9 @@ export const useProjectStore = defineStore("project", {
 
     async markProjectFinished(id) {
       this.loading = true;
-      this.error = null;
-      this.success = null;
       try {
         const response = await axiosInstance.post(`projects/${id}/finish`);
-        this.success = response.data.message;
         return response.data.data;
-      } catch (error) {
-        this.error = handleError(error);
-        throw error;
       } finally {
         this.loading = false;
       }
@@ -249,17 +224,11 @@ export const useProjectStore = defineStore("project", {
 
     async cancelProject(id, cancellationReason = "") {
       this.loading = true;
-      this.error = null;
-      this.success = null;
       try {
         const response = await axiosInstance.post(`projects/${id}/cancel`, {
           cancellation_reason: cancellationReason || null,
         });
-        this.success = response.data.message;
         return response.data.data;
-      } catch (error) {
-        this.error = handleError(error);
-        throw error;
       } finally {
         this.loading = false;
       }

@@ -356,11 +356,12 @@ const handleGenerateOrDownloadLetter = async () => {
 const handleDeleteEmployee = async () => {
   try {
     await employeeStore.deleteEmployee(route.params.id as string);
-    if (success.value) {
-      showDeleteModal.value = false;
-      router.push({ name: "admin.employees" });
-    }
-  } catch (error) {}
+    toast.success("Employee deleted successfully.");
+    showDeleteModal.value = false;
+    router.push({ name: "admin.employees" });
+  } catch (err) {
+    toast.error(err?.response?.data?.message || "Failed to delete employee.");
+  }
 };
 
 onMounted(() => {

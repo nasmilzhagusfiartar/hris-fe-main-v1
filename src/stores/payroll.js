@@ -23,12 +23,12 @@ export const usePayrollStore = defineStore("payroll", {
         loading: false,
         loadingStatistics: false,
         error: null,
-        success: null,
     }),
 
     actions: {
         async fetchPayrolls(params) {
             this.loading = true;
+            this.error = null;
 
             try {
                 const response = await axiosInstance.get('/payrolls/all/paginated', { params });
@@ -44,6 +44,7 @@ export const usePayrollStore = defineStore("payroll", {
 
         async fetchPayroll(id) {
             this.loading = true;
+            this.error = null;
 
             try {
                 const response = await axiosInstance.get(`/payrolls/${id}`);
@@ -81,11 +82,7 @@ export const usePayrollStore = defineStore("payroll", {
             try {
                 const response = await axiosInstance.post('/payrolls/generate', payload);
 
-                this.success = response.data.message;
                 return response.data.data;
-            } catch (error) {
-                this.error = handleError(error);
-                throw error;
             } finally {
                 this.loading = false;
             }
@@ -97,11 +94,7 @@ export const usePayrollStore = defineStore("payroll", {
             try {
                 const response = await axiosInstance.put(`/payroll-details/${id}`, payload);
 
-                this.success = response.data.message;
                 return response.data.data;
-            } catch (error) {
-                this.error = handleError(error);
-                throw error;
             } finally {
                 this.loading = false;
             }
@@ -113,11 +106,7 @@ export const usePayrollStore = defineStore("payroll", {
             try {
                 const response = await axiosInstance.post(`/payrolls/${id}/mark-as-paid`, payload);
 
-                this.success = response.data.message;
                 return response.data.data;
-            } catch (error) {
-                this.error = handleError(error);
-                throw error;
             } finally {
                 this.loading = false;
             }
@@ -127,12 +116,7 @@ export const usePayrollStore = defineStore("payroll", {
             this.loading = true;
 
             try {
-                const response = await axiosInstance.delete(`/payrolls/${id}`);
-
-                this.success = response.data.message;
-            } catch (error) {
-                this.error = handleError(error);
-                throw error;
+                await axiosInstance.delete(`/payrolls/${id}`);
             } finally {
                 this.loading = false;
             }
@@ -140,6 +124,7 @@ export const usePayrollStore = defineStore("payroll", {
 
         async fetchMyPayslips(params) {
             this.loading = true;
+            this.error = null;
 
             try {
                 const response = await axiosInstance.get('/my-payslips', { params });
@@ -217,10 +202,6 @@ export const usePayrollStore = defineStore("payroll", {
                     defaultFilename: `payroll-${id}.xlsx`,
                     mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
                 });
-                this.success = 'Excel file downloaded successfully';
-            } catch (error) {
-                this.error = error?.message || handleError(error);
-                throw error;
             } finally {
                 this.loading = false;
             }

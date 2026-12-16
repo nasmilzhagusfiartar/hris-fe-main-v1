@@ -3,6 +3,8 @@ import { ref, computed, onMounted } from "vue";
 import { useI18n } from "vue-i18n";
 import { usePayrollStore } from "@/stores/payroll";
 import { useSettingsStore } from "@/stores/settings";
+import { useToastStore } from "@/stores/toast";
+import { handleError } from "@/helpers/errorHelper";
 import { useRouter } from "vue-router";
 import { storeToRefs } from "pinia";
 import { MonthYearPicker } from "@/components/common/form";
@@ -16,10 +18,12 @@ import {
 
 const { t, locale } = useI18n();
 const router = useRouter();
+const toast = useToastStore();
 const payrollStore = usePayrollStore();
 const settingsStore = useSettingsStore();
-const { loading, error } = storeToRefs(payrollStore);
+const { loading } = storeToRefs(payrollStore);
 const { company } = storeToRefs(settingsStore);
+const formError = ref(null);
 
 const form = ref({
   salary_month: new Date().toISOString().slice(0, 7),
@@ -64,11 +68,21 @@ const periodPreview = computed(() => {
 });
 
 const handleSubmit = async () => {
+  formError.value = null;
   try {
     await payrollStore.generatePayroll(form.value);
+    toast.success("Payroll generated successfully.");
     router.push({ name: "admin.payroll.dashboard" });
-  } catch (error) {
-    console.error("Error creating payroll:", error);
+  } catch (err) {
+    const parsed = handleError(err);
+    const msg =
+      typeof parsed === "string"
+        ? parsed
+        : parsed && typeof parsed === "object"
+          ? Object.values(parsed).flat()[0] || "Failed to generate payroll."
+          : "Failed to generate payroll.";
+    formError.value = msg;
+    toast.error(msg);
   }
 };
 
@@ -126,11 +140,11 @@ const formatMonth = (month) => {
         </div>
 
         <!-- Error Display -->
-        <div v-if="error" class="bg-red-50 border border-red-200 rounded-[16px] p-4 flex items-start gap-3">
+        <div v-if="formError" class="bg-red-50 border border-red-200 rounded-[16px] p-4 flex items-start gap-3">
           <AlertCircle class="w-5 h-5 text-red-600 flex-shrink-0 mt-0.5" />
           <div>
             <h4 class="text-red-900 text-sm font-semibold mb-1">Error</h4>
-            <p class="text-red-800 text-sm">{{ error }}</p>
+            <p class="text-red-800 text-sm">{{ formError }}</p>
           </div>
         </div>
       </form>

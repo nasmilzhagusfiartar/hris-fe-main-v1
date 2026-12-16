@@ -14,23 +14,10 @@ import { RotateCcw } from "lucide-vue-next";
 import { useToastStore } from "@/stores/toast";
 
 const teamStore = useTeamStore();
-const { teams, meta, loading, success } = storeToRefs(teamStore);
+const { teams, meta, loading } = storeToRefs(teamStore);
 const { fetchTeamsPaginated } = teamStore;
-const toast = useToastStore();
-
-watch(
-  success,
-  (val) => {
-    if (val) {
-      toast.success(val);
-      teamStore.success = null;
-    }
-  },
-  { immediate: true }
-);
 
 onUnmounted(() => {
-  teamStore.success = null;
   teamStore.error = null;
 });
 

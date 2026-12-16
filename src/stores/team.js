@@ -42,7 +42,6 @@ export const useTeamStore = defineStore("team", {
         loadingTeamStatistics: false,
         loadingTeamChart: false,
         error: null,
-        success: null,
     }),
 
     actions: {
@@ -100,18 +99,13 @@ export const useTeamStore = defineStore("team", {
 
         async createTeam(payload) {
             this.loading = true;
-            this.error = null;
-            this.success = null;
 
             try {
                 const body = payload instanceof FormData || payload?.icon instanceof File
                     ? toFormData(payload)
                     : payload;
                 const response = await axiosInstance.post('teams', body);
-
-                this.success = response.data.message;
-            } catch (error) {
-                this.error = handleError(error);
+                return response.data.data;
             } finally {
                 this.loading = false;
             }
@@ -119,16 +113,11 @@ export const useTeamStore = defineStore("team", {
 
         async updateTeam(id, payload) {
             this.loading = true;
-            this.error = null;
-            this.success = null;
 
             try {
                 const body = toFormData(payload, { _method: 'PUT' });
                 const response = await axiosInstance.post(`teams/${id}`, body);
-
-                this.success = response.data.message;
-            } catch (error) {
-                this.error = handleError(error);
+                return response.data.data;
             } finally {
                 this.loading = false;
             }
@@ -136,15 +125,9 @@ export const useTeamStore = defineStore("team", {
 
         async deleteTeam(id) {
             this.loading = true;
-            this.error = null;
-            this.success = null;
 
             try {
-                const response = await axiosInstance.delete(`teams/${id}`);
-
-                this.success = response.data.message;
-            } catch (error) {
-                this.error = handleError(error);
+                await axiosInstance.delete(`teams/${id}`);
             } finally {
                 this.loading = false;
             }
@@ -220,19 +203,13 @@ export const useTeamStore = defineStore("team", {
 
         async addMember(teamId, employeeId) {
             this.loading = true;
-            this.error = null;
-            this.success = null;
 
             try {
                 const response = await axiosInstance.post(`/teams/${teamId}/add-member`, {
                     employee_id: employeeId
                 });
 
-                this.success = response.data.message;
                 return response.data.data;
-            } catch (error) {
-                this.error = handleError(error);
-                throw error;
             } finally {
                 this.loading = false;
             }
@@ -240,19 +217,13 @@ export const useTeamStore = defineStore("team", {
 
         async removeMember(teamId, employeeId) {
             this.loading = true;
-            this.error = null;
-            this.success = null;
 
             try {
                 const response = await axiosInstance.post(`/teams/${teamId}/remove-member`, {
                     employee_id: employeeId
                 });
 
-                this.success = response.data.message;
                 return response.data.data;
-            } catch (error) {
-                this.error = handleError(error);
-                throw error;
             } finally {
                 this.loading = false;
             }

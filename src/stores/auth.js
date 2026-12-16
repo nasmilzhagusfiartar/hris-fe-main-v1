@@ -12,7 +12,6 @@ export const useAuthStore = defineStore("auth", {
         user: null,
         loading: false,
         error: null,
-        success: null,
         // MFA challenge state kept strictly in memory (NEVER in localStorage/cookies)
         mfaRequired: false,
         mfaToken: null,
@@ -56,7 +55,6 @@ export const useAuthStore = defineStore("auth", {
                 this.token = token;
                 this.user = data;
                 axiosInstance.defaults.headers.common['Authorization'] = `Bearer ${token}`;
-                this.success = response.data.message;
 
                 if (data.must_change_password) {
                     await router.push({
@@ -118,7 +116,6 @@ export const useAuthStore = defineStore("auth", {
                 this.token = token;
                 this.user = data;
                 axiosInstance.defaults.headers.common['Authorization'] = `Bearer ${token}`;
-                this.success = response.data.message;
 
                 if (data.must_change_password) {
                     await router.push({
@@ -200,18 +197,13 @@ export const useAuthStore = defineStore("auth", {
 
         async updateProfile(payload) {
             this.loading = true;
-            this.error = null;
-            this.success = null;
 
             try {
                 const body = toFormData(payload, { _method: 'PUT' });
                 const response = await axiosInstance.post('/me', body);
 
-                this.success = response.data.message || 'Profile updated successfully';
                 await this.checkAuth();
                 return response.data.data;
-            } catch (error) {
-                this.error = handleError(error);
             } finally {
                 this.loading = false;
             }

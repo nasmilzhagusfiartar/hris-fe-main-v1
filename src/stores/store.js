@@ -13,7 +13,6 @@ export const useStoreStore = defineStore("store", {
     },
     loading: false,
     error: null,
-    success: null,
   }),
 
   actions: {
@@ -64,13 +63,9 @@ export const useStoreStore = defineStore("store", {
 
     async generateDefaultTeams(id) {
       this.loading = true;
-      this.error = null;
       try {
         const response = await axiosInstance.post(`/stores/${id}/generate-default-teams`);
         return response.data;
-      } catch (error) {
-        this.error = handleError(error);
-        throw error;
       } finally {
         this.loading = false;
       }
@@ -78,15 +73,9 @@ export const useStoreStore = defineStore("store", {
 
     async createStore(payload) {
       this.loading = true;
-      this.error = null;
-      this.success = null;
       try {
         const response = await axiosInstance.post("/stores", payload);
-        this.success = response.data.message;
         return response.data.data;
-      } catch (error) {
-        this.error = handleError(error);
-        throw error;
       } finally {
         this.loading = false;
       }
@@ -94,15 +83,9 @@ export const useStoreStore = defineStore("store", {
 
     async updateStore(id, payload) {
       this.loading = true;
-      this.error = null;
-      this.success = null;
       try {
         const response = await axiosInstance.put(`/stores/${id}`, payload);
-        this.success = response.data.message;
         return response.data.data;
-      } catch (error) {
-        this.error = handleError(error);
-        throw error;
       } finally {
         this.loading = false;
       }
@@ -110,15 +93,9 @@ export const useStoreStore = defineStore("store", {
 
     async deleteStore(id) {
       this.loading = true;
-      this.error = null;
-      this.success = null;
       try {
-        const response = await axiosInstance.delete(`/stores/${id}`);
-        this.success = response.data.message;
+        await axiosInstance.delete(`/stores/${id}`);
         return true;
-      } catch (error) {
-        this.error = handleError(error);
-        throw error;
       } finally {
         this.loading = false;
       }

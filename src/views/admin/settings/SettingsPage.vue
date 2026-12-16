@@ -1,5 +1,5 @@
 <script setup>
-import { ref, computed, reactive, watch } from "vue";
+import { ref, computed, reactive, watch, onUnmounted } from "vue";
 import { useI18n } from "vue-i18n";
 import { storeToRefs } from "pinia";
 import {
@@ -16,7 +16,11 @@ const { t } = useI18n();
 const settingsStore = useSettingsStore();
 const authStore = useAuthStore();
 const toast = useToastStore();
-const { loading, error, success } = storeToRefs(settingsStore);
+const { loading, error } = storeToRefs(settingsStore);
+
+onUnmounted(() => {
+  settingsStore.error = null;
+});
 
 const passwordForm = reactive({
   current_password: "",
@@ -164,7 +168,6 @@ const submitPasswordChange = async () => {
       </p>
     </div>
 
-    <Alert v-if="success" type="success" :title="t('common.success')" :message="success" :show="!!success" />
     <Alert
       v-if="error && typeof error === 'string'"
       type="danger"

@@ -7,7 +7,6 @@ export const useTaskStore = defineStore("task", {
         tasks: [],
         loading: false,
         error: null,
-        success: null,
     }),
 
     actions: {
@@ -32,15 +31,11 @@ export const useTaskStore = defineStore("task", {
 
         async createTask(payload) {
             this.loading = true;
-            this.error = null;
 
             try {
                 const response = await axiosInstance.post('project-tasks', payload);
 
-                this.success = response.data.message;
                 return response.data.data;
-            } catch (error) {
-                this.error = handleError(error);
             } finally {
                 this.loading = false;
             }
@@ -48,7 +43,6 @@ export const useTaskStore = defineStore("task", {
 
         async updateTask(id, payload) {
             this.loading = true;
-            this.error = null;
 
             try {
                 const response = await axiosInstance.put(`project-tasks/${id}`, payload);
@@ -59,10 +53,7 @@ export const useTaskStore = defineStore("task", {
                     this.tasks[taskIndex] = response.data.data;
                 }
 
-                this.success = response.data.message;
                 return response.data.data;
-            } catch (error) {
-                this.error = handleError(error);
             } finally {
                 this.loading = false;
             }
@@ -70,14 +61,9 @@ export const useTaskStore = defineStore("task", {
 
         async deleteTask(id) {
             this.loading = true;
-            this.error = null;
 
             try {
-                const response = await axiosInstance.delete(`project-tasks/${id}`);
-
-                this.success = response.data.message;
-            } catch (error) {
-                this.error = handleError(error);
+                await axiosInstance.delete(`project-tasks/${id}`);
             } finally {
                 this.loading = false;
             }

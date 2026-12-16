@@ -2,6 +2,7 @@
 import { ref, inject, onMounted } from "vue";
 import { useRouter, useRoute } from "vue-router";
 import { useEmployeeStore } from "@/stores/employee";
+import { handleError } from "@/helpers/errorHelper";
 import { parseSalaryToInt, formatSalaryDisplay } from "@/utils/salaryFormat";
 import { useToastStore } from "@/stores/toast";
 import { storeToRefs } from "pinia";
@@ -18,7 +19,8 @@ const router = useRouter();
 const route = useRoute();
 const employeeStore = useEmployeeStore();
 const toast = useToastStore();
-const { loading, error } = storeToRefs(employeeStore);
+const { loading } = storeToRefs(employeeStore);
+const formError = ref<any>(null);
 
 // Modal state
 const showErrorModal = ref(false);
@@ -481,14 +483,23 @@ const handleSubmit = async (skipInactiveConfirm = false) => {
     formData.append("additional_notes", step3Data.value.additional_notes);
 
     const employeeId = route.params.id as string;
+    formError.value = null;
     await employeeStore.updateEmployee(employeeId, formData);
+    toast.success("Employee updated successfully.");
 
     // Redirect to employee list on success
     router.push({ name: "admin.employees" });
   } catch (err) {
     console.error("Error updating employee:", err);
-    // Show error modal when validation fails
-    if (error.value) {
+    formError.value = handleError(err);
+    const firstMsg =
+      typeof formError.value === "string"
+        ? formError.value
+        : formError.value && typeof formError.value === "object"
+          ? String(Object.values(formError.value).flat()[0] || "Failed to update employee.")
+          : "Failed to update employee.";
+    toast.error(firstMsg);
+    if (formError.value) {
       showErrorModal.value = true;
     }
   }
@@ -624,7 +635,7 @@ onMounted(() => {
   <!-- Error Modal -->
   <ErrorModal
     :show="showErrorModal"
-    :errors="error"
+    :errors="formError"
     @close="closeErrorModal"
     @goToStep="handleGoToStep"
     @fix="handleFixError"

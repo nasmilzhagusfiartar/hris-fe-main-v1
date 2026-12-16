@@ -24,26 +24,14 @@ const { t, locale } = useI18n();
 const router = useRouter();
 const toast = useToastStore();
 const payrollStore = usePayrollStore();
-const { payrolls, statistics, loading, error, success } = storeToRefs(payrollStore);
+const { payrolls, statistics, loading, error } = storeToRefs(payrollStore);
 
 const reloadPayrolls = async () => {
   await payrollStore.fetchStatistics();
   await payrollStore.fetchPayrolls({ page: 1, row_per_page: 10 });
 };
 
-watch(
-  success,
-  (val) => {
-    if (val) {
-      toast.success(val);
-      payrollStore.success = null;
-    }
-  },
-  { immediate: true }
-);
-
 onUnmounted(() => {
-  payrollStore.success = null;
   payrollStore.error = null;
 });
 

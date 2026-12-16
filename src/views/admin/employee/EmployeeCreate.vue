@@ -2,6 +2,7 @@
 import { ref, inject, computed, onMounted, watch } from "vue";
 import { useRouter, useRoute } from "vue-router";
 import { useEmployeeStore } from "@/stores/employee";
+import { handleError } from "@/helpers/errorHelper";
 import { parseSalaryToInt } from "@/utils/salaryFormat";
 import { useToastStore } from "@/stores/toast";
 import { storeToRefs } from "pinia";
@@ -19,7 +20,8 @@ const router = useRouter();
 const route = useRoute();
 const toast = useToastStore();
 const employeeStore = useEmployeeStore();
-const { loading, error } = storeToRefs(employeeStore);
+const { loading } = storeToRefs(employeeStore);
+const formError = ref<any>(null);
 
 const DRAFT_STORAGE_KEY = "hris_employee_create_draft";
 
@@ -119,8 +121,8 @@ const step3Data = ref(initialStep3());
 // Combined errors (merge backend errors and client validation errors)
 const combinedErrors = computed(() => {
   const res: Record<string, string[]> = {};
-  if (error.value && typeof error.value === "object") {
-    for (const [k, v] of Object.entries(error.value)) {
+  if (formError.value && typeof formError.value === "object") {
+    for (const [k, v] of Object.entries(formError.value)) {
       res[k] = Array.isArray(v) ? (v as string[]) : [String(v)];
     }
   }
@@ -718,14 +720,16 @@ const handleSubmit = async () => {
     router.push({ name: "admin.employees.success" });
   } catch (err: any) {
     console.error("Error creating employee:", err);
+    const parsedErr = handleError(err);
+    formError.value = parsedErr;
 
     let errorSummary = "Failed to create employee. Please check the form details.";
-    if (error.value) {
-      if (typeof error.value === "object") {
-        const firstMsg = Object.values(error.value).flat()[0];
+    if (parsedErr) {
+      if (typeof parsedErr === "object") {
+        const firstMsg = Object.values(parsedErr).flat()[0];
         if (firstMsg) errorSummary = String(firstMsg);
-      } else if (typeof error.value === "string") {
-        errorSummary = error.value;
+      } else if (typeof parsedErr === "string") {
+        errorSummary = parsedErr;
       }
     }
     toast.error(errorSummary, "Failed to Add Employee");

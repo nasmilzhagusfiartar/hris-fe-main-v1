@@ -21,23 +21,10 @@ import {
 
 const route = useRoute();
 const projectStore = useProjectStore();
-const { projects, meta, loading, error, success } = storeToRefs(projectStore);
+const { projects, meta, loading, error } = storeToRefs(projectStore);
 const { fetchProjectsPaginated } = projectStore;
-const toast = useToastStore();
-
-watch(
-  success,
-  (val) => {
-    if (val) {
-      toast.success(val);
-      projectStore.success = null;
-    }
-  },
-  { immediate: true }
-);
 
 onUnmounted(() => {
-  projectStore.success = null;
   projectStore.error = null;
 });
 

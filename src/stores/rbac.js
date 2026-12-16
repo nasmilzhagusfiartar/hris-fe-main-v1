@@ -9,7 +9,6 @@ export const useRbacStore = defineStore("rbac", {
     loading: false,
     saving: false,
     error: null,
-    success: null,
   }),
 
   actions: {

@@ -20,7 +20,6 @@ export const useLeaveRequestStore = defineStore("leaveRequest", {
     },
     loading: false,
     error: null,
-    success: null,
   }),
 
   actions: {
@@ -96,15 +95,10 @@ export const useLeaveRequestStore = defineStore("leaveRequest", {
 
     async createLeaveRequest(payload) {
       this.loading = true;
-      this.error = null;
 
       try {
         const response = await axiosInstance.post("leave-requests", payload);
-        this.success = response.data.message;
         return response.data.data;
-      } catch (error) {
-        this.error = handleError(error);
-        throw error;
       } finally {
         this.loading = false;
       }
@@ -144,30 +138,16 @@ export const useLeaveRequestStore = defineStore("leaveRequest", {
     },
 
     async approveLeaveRequest(id, note = "") {
-      this.error = null;
-      try {
-        const payload = note && note.trim() ? { note: note.trim() } : {};
-        const response = await axiosInstance.post(`leave-requests/approve/${id}`, payload);
-        this.success = response.data.message;
-        return response.data.data;
-      } catch (error) {
-        this.error = handleError(error);
-        throw error;
-      }
+      const payload = note && note.trim() ? { note: note.trim() } : {};
+      const response = await axiosInstance.post(`leave-requests/approve/${id}`, payload);
+      return response.data.data;
     },
 
     async rejectLeaveRequest(id, reason) {
-      this.error = null;
-      try {
-        const response = await axiosInstance.post(`leave-requests/reject/${id}`, {
-          reason: typeof reason === "string" ? reason.trim() : "",
-        });
-        this.success = response.data.message;
-        return response.data.data;
-      } catch (error) {
-        this.error = handleError(error);
-        throw error;
-      }
+      const response = await axiosInstance.post(`leave-requests/reject/${id}`, {
+        reason: typeof reason === "string" ? reason.trim() : "",
+      });
+      return response.data.data;
     },
   },
 });

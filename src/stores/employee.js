@@ -42,12 +42,12 @@ export const useEmployeeStore = defineStore("employee", {
         loadingLatest: false,
         loadingStatistics: false,
         error: null,
-        success: null,
     }),
 
     actions: {
         async fetchEmployees(params) {
             this.loading = true
+            this.error = null
 
             try {
                 const response = await axiosInstance.get(`employees`, { params })
@@ -111,11 +111,7 @@ export const useEmployeeStore = defineStore("employee", {
                 const response = await axiosInstance.post('employees', payload);
 
                 this.lastCreatedEmployee = response.data.data || null;
-                this.success = response.data.message;
                 return response.data.data;
-            } catch (error) {
-                this.error = handleError(error);
-                throw error;
             } finally {
                 this.loading = false;
             }
@@ -129,11 +125,7 @@ export const useEmployeeStore = defineStore("employee", {
                 payload.append('_method', 'PUT');
 
                 const response = await axiosInstance.post(`employees/${id}`, payload);
-
-                this.success = response.data.message;
-            } catch (error) {
-                this.error = handleError(error);
-                throw error;
+                return response.data.data;
             } finally {
                 this.loading = false;
             }
@@ -141,15 +133,9 @@ export const useEmployeeStore = defineStore("employee", {
 
         async deleteEmployee(id) {
             this.loading = true;
-            this.error = null;
-            this.success = null;
 
             try {
-                const response = await axiosInstance.delete(`employees/${id}`);
-
-                this.success = response.data.message;
-            } catch (error) {
-                this.error = handleError(error);
+                await axiosInstance.delete(`employees/${id}`);
             } finally {
                 this.loading = false;
             }

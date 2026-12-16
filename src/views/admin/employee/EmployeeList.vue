@@ -44,23 +44,10 @@ const syncStoreIdToUrl = (storeId) => {
 };
 
 const employeeStore = useEmployeeStore();
-const { employees, meta, loading, error, success } = storeToRefs(employeeStore);
+const { employees, meta, loading, error } = storeToRefs(employeeStore);
 const { fetchEmployeesPaginated } = employeeStore;
-const toast = useToastStore();
-
-watch(
-  success,
-  (val) => {
-    if (val) {
-      toast.success(val);
-      employeeStore.success = null;
-    }
-  },
-  { immediate: true }
-);
 
 onUnmounted(() => {
-  employeeStore.success = null;
   employeeStore.error = null;
 });
 

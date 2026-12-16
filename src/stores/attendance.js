@@ -29,7 +29,6 @@ export const useAttendanceStore = defineStore("attendance", {
         },
         loading: false,
         error: null,
-        success: null,
     }),
 
     actions: {
@@ -84,13 +83,9 @@ export const useAttendanceStore = defineStore("attendance", {
 
                 const response = await axiosInstance.post('attendances/check-in', data);
 
-                this.success = response.data.message;
                 this.todayAttendance = response.data.data;
 
                 return response.data.data;
-            } catch (error) {
-                this.error = handleError(error);
-                throw error;
             } finally {
                 this.loading = false;
             }
@@ -98,7 +93,6 @@ export const useAttendanceStore = defineStore("attendance", {
 
         async checkOut(payload) {
             this.loading = true;
-            this.error = null;
 
             try {
                 const data = {
@@ -112,13 +106,9 @@ export const useAttendanceStore = defineStore("attendance", {
 
                 const response = await axiosInstance.post('attendances/check-out', data);
 
-                this.success = response.data.message;
                 this.todayAttendance = response.data.data;
 
                 return response.data.data;
-            } catch (error) {
-                this.error = handleError(error);
-                throw error;
             } finally {
                 this.loading = false;
             }

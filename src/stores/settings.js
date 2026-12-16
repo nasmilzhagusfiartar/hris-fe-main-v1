@@ -21,7 +21,6 @@ export const useSettingsStore = defineStore("settings", {
         },
         loading: false,
         error: null,
-        success: null,
     }),
 
     actions: {
@@ -47,19 +46,13 @@ export const useSettingsStore = defineStore("settings", {
         // PUT /settings/company
         async updateCompanySettings(payload) {
             this.loading = true;
-            this.error = null;
-            this.success = null;
 
             try {
                 const response = await axiosInstance.put('/settings/company', payload);
 
                 this.company = response.data.data;
-                this.success = response.data.message || 'Company settings updated successfully';
 
                 return this.company;
-            } catch (error) {
-                this.error = handleError(error);
-                throw error;
             } finally {
                 this.loading = false;
             }
@@ -68,19 +61,13 @@ export const useSettingsStore = defineStore("settings", {
         // PUT /settings/notifications
         async updateNotificationSettings(payload) {
             this.loading = true;
-            this.error = null;
-            this.success = null;
 
             try {
                 const response = await axiosInstance.put('/settings/notifications', payload);
 
                 this.notifications = response.data.data;
-                this.success = response.data.message || 'Notification preferences updated';
 
                 return this.notifications;
-            } catch (error) {
-                this.error = handleError(error);
-                throw error;
             } finally {
                 this.loading = false;
             }
@@ -89,18 +76,11 @@ export const useSettingsStore = defineStore("settings", {
         // POST /settings/change-password
         async changePassword(payload) {
             this.loading = true;
-            this.error = null;
-            this.success = null;
 
             try {
-                const response = await axiosInstance.post('/settings/change-password', payload);
-
-                this.success = response.data.message || 'Password updated successfully';
+                await axiosInstance.post('/settings/change-password', payload);
 
                 return true;
-            } catch (error) {
-                this.error = handleError(error);
-                throw error;
             } finally {
                 this.loading = false;
             }
