@@ -181,9 +181,9 @@ const submitPasswordChange = async () => {
       <!-- Forced Password Change Notice -->
       <div
         v-if="authStore.user?.must_change_password"
-        class="p-4 rounded-[16px] bg-amber-50 border border-amber-300 text-amber-900 text-sm font-medium"
+        class="p-4 rounded-[16px] bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-800 text-amber-900 dark:text-amber-200 text-sm font-medium"
       >
-        <strong>Password Change Required:</strong> Your account was unlocked by IT Security. Please update your password below before accessing other pages.
+        For your security, please set a new password before continuing.
       </div>
 
       <!-- 1. Change Password -->

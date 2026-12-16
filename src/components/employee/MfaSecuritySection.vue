@@ -229,9 +229,9 @@ onMounted(fetchStatus);
 </script>
 
 <template>
-  <div class="bg-white border border-[#DCDEDD] rounded-[16px] p-6 space-y-6">
+  <div class="bg-white dark:bg-slate-900 border border-[#DCDEDD] dark:border-slate-700 rounded-[16px] p-6 space-y-6">
     <!-- Header -->
-    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-gray-100 pb-5">
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-gray-100 dark:border-slate-800 pb-5">
       <div class="flex items-center gap-3">
         <div
           class="w-12 h-12 rounded-[12px] flex items-center justify-center shrink-0"
@@ -283,12 +283,12 @@ onMounted(fetchStatus);
       <!-- Mandatory Enrollment Banner -->
       <div
         v-if="status.mfa_required_by_role && !status.mfa_enabled"
-        class="p-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 flex items-start gap-3"
+        class="p-4 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-amber-900 dark:text-amber-200 flex items-start gap-3"
       >
-        <ShieldAlert class="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+        <ShieldAlert class="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
         <div>
           <h4 class="font-bold text-sm">MFA Enrollment Required</h4>
-          <p class="text-xs text-amber-800 mt-1">
+          <p class="text-xs text-amber-800 dark:text-amber-300 mt-1">
             Your role requires Multi-Factor Authentication. Please complete MFA setup below to access all TC HRIS features.
           </p>
         </div>
@@ -297,15 +297,15 @@ onMounted(fetchStatus);
       <!-- ONE-TIME RECOVERY CODES PANEL -->
       <div
         v-if="freshRecoveryCodes.length > 0"
-        class="p-5 rounded-2xl bg-amber-50/70 border-2 border-amber-300 space-y-4"
+        class="p-5 rounded-2xl bg-amber-50/70 dark:bg-amber-950/35 border-2 border-amber-300 dark:border-amber-700 space-y-4"
       >
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <h4 class="text-base font-bold text-amber-950 flex items-center gap-2">
-              <KeyRound class="w-5 h-5 text-amber-700" />
+            <h4 class="text-base font-bold text-amber-950 dark:text-amber-100 flex items-center gap-2">
+              <KeyRound class="w-5 h-5 text-amber-700 dark:text-amber-400" />
               Save Your Recovery Codes
             </h4>
-            <p class="text-xs text-amber-800 mt-1">
+            <p class="text-xs text-amber-800 dark:text-amber-200 mt-1">
               These 8 recovery codes are shown <strong>only once</strong>. Store them safely in case you lose access to your authenticator app.
             </p>
           </div>
@@ -313,7 +313,7 @@ onMounted(fetchStatus);
             <button
               type="button"
               @click="copyRecoveryCodes"
-              class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-white border border-amber-300 text-amber-900 hover:bg-amber-100 cursor-pointer"
+              class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-white dark:bg-slate-800 border border-amber-300 dark:border-amber-700 text-amber-900 dark:text-amber-100 hover:bg-amber-100 dark:hover:bg-slate-700 cursor-pointer"
             >
               <Check v-if="copiedRecovery" class="w-3.5 h-3.5 text-emerald-600" />
               <Copy v-else class="w-3.5 h-3.5" />
@@ -334,20 +334,20 @@ onMounted(fetchStatus);
           <div
             v-for="(rc, idx) in freshRecoveryCodes"
             :key="idx"
-            class="bg-white border border-amber-200 rounded-lg py-2.5 px-3 text-center font-mono text-sm font-bold text-gray-900 select-all"
+            class="bg-white dark:bg-slate-800 border border-amber-200 dark:border-amber-700 rounded-lg py-2.5 px-3 text-center font-mono text-sm font-bold text-gray-900 dark:text-slate-100 select-all"
           >
             {{ rc }}
           </div>
         </div>
 
-        <div class="pt-3 border-t border-amber-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="pt-3 border-t border-amber-200 dark:border-amber-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <label class="inline-flex items-center gap-2.5 cursor-pointer select-none">
             <input
               type="checkbox"
               v-model="savedCodesConfirmed"
               class="w-4 h-4 rounded border-amber-400 text-[#0C51D9] focus:ring-[#0C51D9]"
             />
-            <span class="text-xs font-semibold text-amber-950">
+            <span class="text-xs font-semibold text-amber-950 dark:text-amber-100">
               I have saved my recovery codes
             </span>
           </label>
@@ -366,16 +366,16 @@ onMounted(fetchStatus);
       <!-- SETUP FLOW (QR CODE + MANUAL SECRET + 6-DIGIT VERIFY) -->
       <div
         v-if="setupData"
-        class="p-6 rounded-2xl bg-gray-50 border border-[#DCDEDD] space-y-6"
+        class="p-6 rounded-2xl bg-gray-50 dark:bg-slate-800/70 border border-[#DCDEDD] dark:border-slate-700 space-y-6"
       >
         <div class="grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
-          <!-- Local Server SVG QR Code -->
+          <!-- Local Server SVG QR Code (keep bright white background so scanners read it in dark mode) -->
           <div class="flex flex-col items-center justify-center bg-white border border-gray-200 rounded-2xl p-5">
             <div
-              class="w-[220px] h-[220px] flex items-center justify-center"
+              class="w-[220px] h-[220px] flex items-center justify-center bg-white p-2 rounded-lg"
               v-html="setupData.qr_code_svg"
             ></div>
-            <p class="text-xs text-gray-500 mt-3 text-center">
+            <p class="text-xs text-gray-600 mt-3 text-center">
               Scan this QR code with your authenticator app
             </p>
           </div>
@@ -383,19 +383,19 @@ onMounted(fetchStatus);
           <!-- Manual Key & Verification Input -->
           <div class="space-y-4">
             <div>
-              <p class="text-xs font-bold text-gray-600 uppercase tracking-wider mb-1.5">
+              <p class="text-xs font-bold text-gray-600 dark:text-slate-300 uppercase tracking-wider mb-1.5">
                 Manual Entry Secret Key
               </p>
               <div class="flex items-center gap-2">
                 <code
-                  class="flex-1 bg-white border border-gray-300 rounded-xl px-3.5 py-2.5 font-mono text-sm font-bold text-gray-900 break-all select-all"
+                  class="flex-1 bg-white dark:bg-slate-900 border border-gray-300 dark:border-slate-600 rounded-xl px-3.5 py-2.5 font-mono text-sm font-bold text-gray-900 dark:text-slate-100 break-all select-all"
                 >
                   {{ setupData.secret }}
                 </code>
                 <button
                   type="button"
                   @click="copySecret"
-                  class="px-3 py-2.5 rounded-xl border border-gray-300 bg-white hover:border-[#0C51D9] text-gray-700 cursor-pointer"
+                  class="px-3 py-2.5 rounded-xl border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-900 hover:border-[#0C51D9] text-gray-700 dark:text-slate-200 cursor-pointer"
                   title="Copy secret"
                 >
                   <Check v-if="copiedSecret" class="w-4 h-4 text-emerald-600" />
@@ -406,7 +406,7 @@ onMounted(fetchStatus);
 
             <form @submit.prevent="handleEnableMfa" class="space-y-3 pt-2">
               <div>
-                <label class="block text-xs font-semibold text-gray-700 mb-1.5">
+                <label class="block text-xs font-semibold text-gray-700 dark:text-slate-200 mb-1.5">
                   Enter 6-Digit Code from Authenticator App
                 </label>
                 <input
@@ -415,7 +415,7 @@ onMounted(fetchStatus);
                   inputmode="numeric"
                   maxlength="6"
                   placeholder="000000"
-                  class="w-full text-center tracking-[0.4em] font-mono text-xl font-bold py-3 px-4 bg-white border border-[#DCDEDD] rounded-xl focus:outline-none focus:border-[#0C51D9] focus:ring-2 focus:ring-blue-100"
+                  class="w-full text-center tracking-[0.4em] font-mono text-xl font-bold py-3 px-4 bg-white dark:bg-slate-900 text-gray-900 dark:text-slate-100 placeholder:text-gray-400 dark:placeholder:text-slate-500 border border-[#DCDEDD] dark:border-slate-600 rounded-xl focus:outline-none focus:border-[#0C51D9] focus:ring-2 focus:ring-blue-100 dark:focus:ring-blue-900/40"
                 />
               </div>
 
@@ -431,7 +431,7 @@ onMounted(fetchStatus);
                   type="button"
                   @click="cancelSetup"
                   :disabled="enabling"
-                  class="px-4 py-2.5 rounded-xl border border-[#DCDEDD] bg-white text-sm font-semibold text-gray-700 hover:bg-gray-50 cursor-pointer"
+                  class="px-4 py-2.5 rounded-xl border border-[#DCDEDD] dark:border-slate-600 bg-white dark:bg-slate-900 text-sm font-semibold text-gray-700 dark:text-slate-200 hover:bg-gray-50 dark:hover:bg-slate-800 cursor-pointer"
                 >
                   Cancel
                 </button>
@@ -442,22 +442,22 @@ onMounted(fetchStatus);
       </div>
 
       <!-- STATUS ACTIONS WHEN NOT IN SETUP -->
-      <div v-else class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-2xl bg-gray-50 border border-gray-200">
+      <div v-else class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-2xl bg-gray-50 dark:bg-slate-800/70 border border-gray-200 dark:border-slate-700">
         <div class="space-y-1">
-          <p class="text-sm font-bold text-gray-900">
+          <p class="text-sm font-bold text-gray-900 dark:text-slate-100">
             {{
               status.mfa_enabled
                 ? "Two-factor authentication is active on your account."
                 : "Two-factor authentication is not enabled yet."
             }}
           </p>
-          <p v-if="status.mfa_enabled" class="text-xs text-gray-600">
+          <p v-if="status.mfa_enabled" class="text-xs text-gray-600 dark:text-slate-300">
             Remaining recovery codes: <strong>{{ status.recovery_codes_remaining }}</strong>
-            <span v-if="status.mfa_required_by_role" class="ml-2 text-amber-700 font-semibold">
+            <span v-if="status.mfa_required_by_role" class="ml-2 text-amber-700 dark:text-amber-400 font-semibold">
               • Required by your role
             </span>
           </p>
-          <p v-else class="text-xs text-gray-500">
+          <p v-else class="text-xs text-gray-500 dark:text-slate-400">
             Add an extra layer of security to your login by requiring a one-time code from your phone.
           </p>
         </div>
@@ -505,22 +505,22 @@ onMounted(fetchStatus);
       class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4"
       @click.self="closeActionModal"
     >
-      <div class="bg-white rounded-2xl border border-[#DCDEDD] shadow-2xl w-full max-w-md max-h-[90vh] overflow-y-auto">
-        <div class="px-6 py-4 border-b border-gray-200 flex items-center justify-between">
-          <h4 class="text-base font-bold text-gray-900">
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-[#DCDEDD] dark:border-slate-700 shadow-2xl w-full max-w-md max-h-[90vh] overflow-y-auto">
+        <div class="px-6 py-4 border-b border-gray-200 dark:border-slate-800 flex items-center justify-between">
+          <h4 class="text-base font-bold text-gray-900 dark:text-slate-100">
             {{ actionModal === "disable" ? "Disable MFA" : "Regenerate Recovery Codes" }}
           </h4>
           <button
             type="button"
             @click="closeActionModal"
-            class="w-8 h-8 rounded-full hover:bg-gray-100 flex items-center justify-center text-gray-500 cursor-pointer"
+            class="w-8 h-8 rounded-full hover:bg-gray-100 dark:hover:bg-slate-800 flex items-center justify-center text-gray-500 dark:text-slate-400 cursor-pointer"
           >
             <X class="w-4 h-4" />
           </button>
         </div>
 
         <form @submit.prevent="submitActionModal" class="p-6 space-y-4">
-          <p class="text-xs text-gray-600">
+          <p class="text-xs text-gray-600 dark:text-slate-300">
             {{
               actionModal === "disable"
                 ? "Enter your current password and a 6-digit code from your authenticator app to disable MFA."
@@ -547,7 +547,7 @@ onMounted(fetchStatus);
           />
 
           <div>
-            <label class="block text-xs font-semibold text-gray-700 mb-1">
+            <label class="block text-xs font-semibold text-gray-700 dark:text-slate-200 mb-1">
               6-Digit Authenticator Code
             </label>
             <input
@@ -557,7 +557,7 @@ onMounted(fetchStatus);
               maxlength="6"
               required
               placeholder="000000"
-              class="w-full text-center tracking-[0.4em] font-mono text-lg font-bold py-2.5 px-4 border border-[#DCDEDD] rounded-xl focus:outline-none focus:border-[#0C51D9]"
+              class="w-full text-center tracking-[0.4em] font-mono text-lg font-bold py-2.5 px-4 bg-white dark:bg-slate-800 text-gray-900 dark:text-slate-100 placeholder:text-gray-400 dark:placeholder:text-slate-500 border border-[#DCDEDD] dark:border-slate-600 rounded-xl focus:outline-none focus:border-[#0C51D9]"
             />
           </div>
 

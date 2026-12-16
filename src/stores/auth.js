@@ -19,6 +19,7 @@ export const useAuthStore = defineStore("auth", {
         mfaLocked: false,
         mfaLockoutMinutes: null,
         mfaError: null,
+        lockoutRetryAfter: 0,
     }),
     getters: {
         isAuthenticated: (state) => !!state.user && !!state.token,
@@ -36,6 +37,7 @@ export const useAuthStore = defineStore("auth", {
         async login(credentials) {
             this.loading = true;
             this.error = null;
+            this.lockoutRetryAfter = 0;
             this.resetMfaState();
 
             try {
@@ -76,7 +78,13 @@ export const useAuthStore = defineStore("auth", {
             } catch (error) {
                 const status = error?.response?.status;
                 const payload = error?.response?.data;
-                if (status === 423) {
+                if (status === 429) {
+                    const headerRetry = Number(error?.response?.headers?.['retry-after'] || 0);
+                    const bodyRetry = Number(payload?.data?.retry_after || 0);
+                    const minsFallback = Number(payload?.data?.lockout_minutes || 0) * 60;
+                    this.lockoutRetryAfter = bodyRetry || headerRetry || minsFallback || 60;
+                    this.error = payload?.message || 'Too many failed login attempts. Please wait before trying again.';
+                } else if (status === 423) {
                     this.mfaLocked = true;
                     this.mfaLockoutMinutes = payload?.data?.lockout_minutes ?? 15;
                     this.error = payload?.message || 'Account is temporarily locked.';

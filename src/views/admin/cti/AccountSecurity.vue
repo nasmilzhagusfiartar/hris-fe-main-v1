@@ -10,11 +10,15 @@ import {
   ShieldCheck,
   AlertTriangle,
   X,
+  Copy,
+  Check,
+  RotateCcw,
 } from "lucide-vue-next";
 import { axiosInstance } from "@/plugins/axios";
 import { useToastStore } from "@/stores/toast";
 import { getImageUrl, handleImageError } from "@/helpers/imageHelper";
 import EmptyState from "@/components/common/EmptyState.vue";
+import Pagination from "@/components/common/Pagination.vue";
 import _ from "lodash";
 
 const toast = useToastStore();
@@ -71,7 +75,7 @@ const lockModal = reactive({
 const unlockModal = reactive({
   open: false,
   user: null,
-  require_password_change: true,
+  require_password_change: false,
   reset_mfa: false,
   reason: "",
   error: "",
@@ -82,6 +86,15 @@ const resetMfaModal = reactive({
   open: false,
   user: null,
   reason: "",
+  error: "",
+});
+
+// Reset Password Modal
+const resetPasswordModal = reactive({
+  open: false,
+  user: null,
+  temporaryPassword: "",
+  copied: false,
   error: "",
 });
 
@@ -129,6 +142,12 @@ watch(
 const changePage = (newPage) => {
   if (newPage < 1 || newPage > meta.value.last_page) return;
   filters.page = newPage;
+  fetchUsers();
+};
+
+const handlePerPageChange = (newPerPage) => {
+  filters.row_per_page = Number(newPerPage) || 15;
+  filters.page = 1;
   fetchUsers();
 };
 
@@ -180,7 +199,7 @@ const submitLock = async () => {
 // --- Unlock ---
 const openUnlockModal = (u) => {
   unlockModal.user = u;
-  unlockModal.require_password_change = true;
+  unlockModal.require_password_change = false;
   unlockModal.reset_mfa = false;
   unlockModal.reason = "";
   unlockModal.error = "";
@@ -228,6 +247,54 @@ const submitResetMfa = async () => {
     resetMfaModal.error = err?.response?.data?.message || "Failed to reset MFA.";
   } finally {
     actionLoading.value = false;
+  }
+};
+
+// --- Reset Password ---
+const openResetPasswordModal = (u) => {
+  resetPasswordModal.user = u;
+  resetPasswordModal.temporaryPassword = "";
+  resetPasswordModal.copied = false;
+  resetPasswordModal.error = "";
+  resetPasswordModal.open = true;
+};
+
+const closeResetPasswordModal = () => {
+  resetPasswordModal.open = false;
+  resetPasswordModal.temporaryPassword = "";
+  resetPasswordModal.copied = false;
+  resetPasswordModal.error = "";
+};
+
+const submitResetPassword = async () => {
+  resetPasswordModal.error = "";
+  actionLoading.value = true;
+  try {
+    const res = await axiosInstance.post(
+      `/account-security/users/${resetPasswordModal.user.id}/reset-password`
+    );
+    resetPasswordModal.temporaryPassword = res.data?.data?.temporary_password || "";
+    toast.success(`Temporary password generated for ${resetPasswordModal.user.name}.`);
+    await fetchUsers();
+  } catch (err) {
+    resetPasswordModal.error =
+      err?.response?.data?.message || "Failed to reset password.";
+  } finally {
+    actionLoading.value = false;
+  }
+};
+
+const copyTempPassword = async () => {
+  if (!resetPasswordModal.temporaryPassword) return;
+  try {
+    await navigator.clipboard.writeText(resetPasswordModal.temporaryPassword);
+    resetPasswordModal.copied = true;
+    toast.success("Temporary password copied to clipboard.");
+    setTimeout(() => {
+      resetPasswordModal.copied = false;
+    }, 2000);
+  } catch {
+    toast.error("Failed to copy temporary password.");
   }
 };
 
@@ -410,8 +477,11 @@ onMounted(fetchUsers);
                   Disabled
                 </span>
               </td>
-              <td class="py-3 px-4 text-xs text-gray-600 whitespace-nowrap">
-                {{ formatDateTime(u.last_login_at) }}
+              <td class="py-3 px-4 text-xs text-gray-600 dark:text-slate-300 whitespace-nowrap">
+                <div>{{ formatDateTime(u.last_login_at) }}</div>
+                <div v-if="u.last_login_ip" class="text-[11px] font-mono text-gray-400 dark:text-slate-500 mt-0.5">
+                  {{ u.last_login_ip }}
+                </div>
               </td>
               <td class="py-3 px-4">
                 <div class="flex items-center justify-end gap-2 whitespace-nowrap">
@@ -434,6 +504,15 @@ onMounted(fetchUsers);
                     Unlock
                   </button>
                   <button
+                    v-if="u.can_reset_password"
+                    type="button"
+                    @click="openResetPasswordModal(u)"
+                    class="px-3 py-1.5 rounded-lg border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-800 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
+                  >
+                    <RotateCcw class="w-3.5 h-3.5" />
+                    Reset Password
+                  </button>
+                  <button
                     v-if="u.can_reset_mfa && !u.is_locked"
                     type="button"
                     @click="openResetMfaModal(u)"
@@ -443,7 +522,7 @@ onMounted(fetchUsers);
                     Reset MFA
                   </button>
                   <span
-                    v-if="!u.can_lock && !u.can_unlock && !(u.can_reset_mfa && !u.is_locked)"
+                    v-if="!u.can_lock && !u.can_unlock && !u.can_reset_password && !(u.can_reset_mfa && !u.is_locked)"
                     class="text-xs text-gray-400 italic"
                   >
                     Protected
@@ -455,32 +534,17 @@ onMounted(fetchUsers);
         </table>
       </div>
 
-      <!-- Pagination -->
+      <!-- Standard Pagination -->
       <div
-        v-if="meta.last_page > 1"
-        class="px-4 py-3 border-t border-gray-100 flex items-center justify-between text-xs text-gray-600"
+        v-if="meta && meta.total > 0"
+        class="px-4 py-3 border-t border-gray-100 dark:border-slate-800"
       >
-        <span>
-          Page {{ meta.current_page }} of {{ meta.last_page }} ({{ meta.total }} accounts)
-        </span>
-        <div class="flex items-center gap-2">
-          <button
-            type="button"
-            :disabled="meta.current_page <= 1"
-            @click="changePage(meta.current_page - 1)"
-            class="px-3 py-1.5 rounded-lg border border-[#DCDEDD] bg-white disabled:opacity-40 cursor-pointer"
-          >
-            Previous
-          </button>
-          <button
-            type="button"
-            :disabled="meta.current_page >= meta.last_page"
-            @click="changePage(meta.current_page + 1)"
-            class="px-3 py-1.5 rounded-lg border border-[#DCDEDD] bg-white disabled:opacity-40 cursor-pointer"
-          >
-            Next
-          </button>
-        </div>
+        <Pagination
+          :meta="meta"
+          :loading="loading"
+          @page-change="changePage"
+          @per-page-change="handlePerPageChange"
+        />
       </div>
     </div>
 
@@ -682,6 +746,84 @@ onMounted(fetchUsers);
             {{ actionLoading ? "Resetting..." : "Confirm Reset MFA" }}
           </button>
         </div>
+      </div>
+    </div>
+
+    <!-- Reset Password Modal -->
+    <div
+      v-if="resetPasswordModal.open"
+      class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+      @click.self="closeResetPasswordModal"
+    >
+      <div class="bg-white dark:bg-slate-900 rounded-[20px] border border-[#DCDEDD] dark:border-slate-700 max-w-md w-full p-6 space-y-4 shadow-xl">
+        <div class="flex items-center justify-between">
+          <h3 class="text-lg font-bold text-amber-800 dark:text-amber-300 flex items-center gap-2">
+            <RotateCcw class="w-5 h-5" /> Reset Password
+          </h3>
+          <button type="button" @click="closeResetPasswordModal" class="text-gray-400 hover:text-gray-600 dark:hover:text-slate-200">
+            <X class="w-5 h-5" />
+          </button>
+        </div>
+
+        <template v-if="!resetPasswordModal.temporaryPassword">
+          <p class="text-xs text-gray-600 dark:text-slate-300 leading-relaxed">
+            Generate a one-time temporary password for <strong>{{ resetPasswordModal.user?.name }}</strong> ({{ resetPasswordModal.user?.email }}). All active sessions will be revoked and the user will be required to set a new password on next sign-in.
+          </p>
+
+          <div v-if="resetPasswordModal.error" class="p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-semibold">
+            {{ resetPasswordModal.error }}
+          </div>
+
+          <div class="flex justify-end gap-2 pt-2">
+            <button
+              type="button"
+              @click="closeResetPasswordModal"
+              class="px-4 py-2 rounded-[8px] border border-[#DCDEDD] dark:border-slate-600 text-sm font-semibold text-gray-700 dark:text-slate-200 hover:bg-gray-50 dark:hover:bg-slate-800"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              :disabled="actionLoading"
+              @click="submitResetPassword"
+              class="px-4 py-2 rounded-[8px] bg-amber-600 hover:bg-amber-700 text-white text-sm font-semibold disabled:opacity-50"
+            >
+              {{ actionLoading ? "Generating..." : "Generate Temporary Password" }}
+            </button>
+          </div>
+        </template>
+
+        <template v-else>
+          <div class="p-4 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-700 space-y-3">
+            <p class="text-xs text-amber-900 dark:text-amber-200 font-medium">
+              Share this temporary password securely with <strong>{{ resetPasswordModal.user?.name }}</strong>. It is displayed <strong>only once</strong> and cannot be retrieved again.
+            </p>
+            <div class="flex items-center gap-2">
+              <code class="flex-1 bg-white dark:bg-slate-800 border border-amber-300 dark:border-amber-700 rounded-lg px-3.5 py-2.5 font-mono text-sm font-bold text-gray-900 dark:text-slate-100 select-all">
+                {{ resetPasswordModal.temporaryPassword }}
+              </code>
+              <button
+                type="button"
+                @click="copyTempPassword"
+                class="px-3 py-2.5 rounded-lg border border-amber-300 dark:border-amber-700 bg-white dark:bg-slate-800 hover:bg-amber-100 dark:hover:bg-slate-700 text-amber-900 dark:text-amber-100 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                <Check v-if="resetPasswordModal.copied" class="w-4 h-4 text-emerald-600" />
+                <Copy v-else class="w-4 h-4" />
+                <span>{{ resetPasswordModal.copied ? "Copied" : "Copy" }}</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="flex justify-end pt-1">
+            <button
+              type="button"
+              @click="closeResetPasswordModal"
+              class="px-5 py-2 rounded-[8px] bg-[#0C51D9] hover:bg-blue-700 text-white text-sm font-semibold"
+            >
+              Done
+            </button>
+          </div>
+        </template>
       </div>
     </div>
   </div>

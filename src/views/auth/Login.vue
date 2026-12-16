@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useAuthStore } from "@/stores/auth";
-import { ref, watch } from "vue";
+import { ref, computed, watch, onUnmounted } from "vue";
 import { useI18n } from "vue-i18n";
 import Alert from "@/components/common/Alert.vue";
 import toysCityLogo from "@/assets/images/toys-city-logo.png";
@@ -22,6 +22,7 @@ const authStore = useAuthStore();
 const {
   loading,
   error,
+  lockoutRetryAfter,
   mfaRequired,
   mfaRemainingAttempts,
   mfaLocked,
@@ -29,6 +30,48 @@ const {
   mfaError,
 } = storeToRefs(authStore);
 const { login, verifyMfa, cancelMfaChallenge } = authStore;
+
+const lockoutSeconds = ref(0);
+let lockoutTimer: ReturnType<typeof setInterval> | null = null;
+
+const clearLockoutTimer = () => {
+  if (lockoutTimer) {
+    clearInterval(lockoutTimer);
+    lockoutTimer = null;
+  }
+};
+
+const startLockoutCountdown = (seconds: number) => {
+  clearLockoutTimer();
+  lockoutSeconds.value = Math.max(0, Math.ceil(seconds));
+  if (lockoutSeconds.value <= 0) return;
+
+  lockoutTimer = setInterval(() => {
+    if (lockoutSeconds.value <= 1) {
+      lockoutSeconds.value = 0;
+      authStore.lockoutRetryAfter = 0;
+      clearLockoutTimer();
+    } else {
+      lockoutSeconds.value -= 1;
+    }
+  }, 1000);
+};
+
+watch(lockoutRetryAfter, (secs) => {
+  if (secs && secs > 0) {
+    startLockoutCountdown(secs);
+  }
+});
+
+onUnmounted(() => {
+  clearLockoutTimer();
+});
+
+const formattedLockoutCountdown = computed(() => {
+  const mins = Math.floor(lockoutSeconds.value / 60);
+  const secs = lockoutSeconds.value % 60;
+  return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+});
 
 const form = ref({
   email: "",
@@ -42,6 +85,7 @@ const useRecoveryMode = ref(false);
 
 const handleSubmit = async (e?: Event) => {
   if (e) e.preventDefault();
+  if (lockoutSeconds.value > 0) return;
   passwordInputRef.value?.hide();
   await login(form.value);
 
@@ -129,7 +173,20 @@ const handleBackToLogin = () => {
       />
 
       <div
-        v-if="mfaLocked && error"
+        v-if="lockoutSeconds > 0"
+        class="p-4 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-amber-900 dark:text-amber-200 flex items-start gap-3"
+      >
+        <AlertTriangle class="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+        <div>
+          <h4 class="font-bold text-sm">Too many failed login attempts</h4>
+          <p class="text-xs text-amber-800 dark:text-amber-300 mt-1 leading-relaxed">
+            Please wait <span class="font-mono font-bold">{{ formattedLockoutCountdown }}</span> before trying again.
+          </p>
+        </div>
+      </div>
+
+      <div
+        v-else-if="mfaLocked && error"
         class="p-4 rounded-xl bg-red-50 border border-red-200 text-red-900 flex items-start gap-3"
       >
         <AlertTriangle class="w-5 h-5 text-red-600 shrink-0 mt-0.5" />
@@ -182,11 +239,16 @@ const handleBackToLogin = () => {
 
         <button
           type="submit"
-          class="btn-primary rounded-[12px] border border-[#2151A0] hover:brightness-110 focus:ring-2 focus:ring-[#0C51D9] transition-all duration-300 blue-gradient blue-btn-shadow px-4 py-3 flex items-center gap-2 w-full justify-center bg-gradient-to-l from-[#0c51d9] via-[#6f96e3] to-[#0c51d9] shadow-[inset_-2px_2px_1px_0_#6197ff,inset_2px_2px_1px_0_rgba(97,151,255,0.55)] text-white font-plus-jakarta-sans text-sm font-semibold cursor-pointer disabled:opacity-60"
-          :disabled="loading"
+          class="btn-primary rounded-[12px] border border-[#2151A0] hover:brightness-110 focus:ring-2 focus:ring-[#0C51D9] transition-all duration-300 blue-gradient blue-btn-shadow px-4 py-3 flex items-center gap-2 w-full justify-center bg-gradient-to-l from-[#0c51d9] via-[#6f96e3] to-[#0c51d9] shadow-[inset_-2px_2px_1px_0_#6197ff,inset_2px_2px_1px_0_rgba(97,151,255,0.55)] text-white font-plus-jakarta-sans text-sm font-semibold cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+          :disabled="loading || lockoutSeconds > 0"
         >
-          {{ loading ? t("auth.signingIn") : t("auth.signIn") }}
+          <span v-if="lockoutSeconds > 0">Try again in {{ formattedLockoutCountdown }}</span>
+          <span v-else>{{ loading ? t("auth.signingIn") : t("auth.signIn") }}</span>
         </button>
+
+        <p class="text-center text-xs text-gray-500 dark:text-slate-400 pt-1">
+          Forgot your password? Contact your Admin.
+        </p>
       </form>
     </template>
 
