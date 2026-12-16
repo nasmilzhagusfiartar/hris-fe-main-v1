@@ -1,5 +1,5 @@
 <script setup>
-import { ref, onMounted } from "vue";
+import { ref, computed, onMounted } from "vue";
 import {
   TrendingUp,
   CheckCircle,
@@ -34,24 +34,39 @@ const attendanceStore = useAttendanceStore();
 const leaveRequestStore = useLeaveRequestStore();
 
 const statistics = ref({
+  date: null,
   present_today: 0,
-  present_change: 0,
-  absent_today: 0,
-  absent_change: 0,
-  incomplete_checkouts: 0,
   on_leave_today: 0,
-  remote_today: 0,
-  attendance_rate: 0,
-  rate_change: 0,
-  pending_requests: 0,
+  not_clocked_out: 0,
+  incomplete_checkouts: 0,
 });
 const leaveRequests = ref([]);
 const todayAttendances = ref([]);
 const loadingLeaveRequests = ref(false);
 const loadingAttendances = ref(false);
 const filterIncompleteOnly = ref(false);
+const filterNotClockedOutOnly = ref(false);
 const showAllLeaveRequests = ref(false);
 const showAllAttendances = ref(false);
+
+const displayedAttendances = computed(() => {
+  if (!filterNotClockedOutOnly.value) return todayAttendances.value;
+  return (todayAttendances.value || []).filter(
+    (att) => att.check_in && !att.check_out
+  );
+});
+
+const toggleNotClockedOutFilter = () => {
+  filterNotClockedOutOnly.value = !filterNotClockedOutOnly.value;
+};
+
+const showPresentTodayOnly = () => {
+  filterNotClockedOutOnly.value = false;
+  if (filterIncompleteOnly.value) {
+    filterIncompleteOnly.value = false;
+    loadTodayAttendances();
+  }
+};
 
 // Modal state
 const showApproveModalState = ref(false);
@@ -196,253 +211,77 @@ onMounted(async () => {
 <template>
   <div class="flex-1 flex flex-col overflow-hidden">
     <!-- Main Content Area -->
-    <!-- Stats Cards Layout -->
-    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-6">
-      <!-- Total Present Today - Highlighted Card -->
+    <!-- Essential 3 Today Stat Cards -->
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
+      <!-- Present Today -->
+      <button
+        type="button"
+        @click="showPresentTodayOnly"
+        :class="
+          !filterNotClockedOutOnly
+            ? 'border-[#0B1042] ring-2 ring-[#0C51D9]/20'
+            : 'border-[#0B1042] opacity-90 hover:opacity-100'
+        "
+        class="main-card text-left rounded-[20px] border relative overflow-hidden p-5 transition-all duration-300 cursor-pointer"
+      >
+        <div class="flex items-start justify-between gap-3 relative z-10">
+          <div>
+            <p class="text-brand-white-90 text-sm font-medium">Present Today</p>
+            <p class="text-brand-white text-3xl sm:text-4xl font-extrabold leading-tight my-2">
+              {{ statistics.present_today || 0 }}
+            </p>
+            <p class="text-brand-white-80 text-xs font-medium">
+              Clocked in today
+            </p>
+          </div>
+          <div class="w-11 h-11 bg-white/20 rounded-[14px] flex items-center justify-center shrink-0">
+            <CheckCircle class="w-5 h-5 text-white" />
+          </div>
+        </div>
+      </button>
+
+      <!-- On Leave Today -->
       <div
-        class="main-card col-span-2 lg:col-span-1 rounded-[20px] border border-[#0B1042] relative overflow-hidden p-5"
+        class="bg-white border border-[#DCDEDD] rounded-[20px] hover:border-[#0C51D9] transition-all duration-300 p-5 flex items-start justify-between gap-3"
       >
-        <div class="flex flex-col justify-center h-full relative z-10">
-          <!-- Trending Badge -->
-          <div class="flex items-center gap-2 mb-3">
-            <div
-              class="flex items-center gap-1 px-3 py-1 bg-white/20 rounded-full backdrop-blur-sm"
-            >
-              <TrendingUp class="w-3 h-3 text-white" />
-              <span class="text-brand-white text-xs font-semibold"
-                >{{ statistics.present_change >= 0 ? "+" : "" }}{{ statistics.present_change || 0 }} from yesterday</span
-              >
-            </div>
-          </div>
-
-          <div class="flex items-center justify-between mb-4">
-            <div>
-              <p class="text-brand-white-90 text-sm font-medium">
-                Present Today
-              </p>
-              <p
-                class="text-brand-white text-5xl font-extrabold leading-none my-4"
-              >
-                {{ statistics.present_today || 0 }}
-              </p>
-              <p class="text-brand-white-80 text-base font-normal">
-                Active employees
-              </p>
-            </div>
-            <div
-              class="w-16 h-16 bg-white/20 rounded-[20px] flex items-center justify-center"
-            >
-              <CheckCircle class="w-8 h-8 text-white" />
-            </div>
-          </div>
-
-          <!-- Additional Info -->
-          <div class="flex items-center gap-3 mt-auto">
-            <div class="flex items-center gap-1">
-              <div
-                class="w-2 h-2 bg-green-400 rounded-full animate-pulse"
-              ></div>
-              <span class="text-brand-white-70 text-xs font-normal"
-                >Real-time</span
-              >
-            </div>
-            <div class="flex items-center gap-1">
-              <Star class="w-3 h-3 text-white opacity-70" />
-              <span class="text-brand-white-70 text-xs font-normal"
-                >High Attendance</span
-              >
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Stacked Cards Column -->
-      <div class="flex flex-col gap-4">
-        <!-- Absent Today -->
-        <div
-          class="stats-card bg-white border border-[#DCDEDD] rounded-[20px] hover:border-[#0C51D9] hover:border-2 transition-all duration-300 p-4"
-        >
-          <div class="flex items-center justify-between">
-            <div>
-              <p class="text-brand-dark text-sm font-medium">Absent Today</p>
-              <p
-                class="text-brand-dark text-2xl font-extrabold leading-tight my-1"
-              >
-                {{ statistics.absent_today || 0 }}
-              </p>
-              <p class="text-danger text-xs font-medium">
-                {{ statistics.absent_change >= 0 ? "+" : ""
-                }}{{ statistics.absent_change || 0 }} from yesterday
-              </p>
-            </div>
-            <div
-              class="w-10 h-10 bg-red-50 rounded-[12px] flex items-center justify-center"
-            >
-              <XCircle class="w-5 h-5 text-red-600" />
-            </div>
-          </div>
-        </div>
-
-        <!-- Incomplete Check-out -->
-        <button
-          type="button"
-          @click="toggleIncompleteFilter"
-          :class="
-            filterIncompleteOnly
-              ? 'border-[#0C51D9] border-2 bg-blue-50/40'
-              : 'border-[#DCDEDD] bg-white hover:border-[#0C51D9] hover:border-2'
-          "
-          class="stats-card text-left w-full border rounded-[20px] transition-all duration-300 p-4 cursor-pointer"
-        >
-          <div class="flex items-center justify-between">
-            <div>
-              <p class="text-brand-dark text-sm font-medium">Incomplete Check-out</p>
-              <p
-                class="text-brand-dark text-2xl font-extrabold leading-tight my-1"
-              >
-                {{ statistics.incomplete_checkouts || 0 }}
-              </p>
-              <p class="text-warning text-xs font-medium">
-                {{ filterIncompleteOnly ? "Filter active (click to reset)" : "Missing clock-out this month" }}
-              </p>
-            </div>
-            <div
-              class="w-10 h-10 bg-orange-50 rounded-[12px] flex items-center justify-center shrink-0"
-            >
-              <Clock class="w-5 h-5 text-orange-600" />
-            </div>
-          </div>
-        </button>
-      </div>
-
-      <!-- Stacked Cards Column 2 -->
-      <div class="flex flex-col gap-4">
-        <!-- On Leave -->
-        <div
-          class="stats-card bg-white border border-[#DCDEDD] rounded-[20px] hover:border-[#0C51D9] hover:border-2 transition-all duration-300 p-4"
-        >
-          <div class="flex items-center justify-between">
-            <div>
-              <p class="text-brand-dark text-sm font-medium">On Leave</p>
-              <p
-                class="text-brand-dark text-2xl font-extrabold leading-tight my-1"
-              >
-                {{ statistics.on_leave_today || 0 }}
-              </p>
-              <p class="text-brand-light text-xs font-medium">
-                Approved requests
-              </p>
-            </div>
-            <div
-              class="w-10 h-10 bg-yellow-50 rounded-[12px] flex items-center justify-center"
-            >
-              <CalendarX class="w-5 h-5 text-yellow-600" />
-            </div>
-          </div>
-        </div>
-
-        <!-- Remote Workers -->
-        <div
-          class="stats-card bg-white border border-[#DCDEDD] rounded-[20px] hover:border-[#0C51D9] hover:border-2 transition-all duration-300 p-4"
-        >
-          <div class="flex items-center justify-between">
-            <div>
-              <p class="text-brand-dark text-sm font-medium">Remote Workers</p>
-              <p
-                class="text-brand-dark text-2xl font-extrabold leading-tight my-1"
-              >
-                {{ statistics.remote_today || 0 }}
-              </p>
-              <p class="text-brand-light text-xs font-medium">
-                Working from home
-              </p>
-            </div>
-            <div
-              class="w-10 h-10 bg-purple-50 rounded-[12px] flex items-center justify-center"
-            >
-              <Laptop class="w-5 h-5 text-purple-600" />
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Stacked Cards Column 3 -->
-      <div class="flex flex-col gap-4">
-        <!-- Attendance Rate -->
-        <div
-          class="stats-card bg-white border border-[#DCDEDD] rounded-[20px] hover:border-[#0C51D9] hover:border-2 transition-all duration-300 p-4"
-        >
-          <div class="flex items-center justify-between">
-            <div>
-              <p class="text-brand-dark text-sm font-medium">Attendance Rate</p>
-              <p
-                class="text-brand-dark text-2xl font-extrabold leading-tight my-1"
-              >
-                {{ statistics.attendance_rate || 0 }}%
-              </p>
-              <p class="text-success text-xs font-medium">
-                {{ statistics.rate_change >= 0 ? "+" : ""
-                }}{{ statistics.rate_change || 0 }}% from last week
-              </p>
-            </div>
-            <div
-              class="w-10 h-10 bg-blue-50 rounded-[12px] flex items-center justify-center"
-            >
-              <TrendingUp class="w-5 h-5 text-blue-600" />
-            </div>
-          </div>
-        </div>
-
-        <!-- Pending Requests -->
-        <div
-          class="stats-card bg-white border border-[#DCDEDD] rounded-[20px] hover:border-[#0C51D9] hover:border-2 transition-all duration-300 p-4"
-        >
-          <div class="flex items-center justify-between">
-            <div>
-              <p class="text-brand-dark text-sm font-medium">
-                Pending Requests
-              </p>
-              <p
-                class="text-brand-dark text-2xl font-extrabold leading-tight my-1"
-              >
-                {{ statistics.pending_requests || 0 }}
-              </p>
-              <p class="text-warning text-xs font-medium">Awaiting approval</p>
-            </div>
-            <div
-              class="w-10 h-10 bg-amber-50 rounded-[12px] flex items-center justify-center"
-            >
-              <Clock4 class="w-5 h-5 text-amber-600" />
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Pending Leave Requests Summary Banner -->
-    <div
-      v-if="canOneOf(['leave-request-list', 'leave-request-approve'])"
-      class="bg-white border border-[#DCDEDD] rounded-[16px] px-5 py-4 flex flex-wrap items-center justify-between gap-3"
-    >
-      <div class="flex items-center gap-3">
-        <div class="w-10 h-10 bg-orange-50 rounded-[12px] flex items-center justify-center shrink-0">
-          <CalendarClock class="w-5 h-5 text-orange-600" />
-        </div>
         <div>
-          <p class="text-brand-dark text-sm font-bold">
-            {{ statistics.pending_requests || 0 }} pending leave {{ (statistics.pending_requests || 0) === 1 ? "request" : "requests" }}
+          <p class="text-brand-dark text-sm font-medium">On Leave Today</p>
+          <p class="text-brand-dark text-3xl sm:text-4xl font-extrabold leading-tight my-2">
+            {{ statistics.on_leave_today || 0 }}
           </p>
-          <p class="text-brand-light text-xs">
-            Review, filter, and approve employee leave applications
+          <p class="text-brand-light text-xs font-medium">
+            Approved leave covering today
           </p>
         </div>
+        <div class="w-11 h-11 bg-yellow-50 rounded-[14px] flex items-center justify-center shrink-0">
+          <CalendarX class="w-5 h-5 text-yellow-600" />
+        </div>
       </div>
-      <RouterLink
-        :to="{ name: 'admin.approvals', query: { tab: 'leave', status: 'pending' } }"
-        class="inline-flex items-center gap-1.5 px-4 py-2 rounded-[10px] border border-[#0C51D9] text-[#0C51D9] text-xs font-semibold hover:bg-blue-50 transition-colors"
+
+      <!-- Not Clocked Out -->
+      <button
+        type="button"
+        @click="toggleNotClockedOutFilter"
+        :class="
+          filterNotClockedOutOnly
+            ? 'border-[#0C51D9] border-2 bg-blue-50/40'
+            : 'border-[#DCDEDD] bg-white hover:border-[#0C51D9]'
+        "
+        class="text-left w-full border rounded-[20px] transition-all duration-300 p-5 cursor-pointer flex items-start justify-between gap-3"
       >
-        View all &rarr;
-      </RouterLink>
+        <div>
+          <p class="text-brand-dark text-sm font-medium">Not Clocked Out</p>
+          <p class="text-brand-dark text-3xl sm:text-4xl font-extrabold leading-tight my-2">
+            {{ statistics.not_clocked_out || 0 }}
+          </p>
+          <p class="text-amber-600 text-xs font-medium">
+            {{ filterNotClockedOutOnly ? "Filter active (click to reset)" : "Clocked in today, no clock-out yet" }}
+          </p>
+        </div>
+        <div class="w-11 h-11 bg-orange-50 rounded-[14px] flex items-center justify-center shrink-0">
+          <Clock class="w-5 h-5 text-orange-600" />
+        </div>
+      </button>
     </div>
 
     <!-- Content Grid -->
@@ -478,7 +317,7 @@ onMounted(async () => {
         </div>
         <div v-else class="space-y-4">
           <div
-            v-for="attendance in todayAttendances"
+            v-for="attendance in displayedAttendances"
             :key="attendance.id"
             class="flex items-center gap-4 p-4 border border-[#DCDEDD] rounded-[12px] hover:border-[#0C51D9] hover:border-2 transition-all duration-300"
           >
@@ -532,10 +371,10 @@ onMounted(async () => {
 
           <!-- Empty State -->
           <EmptyState
-            v-if="!loadingAttendances && todayAttendances.length === 0"
+            v-if="!loadingAttendances && displayedAttendances.length === 0"
             :icon="Users"
-            title="No attendance records yet"
-            description="Attendance check-ins will appear here as employees clock in."
+            :title="filterNotClockedOutOnly ? 'Everyone has clocked out' : 'No attendance records yet'"
+            :description="filterNotClockedOutOnly ? 'All employees who clocked in today have already clocked out.' : 'Attendance check-ins will appear here as employees clock in.'"
             compact
           />
         </div>
