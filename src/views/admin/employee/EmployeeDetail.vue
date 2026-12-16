@@ -255,6 +255,8 @@ const showLetterModal = ref(false);
 const loadingLetter = ref(false);
 const submittingLetter = ref(false);
 const existingLetter = ref<any>(null);
+const editingLetterSigner = ref(false);
+const letterErrors = ref<Record<string, string[]>>({});
 const letterForm = ref({
   signer_name: "",
   signer_title: "",
@@ -265,12 +267,14 @@ const openLetterModal = async () => {
   showLetterModal.value = true;
   loadingLetter.value = true;
   existingLetter.value = null;
+  editingLetterSigner.value = false;
+  letterErrors.value = {};
   try {
     const res = await axiosInstance.get(`/employees/${employee.value.id}/employment-letter`);
     const payload = res.data?.data || {};
     existingLetter.value = payload.letter || null;
     letterForm.value = {
-      signer_name: payload.letter?.signer_name || payload.defaults?.signer_name || "HR Manager",
+      signer_name: payload.letter?.signer_name || payload.defaults?.signer_name || "HRD PT Toys City",
       signer_title: payload.letter?.signer_title || payload.defaults?.signer_title || "HR Manager",
     };
   } catch (err: any) {
@@ -280,14 +284,55 @@ const openLetterModal = async () => {
   }
 };
 
+const handleUpdateLetterSigner = async () => {
+  if (!employee.value?.id || submittingLetter.value) return;
+  letterErrors.value = {};
+  const name = letterForm.value.signer_name?.trim() || "";
+  const title = letterForm.value.signer_title?.trim() || "";
+  if (!name || !title) {
+    toast.error("Signer name and title are required.");
+    return;
+  }
+  if (name.toLowerCase() === title.toLowerCase()) {
+    letterErrors.value = { signer_title: ["Signer title must not be identical to signer name."] };
+    toast.error("Signer title must not be identical to signer name.");
+    return;
+  }
+  submittingLetter.value = true;
+  try {
+    const res = await axiosInstance.put(`/employees/${employee.value.id}/employment-letter/signer`, {
+      signer_name: name,
+      signer_title: title,
+    });
+    existingLetter.value = res.data?.data || existingLetter.value;
+    editingLetterSigner.value = false;
+    toast.success("Signer information updated.");
+  } catch (err: any) {
+    const errs = err?.response?.data?.errors || {};
+    letterErrors.value = errs;
+    const firstErr = Object.values(errs)?.flat()?.[0] as string | undefined;
+    toast.error(firstErr || err?.response?.data?.message || "Failed to update signer.");
+  } finally {
+    submittingLetter.value = false;
+  }
+};
+
 const handleGenerateOrDownloadLetter = async () => {
   if (!employee.value?.id || submittingLetter.value) return;
+  letterErrors.value = {};
   submittingLetter.value = true;
   try {
     if (!existingLetter.value) {
+      const name = letterForm.value.signer_name?.trim() || "";
+      const title = letterForm.value.signer_title?.trim() || "";
+      if (name && title && name.toLowerCase() === title.toLowerCase()) {
+        letterErrors.value = { signer_title: ["Signer title must not be identical to signer name."] };
+        toast.error("Signer title must not be identical to signer name.");
+        return;
+      }
       const res = await axiosInstance.post(`/employees/${employee.value.id}/employment-letter`, {
-        signer_name: letterForm.value.signer_name?.trim() || undefined,
-        signer_title: letterForm.value.signer_title?.trim() || undefined,
+        signer_name: name || undefined,
+        signer_title: title || undefined,
       });
       existingLetter.value = res.data?.data || null;
     }
@@ -299,7 +344,10 @@ const handleGenerateOrDownloadLetter = async () => {
     toast.success("Surat Keterangan Kerja downloaded.");
     showLetterModal.value = false;
   } catch (err: any) {
-    toast.error(err?.response?.data?.message || err?.message || "Failed to generate employment certificate.");
+    const errs = err?.response?.data?.errors || {};
+    letterErrors.value = errs;
+    const firstErr = Object.values(errs)?.flat()?.[0] as string | undefined;
+    toast.error(firstErr || err?.response?.data?.message || err?.message || "Failed to generate employment certificate.");
   } finally {
     submittingLetter.value = false;
   }
@@ -1191,7 +1239,7 @@ onMounted(() => {
             Loading certificate details...
           </div>
 
-          <template v-else-if="existingLetter">
+          <template v-else-if="existingLetter && !editingLetterSigner">
             <div class="p-4 rounded-[12px] bg-emerald-50 border border-emerald-200 space-y-1.5">
               <p class="text-xs font-semibold text-emerald-700 uppercase tracking-wide">
                 Certificate Already Issued
@@ -1203,30 +1251,48 @@ onMounted(() => {
                 Signed by: <strong>{{ existingLetter.signer_name }}</strong> ({{ existingLetter.signer_title }})
               </p>
             </div>
+            <button
+              type="button"
+              @click="editingLetterSigner = true; letterErrors = {}"
+              class="text-xs font-semibold text-[#0C51D9] hover:underline cursor-pointer"
+            >
+              Perbarui Penandatangan
+            </button>
           </template>
 
           <template v-else>
+            <div v-if="existingLetter" class="p-3 rounded-[10px] bg-gray-50 border border-gray-200 text-xs text-gray-600">
+              Nomor surat tetap: <strong class="font-mono text-brand-dark">{{ existingLetter.letter_number }}</strong>
+            </div>
             <div>
               <label class="block text-xs font-semibold text-brand-dark mb-1">
-                Signer Name
+                Signer Name *
               </label>
               <input
                 v-model="letterForm.signer_name"
                 type="text"
-                placeholder="e.g. HR Manager"
+                maxlength="100"
+                placeholder="Nama Penanggung Jawab HR"
                 class="w-full px-3.5 py-2.5 border border-[#DCDEDD] rounded-[12px] text-sm focus:border-[#0C51D9] focus:outline-none"
               />
+              <p v-if="letterErrors.signer_name" class="text-xs text-red-600 mt-1">
+                {{ letterErrors.signer_name[0] }}
+              </p>
             </div>
             <div>
               <label class="block text-xs font-semibold text-brand-dark mb-1">
-                Signer Title
+                Signer Title *
               </label>
               <input
                 v-model="letterForm.signer_title"
                 type="text"
-                placeholder="e.g. HR Manager"
+                maxlength="100"
+                placeholder="HR Manager"
                 class="w-full px-3.5 py-2.5 border border-[#DCDEDD] rounded-[12px] text-sm focus:border-[#0C51D9] focus:outline-none"
               />
+              <p v-if="letterErrors.signer_title" class="text-xs text-red-600 mt-1">
+                {{ letterErrors.signer_title[0] }}
+              </p>
             </div>
           </template>
         </div>
@@ -1235,12 +1301,23 @@ onMounted(() => {
           <button
             type="button"
             :disabled="submittingLetter"
-            @click="showLetterModal = false"
+            @click="editingLetterSigner ? (editingLetterSigner = false) : (showLetterModal = false)"
             class="border border-[#DCDEDD] rounded-[8px] px-5 py-2.5 text-sm font-semibold text-brand-dark hover:bg-gray-50 disabled:opacity-50 cursor-pointer"
           >
             Cancel
           </button>
           <button
+            v-if="editingLetterSigner"
+            type="button"
+            :disabled="loadingLetter || submittingLetter"
+            @click="handleUpdateLetterSigner"
+            class="btn-primary rounded-[8px] border border-[#2151A0] blue-gradient blue-btn-shadow px-5 py-2.5 text-sm font-semibold text-white flex items-center gap-2 disabled:opacity-50 cursor-pointer"
+          >
+            <Loader2 v-if="submittingLetter" class="w-4 h-4 animate-spin" />
+            <span>Simpan Penandatangan</span>
+          </button>
+          <button
+            v-else
             type="button"
             :disabled="loadingLetter || submittingLetter"
             @click="handleGenerateOrDownloadLetter"
