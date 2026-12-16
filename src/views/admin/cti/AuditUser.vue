@@ -131,12 +131,12 @@ const getStatusMeta = (statusCode) => {
   if (!code) return { label: "—", cls: "text-gray-400" };
   if (code >= 400) {
     return {
-      label: `Failed (${code})`,
+      label: `Failed · ${code}`,
       cls: "bg-red-50 text-red-700 border-red-200 dark:bg-red-950/60 dark:text-red-300 dark:border-red-800",
     };
   }
   return {
-    label: "Success",
+    label: `Success · ${code}`,
     cls: "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800",
   };
 };
@@ -843,19 +843,13 @@ onBeforeUnmount(() => {
                 <tr>
                   <th scope="col" class="py-2.5 px-2 w-8"></th>
                   <th scope="col" class="py-2.5 px-3 font-bold text-gray-600 dark:text-slate-300 uppercase tracking-wider whitespace-nowrap">
-                    Timestamp (WIB)
+                    Time
                   </th>
                   <th scope="col" class="py-2.5 px-3 font-bold text-gray-600 dark:text-slate-300 uppercase tracking-wider whitespace-nowrap">
                     User
                   </th>
                   <th scope="col" class="py-2.5 px-3 font-bold text-gray-600 dark:text-slate-300 uppercase tracking-wider whitespace-nowrap">
-                    Category
-                  </th>
-                  <th scope="col" class="py-2.5 px-3 font-bold text-gray-600 dark:text-slate-300 uppercase tracking-wider whitespace-nowrap">
-                    Action / Event
-                  </th>
-                  <th scope="col" class="py-2.5 px-3 font-bold text-gray-600 dark:text-slate-300 uppercase tracking-wider whitespace-nowrap">
-                    Target / Module
+                    Event
                   </th>
                   <th scope="col" class="py-2.5 px-3 font-bold text-gray-600 dark:text-slate-300 uppercase tracking-wider whitespace-nowrap">
                     IP
@@ -878,54 +872,48 @@ onBeforeUnmount(() => {
                       <ChevronRight v-else class="w-4 h-4 mx-auto" />
                     </td>
 
-                    <!-- Timestamp (monospace WIB) -->
+                    <!-- 1. Time (monospace WIB with seconds) -->
                     <td class="py-2 px-3 align-middle whitespace-nowrap font-mono text-[11px] text-gray-800 dark:text-slate-200">
                       {{ log.accessed_at_formatted }}
                     </td>
 
-                    <!-- User (email only, no photo) -->
-                    <td class="py-2 px-3 align-middle max-w-[210px]">
+                    <!-- 2. User (email only, System if empty, Deleted badge) -->
+                    <td class="py-2 px-3 align-middle max-w-[220px]">
                       <div class="flex items-center gap-1.5 min-w-0">
                         <span
                           class="font-mono text-[11px] text-gray-800 dark:text-slate-200 truncate"
-                          :title="log.user?.email || log.user?.name || 'Guest'"
+                          :title="log.user?.email || 'System'"
                         >
-                          {{ log.user?.email || log.user?.name || "guest" }}
+                          {{ log.user?.email && log.user.email !== "-" ? log.user.email : "System" }}
                         </span>
                         <span
                           v-if="log.user?.is_deleted"
-                          class="px-1 py-0.5 rounded text-[10px] font-semibold bg-red-50 text-red-700 border border-red-200 dark:bg-red-950/70 dark:text-red-300 dark:border-red-800 shrink-0"
+                          class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-red-50 text-red-700 border border-red-200 dark:bg-red-950/70 dark:text-red-300 dark:border-red-800 shrink-0"
                         >
                           Deleted
                         </span>
                       </div>
                     </td>
 
-                    <!-- Category Badge -->
-                    <td class="py-2 px-3 align-middle whitespace-nowrap">
-                      <span
-                        class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide border"
-                        :class="getCategoryBadgeClass(log.category || log.activity?.category)"
-                      >
-                        {{ log.category || log.activity?.category || "event" }}
-                      </span>
+                    <!-- 3. Event ([CATEGORY] + readable event name) -->
+                    <td class="py-2 px-3 align-middle">
+                      <div class="flex items-center gap-2 min-w-0">
+                        <span
+                          class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide border shrink-0"
+                          :class="getCategoryBadgeClass(log.category || log.activity?.category)"
+                        >
+                          {{ log.category || log.activity?.category || "event" }}
+                        </span>
+                        <span
+                          class="font-semibold text-gray-900 dark:text-slate-100 truncate"
+                          :title="log.activity?.label || log.event"
+                        >
+                          {{ log.activity?.label || log.event || "Activity" }}
+                        </span>
+                      </div>
                     </td>
 
-                    <!-- Action / Event -->
-                    <td class="py-2 px-3 align-middle max-w-[230px]">
-                      <span class="font-semibold text-gray-900 dark:text-slate-100 truncate block" :title="log.activity?.label">
-                        {{ log.activity?.label || log.event || "Activity" }}
-                      </span>
-                    </td>
-
-                    <!-- Target / Module -->
-                    <td class="py-2 px-3 align-middle whitespace-nowrap">
-                      <span class="px-2 py-0.5 rounded bg-gray-100 dark:bg-slate-800 text-gray-700 dark:text-slate-300 font-medium text-[11px]">
-                        {{ log.activity?.module || "System" }}
-                      </span>
-                    </td>
-
-                    <!-- IP + AbuseIPDB / VT links -->
+                    <!-- 4. IP + AbuseIPDB / VT links -->
                     <td class="py-2 px-3 align-middle whitespace-nowrap">
                       <div class="inline-flex items-center gap-1">
                         <span class="font-mono text-[11px] text-gray-700 dark:text-slate-300">
@@ -956,10 +944,10 @@ onBeforeUnmount(() => {
                       </div>
                     </td>
 
-                    <!-- Status -->
+                    <!-- 5. Status (Success/Failed · HTTP code) -->
                     <td class="py-2 px-3 align-middle whitespace-nowrap text-right">
                       <span
-                        class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold border"
+                        class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold border font-mono"
                         :class="getStatusMeta(log.request?.status_code).cls"
                       >
                         {{ getStatusMeta(log.request?.status_code).label }}
@@ -969,24 +957,22 @@ onBeforeUnmount(() => {
 
                   <!-- Inline Expanded Detail Row -->
                   <tr v-if="expandedLogIds.has(log.id)" class="bg-slate-50/90 dark:bg-slate-950/70">
-                    <td colspan="8" class="px-5 py-3.5 border-t border-gray-200/70 dark:border-slate-800">
+                    <td colspan="6" class="px-5 py-3.5 border-t border-gray-200/70 dark:border-slate-800">
                       <div class="grid grid-cols-1 lg:grid-cols-2 gap-3 text-xs">
                         <div class="space-y-1.5">
                           <div>
-                            <span class="text-gray-500 dark:text-slate-400 font-semibold">Description: </span>
-                            <span class="text-gray-800 dark:text-slate-200">{{ log.activity?.description || "—" }}</span>
+                            <span class="text-gray-500 dark:text-slate-400 font-semibold">Module: </span>
+                            <span class="text-gray-900 dark:text-slate-100 font-medium">{{ log.activity?.module || "System" }}</span>
                           </div>
                           <div>
-                            <span class="text-gray-500 dark:text-slate-400 font-semibold">Endpoint: </span>
+                            <span class="text-gray-500 dark:text-slate-400 font-semibold">Request: </span>
                             <code class="font-mono text-[11px] bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-700 px-1.5 py-0.5 rounded text-gray-800 dark:text-slate-200">
                               {{ log.request?.method || "—" }} {{ log.request?.uri || "—" }}
                             </code>
                           </div>
-                          <div>
-                            <span class="text-gray-500 dark:text-slate-400 font-semibold">Actor: </span>
-                            <span class="text-gray-800 dark:text-slate-200">
-                              {{ log.user?.name || "Guest" }} ({{ log.user?.role || "—" }})
-                            </span>
+                          <div v-if="log.activity?.description">
+                            <span class="text-gray-500 dark:text-slate-400 font-semibold">Description: </span>
+                            <span class="text-gray-800 dark:text-slate-200">{{ log.activity.description }}</span>
                           </div>
                         </div>
                         <div class="space-y-1.5">
@@ -995,20 +981,20 @@ onBeforeUnmount(() => {
                             <span class="text-gray-800 dark:text-slate-200">
                               {{ log.device?.browser_label || "Unknown" }} / {{ log.device?.os_label || "Unknown" }} ({{ log.device?.device_type || "Desktop" }})
                             </span>
-                          </div>
-                          <div>
-                            <span class="text-gray-500 dark:text-slate-400 font-semibold">User Agent: </span>
-                            <span class="font-mono text-[11px] text-gray-600 dark:text-slate-400 break-all">
-                              {{ log.user_agent || "—" }}
-                            </span>
+                            <div v-if="log.user_agent" class="font-mono text-[11px] text-gray-500 dark:text-slate-400 break-all mt-0.5">
+                              {{ log.user_agent }}
+                            </div>
                           </div>
                         </div>
                       </div>
-                      <div v-if="log.meta && Object.keys(log.meta).length > 0" class="mt-2.5 pt-2.5 border-t border-gray-200/70 dark:border-slate-800">
+                      <div
+                        v-if="(log.changes && Object.keys(log.changes).length > 0) || (log.meta && Object.keys(log.meta).length > 0)"
+                        class="mt-2.5 pt-2.5 border-t border-gray-200/70 dark:border-slate-800"
+                      >
                         <div class="text-[10px] font-bold uppercase tracking-wider text-gray-500 dark:text-slate-400 mb-1">
-                          Event Metadata / Changes
+                          Changes
                         </div>
-                        <pre class="font-mono text-[11px] bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-700 rounded-lg p-2.5 overflow-x-auto text-gray-800 dark:text-slate-200">{{ JSON.stringify(log.meta, null, 2) }}</pre>
+                        <pre class="font-mono text-[11px] bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-700 rounded-lg p-2.5 overflow-x-auto text-gray-800 dark:text-slate-200">{{ JSON.stringify(log.changes || log.meta, null, 2) }}</pre>
                       </div>
                     </td>
                   </tr>
