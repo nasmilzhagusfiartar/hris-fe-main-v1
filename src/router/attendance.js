@@ -9,6 +9,15 @@ export default [
         },
     },
     {
+        path: 'leave-requests',
+        name: 'admin.leave-requests',
+        component: () => import('@/views/admin/leave/LeaveRequestList.vue'),
+        meta: {
+            requiresAuth: true,
+            permission: ['leave-request-list', 'leave-request-approve'],
+        },
+    },
+    {
         path: 'attendance/my-attendances',
         name: 'employee.attendance.my-attendances',
         component: () => import('@/views/employee/MyAttendance.vue'),

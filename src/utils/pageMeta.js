@@ -90,8 +90,13 @@ export function getPageSubtitle(pageKey, can = defaultCan, canOneOf = defaultCan
 
     case "admin_attendances":
       return canApproveLeave
-        ? "Review attendance records and approve leave requests"
-        : "View attendance records and leave history";
+        ? "Review daily attendance records and monitor team presence"
+        : "View daily attendance records";
+
+    case "admin_leave-requests":
+      return canApproveLeave
+        ? "Review and approve employee leave requests"
+        : "View employee leave requests";
 
     case "employee_attendance_my-attendances":
       return can("leave-request-create")

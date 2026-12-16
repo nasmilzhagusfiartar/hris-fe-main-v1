@@ -25,7 +25,7 @@ import {
   formatTime as formatTimeUtil,
 } from "@/utils/dateUtils.js";
 import { capitalize } from "@/utils/formatUtils.js";
-import { can } from "@/helpers/permissionHelper";
+import { can, canOneOf } from "@/helpers/permissionHelper";
 import { FEATURES } from "@/config/features";
 import { getImageUrl, handleImageError } from "@/helpers/imageHelper";
 import EmptyState from "@/components/common/EmptyState.vue";
@@ -419,126 +419,34 @@ onMounted(async () => {
       </div>
     </div>
 
-    <!-- Content Grid -->
-    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-      <!-- Latest Leave Requests -->
-      <div class="bg-white border border-[#DCDEDD] rounded-[20px] p-6">
-        <div class="flex items-center justify-between mb-6">
-          <div class="flex items-center gap-3">
-            <div
-              class="w-12 h-12 bg-orange-50 rounded-[12px] flex items-center justify-center"
-            >
-              <CalendarClock class="w-6 h-6 text-orange-600" />
-            </div>
-            <div>
-              <h3 class="text-brand-dark text-lg font-bold">
-                Latest Leave Requests
-              </h3>
-              <p class="text-brand-light text-sm">
-                {{ showAllLeaveRequests ? "All recent leave applications" : "Recent 5 leave applications" }}
-              </p>
-            </div>
-          </div>
-          <button
-            type="button"
-            @click="toggleAllLeaveRequests"
-            :disabled="loadingLeaveRequests"
-            class="btn-secondary text-brand-dark text-sm font-semibold border border-[#DCDEDD] rounded-[8px] hover:border-[#0C51D9] hover:border-2 hover:bg-gray-50 transition-all duration-300 px-3 py-2 cursor-pointer disabled:opacity-50"
-          >
-            {{ showAllLeaveRequests ? "Show Less" : "View All" }}
-          </button>
+    <!-- Pending Leave Requests Summary Banner -->
+    <div
+      v-if="canOneOf(['leave-request-list', 'leave-request-approve'])"
+      class="bg-white border border-[#DCDEDD] rounded-[16px] px-5 py-4 flex flex-wrap items-center justify-between gap-3"
+    >
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 bg-orange-50 rounded-[12px] flex items-center justify-center shrink-0">
+          <CalendarClock class="w-5 h-5 text-orange-600" />
         </div>
-
-        <div v-if="loadingLeaveRequests" class="text-center py-12">
-          <p class="text-gray-500 text-lg font-medium">Loading...</p>
-        </div>
-        <div v-else class="space-y-4">
-          <div
-            v-for="request in leaveRequests"
-            :key="request.id"
-            class="flex items-center gap-4 p-4 border border-[#DCDEDD] rounded-[12px] hover:border-[#0C51D9] hover:border-2 transition-all duration-300"
-          >
-            <img
-              :src="
-                getImageUrl(
-                  request.employee?.user?.profile_photo,
-                  request.employee?.user?.name || 'Employee'
-                )
-              "
-              :alt="request.employee?.user?.name"
-              @error="
-                handleImageError(
-                  $event,
-                  request.employee?.user?.name || 'Employee'
-                )
-              "
-              class="w-12 h-12 rounded-full object-cover"
-            />
-            <div class="flex-1">
-              <div class="flex items-center gap-2 mb-2">
-                <h4 class="text-brand-dark text-sm font-semibold">
-                  {{ request.employee?.user?.name }}
-                </h4>
-              </div>
-              <div class="flex items-center gap-2">
-                <span
-                  class="px-2 py-1 rounded-md text-xs font-semibold"
-                  :class="getLeaveTypeBadgeClass(request.type)"
-                >
-                  {{ capitalize(request.type) }}
-                </span>
-                <span class="text-brand-dark text-xs">
-                  {{ formatDate(request.start_date) }} -
-                  {{ formatDate(request.end_date) }} ({{ request.days }} days)
-                </span>
-              </div>
-            </div>
-            <div
-              v-if="
-                request.status === 'pending' && can('leave-request-approve')
-              "
-              class="flex flex-col gap-2"
-            >
-              <button
-                @click="showApproveModal(request)"
-                class="btn-secondary flex items-center justify-center gap-2 border border-[#DCDEDD] rounded-[8px] hover:border-[#0C51D9] hover:border-2 hover:bg-gray-50 transition-all duration-300 px-3 py-2"
-              >
-                <Check class="w-4 h-4 text-green-600" />
-                <span class="text-brand-dark text-xs font-semibold"
-                  >Approve</span
-                >
-              </button>
-              <button
-                @click="showRejectModal(request)"
-                class="btn-secondary flex items-center justify-center gap-2 border border-[#DCDEDD] rounded-[8px] hover:border-[#0C51D9] hover:border-2 hover:bg-gray-50 transition-all duration-300 px-3 py-2"
-              >
-                <X class="w-4 h-4 text-red-600" />
-                <span class="text-brand-dark text-xs font-semibold"
-                  >Reject</span
-                >
-              </button>
-            </div>
-            <div v-else>
-              <span
-                class="px-2 py-1 rounded-md text-xs font-semibold"
-                :class="getLeaveRequestStatusBadgeClass(request.status)"
-              >
-                {{ capitalize(request.status) }}
-              </span>
-            </div>
-          </div>
-
-          <!-- Empty State -->
-          <EmptyState
-            v-if="!loadingLeaveRequests && leaveRequests.length === 0"
-            :icon="CalendarClock"
-            title="No leave requests found"
-            description="There are no leave requests matching the current view."
-            compact
-          />
+        <div>
+          <p class="text-brand-dark text-sm font-bold">
+            {{ statistics.pending_requests || 0 }} pending leave {{ (statistics.pending_requests || 0) === 1 ? "request" : "requests" }}
+          </p>
+          <p class="text-brand-light text-xs">
+            Review, filter, and approve employee leave applications
+          </p>
         </div>
       </div>
+      <RouterLink
+        :to="{ name: 'admin.leave-requests', query: { status: 'pending' } }"
+        class="inline-flex items-center gap-1.5 px-4 py-2 rounded-[10px] border border-[#0C51D9] text-[#0C51D9] text-xs font-semibold hover:bg-blue-50 transition-colors"
+      >
+        View all &rarr;
+      </RouterLink>
+    </div>
 
+    <!-- Content Grid -->
+    <div class="grid grid-cols-1 gap-6">
       <!-- Today's Attendance -->
       <div class="bg-white border border-[#DCDEDD] rounded-[20px] p-6">
         <div class="flex items-center justify-between mb-6">
@@ -630,174 +538,6 @@ onMounted(async () => {
             description="Attendance check-ins will appear here as employees clock in."
             compact
           />
-        </div>
-      </div>
-    </div>
-
-    <!-- Approve Modal -->
-    <div
-      v-if="showApproveModalState"
-      class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4"
-      @click.self="closeApproveModal"
-    >
-      <div class="bg-white rounded-[20px] p-5 sm:p-8 max-w-md w-full mx-4 max-h-[90vh] overflow-y-auto">
-        <div class="flex items-center gap-4 mb-6">
-          <div
-            class="w-12 h-12 bg-green-100 rounded-full flex items-center justify-center"
-          >
-            <Check class="w-6 h-6 text-green-600" />
-          </div>
-          <div>
-            <h3 class="text-brand-dark text-xl font-bold">
-              Approve Leave Request
-            </h3>
-            <p class="text-brand-light text-sm">
-              Confirm approval for this leave request
-            </p>
-          </div>
-        </div>
-
-        <div v-if="selectedLeaveRequest" class="mb-6 space-y-3">
-          <div class="border border-[#DCDEDD] rounded-[12px] p-4">
-            <p class="text-brand-dark text-sm font-semibold mb-2">
-              {{ selectedLeaveRequest.employee?.user?.name }}
-            </p>
-            <div class="flex items-center gap-2 mb-2">
-              <span
-                class="px-2 py-1 rounded-md text-xs font-semibold"
-                :class="getLeaveTypeBadgeClass(selectedLeaveRequest.type)"
-              >
-                {{ capitalize(selectedLeaveRequest.type) }}
-              </span>
-            </div>
-            <p class="text-brand-dark text-sm">
-              {{ formatDate(selectedLeaveRequest.start_date) }} -
-              {{ formatDate(selectedLeaveRequest.end_date) }} ({{
-                selectedLeaveRequest.days
-              }}
-              days)
-            </p>
-            <p class="text-brand-light text-sm mt-2">
-              {{ selectedLeaveRequest.reason }}
-            </p>
-            <div
-              v-if="selectedLeaveRequest.employee_leave_balance"
-              class="mt-3 pt-2.5 border-t border-gray-100 text-xs text-gray-600 flex items-center justify-between gap-2"
-            >
-              <span class="font-medium">Annual Leave Balance:</span>
-              <span
-                v-if="selectedLeaveRequest.employee_leave_balance.eligible"
-                class="font-bold text-brand-dark"
-              >
-                {{ selectedLeaveRequest.employee_leave_balance.remaining }} /
-                {{ selectedLeaveRequest.employee_leave_balance.entitled }} days remaining
-              </span>
-              <span v-else class="font-semibold text-amber-700">
-                0 days ({{ selectedLeaveRequest.employee_leave_balance.eligible_from_label }})
-              </span>
-            </div>
-          </div>
-        </div>
-
-        <div class="flex gap-3">
-          <button
-            @click="closeApproveModal"
-            :disabled="processingAction"
-            class="flex-1 px-4 py-3 border border-[#DCDEDD] rounded-[12px] text-brand-dark text-sm font-semibold hover:border-[#0C51D9] hover:border-2 transition-all duration-300"
-          >
-            Cancel
-          </button>
-          <button
-            @click="confirmApprove"
-            :disabled="processingAction"
-            class="flex-1 px-4 py-3 bg-green-600 text-white rounded-[12px] text-sm font-semibold hover:bg-green-700 transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            {{ processingAction ? "Approving..." : "Approve" }}
-          </button>
-        </div>
-      </div>
-    </div>
-
-    <!-- Reject Modal -->
-    <div
-      v-if="showRejectModalState"
-      class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4"
-      @click.self="closeRejectModal"
-    >
-      <div class="bg-white rounded-[20px] p-5 sm:p-8 max-w-md w-full mx-4 max-h-[90vh] overflow-y-auto">
-        <div class="flex items-center gap-4 mb-6">
-          <div
-            class="w-12 h-12 bg-red-100 rounded-full flex items-center justify-center"
-          >
-            <X class="w-6 h-6 text-red-600" />
-          </div>
-          <div>
-            <h3 class="text-brand-dark text-xl font-bold">
-              Reject Leave Request
-            </h3>
-            <p class="text-brand-light text-sm">
-              Confirm rejection for this leave request
-            </p>
-          </div>
-        </div>
-
-        <div v-if="selectedLeaveRequest" class="mb-6 space-y-3">
-          <div class="border border-[#DCDEDD] rounded-[12px] p-4">
-            <p class="text-brand-dark text-sm font-semibold mb-2">
-              {{ selectedLeaveRequest.employee?.user?.name }}
-            </p>
-            <div class="flex items-center gap-2 mb-2">
-              <span
-                class="px-2 py-1 rounded-md text-xs font-semibold"
-                :class="getLeaveTypeBadgeClass(selectedLeaveRequest.type)"
-              >
-                {{ selectedLeaveRequest.type }}
-              </span>
-            </div>
-            <p class="text-brand-dark text-sm">
-              {{ formatDate(selectedLeaveRequest.start_date) }} -
-              {{ formatDate(selectedLeaveRequest.end_date) }} ({{
-                selectedLeaveRequest.days
-              }}
-              days)
-            </p>
-            <p class="text-brand-light text-sm mt-2">
-              {{ selectedLeaveRequest.reason }}
-            </p>
-            <div
-              v-if="selectedLeaveRequest.employee_leave_balance"
-              class="mt-3 pt-2.5 border-t border-gray-100 text-xs text-gray-600 flex items-center justify-between gap-2"
-            >
-              <span class="font-medium">Annual Leave Balance:</span>
-              <span
-                v-if="selectedLeaveRequest.employee_leave_balance.eligible"
-                class="font-bold text-brand-dark"
-              >
-                {{ selectedLeaveRequest.employee_leave_balance.remaining }} /
-                {{ selectedLeaveRequest.employee_leave_balance.entitled }} days remaining
-              </span>
-              <span v-else class="font-semibold text-amber-700">
-                0 days ({{ selectedLeaveRequest.employee_leave_balance.eligible_from_label }})
-              </span>
-            </div>
-          </div>
-        </div>
-
-        <div class="flex gap-3">
-          <button
-            @click="closeRejectModal"
-            :disabled="processingAction"
-            class="flex-1 px-4 py-3 border border-[#DCDEDD] rounded-[12px] text-brand-dark text-sm font-semibold hover:border-[#0C51D9] hover:border-2 transition-all duration-300"
-          >
-            Cancel
-          </button>
-          <button
-            @click="confirmReject"
-            :disabled="processingAction"
-            class="flex-1 px-4 py-3 bg-red-600 text-white rounded-[12px] text-sm font-semibold hover:bg-red-700 transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            {{ processingAction ? "Rejecting..." : "Reject" }}
-          </button>
         </div>
       </div>
     </div>

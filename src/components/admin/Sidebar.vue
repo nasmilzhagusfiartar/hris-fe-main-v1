@@ -12,6 +12,7 @@ import {
   ClockIcon,
   UserIcon,
   CalendarIcon,
+  CalendarClockIcon,
   WalletIcon,
   XIcon,
   ShieldCheckIcon,
@@ -24,6 +25,7 @@ import { FEATURES } from "@/config/features";
 import { RouterLink } from "vue-router";
 import { useAuthStore } from "@/stores/auth";
 import { useProfileChangeRequestStore } from "@/stores/profileChangeRequest";
+import { useLeaveRequestStore } from "@/stores/leaveRequest";
 import toysCityLogo from "@/assets/images/toys-city-logo.png";
 
 const props = defineProps(["isOpen"]);
@@ -33,11 +35,16 @@ const { t } = useI18n();
 const onNavigate = () => emit("navigate");
 const authStore = useAuthStore();
 const pcrStore = useProfileChangeRequestStore();
+const leaveRequestStore = useLeaveRequestStore();
 const { pendingCount: pendingChangeRequestsCount } = storeToRefs(pcrStore);
+const { pendingCount: pendingLeaveRequestsCount } = storeToRefs(leaveRequestStore);
 
 onMounted(() => {
   if (can("profile-change-review")) {
     pcrStore.fetchPendingCount();
+  }
+  if (canOneOf(["leave-request-list", "leave-request-approve"])) {
+    leaveRequestStore.fetchPendingCount();
   }
 });
 
@@ -391,6 +398,43 @@ const portalSubtitle = computed(() => {
               }"
             >
               {{ t("nav.attendance") }}
+            </span>
+          </RouterLink>
+
+          <!-- Leave Requests (Manager, HR, Admin) -->
+          <RouterLink
+            v-if="canOneOf(['leave-request-list', 'leave-request-approve'])"
+            :to="{ name: 'admin.leave-requests', query: { status: 'pending' } }"
+            class="nav-link border border-[#DCDEDD] rounded-[20px] hover:border-[#0C51D9] hover:border-2 focus:bg-white transition-all duration-300"
+            :class="{
+              'nav-link-active': $route.name === 'admin.leave-requests',
+            }"
+            @click="onNavigate"
+          >
+            <CalendarClockIcon
+              class="w-5 h-5 text-gray-600"
+              :class="{
+                'text-white': $route.name === 'admin.leave-requests',
+              }"
+            />
+            <span
+              class="text-brand-dark text-base font-medium flex-1"
+              :class="{
+                'text-brand-white': $route.name === 'admin.leave-requests',
+              }"
+            >
+              Leave Requests
+            </span>
+            <span
+              v-if="pendingLeaveRequestsCount > 0"
+              class="px-2 py-0.5 rounded-full text-xs font-bold shrink-0"
+              :class="
+                $route.name === 'admin.leave-requests'
+                  ? 'bg-white text-[#0C51D9]'
+                  : 'bg-amber-100 text-amber-800'
+              "
+            >
+              {{ pendingLeaveRequestsCount }}
             </span>
           </RouterLink>
 

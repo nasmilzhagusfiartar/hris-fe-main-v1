@@ -224,10 +224,16 @@ router.beforeEach(async (to, from, next) => {
             toast.error(i18n.global.t('common.noAccess'))
             return next({ name: 'admin.dashboard' })
           }
-        } else if (to.meta.permission && !userPermissions.includes(to.meta.permission)) {
-          const toast = useToastStore()
-          toast.error(i18n.global.t('common.noAccess'))
-          return next({ name: 'admin.dashboard' })
+        } else if (to.meta.permission) {
+          const requiredPerms = Array.isArray(to.meta.permission)
+            ? to.meta.permission
+            : [to.meta.permission]
+          const hasAnyPerm = requiredPerms.some(p => userPermissions.includes(p))
+          if (!hasAnyPerm) {
+            const toast = useToastStore()
+            toast.error(i18n.global.t('common.noAccess'))
+            return next({ name: 'admin.dashboard' })
+          }
         }
 
         next()
