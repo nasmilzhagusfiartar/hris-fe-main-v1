@@ -10,10 +10,14 @@ import {
 } from "lucide-vue-next";
 import { useEmployeeStore } from "@/stores/employee";
 
+const props = defineProps<{
+  storeId?: string | number;
+}>();
+
 const employeeStore = useEmployeeStore();
 
 onMounted(() => {
-  employeeStore.fetchStatistics();
+  employeeStore.fetchStatistics(props.storeId ? { store_id: props.storeId } : {});
 });
 
 // Computed properties for statistics

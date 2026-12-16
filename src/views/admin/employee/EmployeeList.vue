@@ -8,6 +8,7 @@ import { useOptionStore } from "@/stores/option";
 import { useStoreStore } from "@/stores/store";
 import { storeToRefs } from "pinia";
 import { ref, computed, onMounted, watch } from "vue";
+import { useRoute, useRouter } from "vue-router";
 import { useI18n } from "vue-i18n";
 import { debounce } from "lodash";
 import { UserPlus, RotateCcw, Upload } from "lucide-vue-next";
@@ -17,6 +18,29 @@ import { can } from "@/helpers/permissionHelper";
 import Alert from "@/components/common/Alert.vue";
 
 const { t } = useI18n();
+const route = useRoute();
+const router = useRouter();
+
+const parseStoreIdQuery = (raw) => {
+  const val = Array.isArray(raw) ? raw[0] : raw;
+  const trimmed = String(val ?? "").trim();
+  return /^[1-9]\d*$/.test(trimmed) ? trimmed : "";
+};
+
+const syncStoreIdToUrl = (storeId) => {
+  const currentQueryVal = parseStoreIdQuery(route.query.store_id);
+  const nextVal = storeId ? String(storeId) : "";
+  if (currentQueryVal === nextVal && (nextVal !== "" || !("store_id" in route.query))) {
+    return;
+  }
+  const nextQuery = { ...route.query };
+  if (nextVal) {
+    nextQuery.store_id = nextVal;
+  } else {
+    delete nextQuery.store_id;
+  }
+  router.replace({ query: nextQuery });
+};
 
 const employeeStore = useEmployeeStore();
 const { employees, meta, loading, success } = storeToRefs(employeeStore);
@@ -42,7 +66,7 @@ const showImportModal = ref(false);
 
 const filters = ref({
   search: "",
-  store_id: "",
+  store_id: parseStoreIdQuery(route.query.store_id),
   type: "",
   work_location: "",
   vendor_name: "",
@@ -86,19 +110,54 @@ const fetchData = async () => {
 };
 
 onMounted(async () => {
-  await fetchData();
+  // Clean malformed store_id from URL immediately if present
+  if ("store_id" in route.query && !filters.value.store_id) {
+    syncStoreIdToUrl("");
+  }
+
   await Promise.all([
+    fetchData(),
     fetchEmploymentTypes(),
     fetchJobStatuses(),
     fetchWorkLocations ? fetchWorkLocations() : Promise.resolve(),
     storeStore.fetchStores({ is_active: 1 }).catch(() => {}),
   ]);
+
+  // Ignore store_id that is invalid or outside the user's visible store scope
+  if (filters.value.store_id && Array.isArray(stores.value) && stores.value.length > 0) {
+    const allowedIds = new Set(stores.value.map((s) => String(s.id)));
+    if (!allowedIds.has(String(filters.value.store_id))) {
+      filters.value.store_id = "";
+      syncStoreIdToUrl("");
+    }
+  }
 });
 
 watch(
   () => filters.value.store_id,
   (newStoreId) => {
+    syncStoreIdToUrl(newStoreId);
     employeeStore.fetchStatistics(newStoreId ? { store_id: newStoreId } : {});
+  }
+);
+
+watch(
+  () => route.query.store_id,
+  (queryStoreId) => {
+    const parsed = parseStoreIdQuery(queryStoreId);
+    if (parsed !== filters.value.store_id) {
+      if (
+        parsed &&
+        Array.isArray(stores.value) &&
+        stores.value.length > 0 &&
+        !stores.value.some((s) => String(s.id) === parsed)
+      ) {
+        filters.value.store_id = "";
+        syncStoreIdToUrl("");
+        return;
+      }
+      filters.value.store_id = parsed;
+    }
   }
 );
 
@@ -124,7 +183,7 @@ const handlePerPageChange = (perPage) => {
 </script>
 
 <template>
-  <Statisctics />
+  <Statisctics :store-id="filters.store_id" />
 
   <!-- Search & Filter Section -->
   <div class="bg-white border border-[#DCDEDD] rounded-[20px] mb-6 p-4 space-y-3">

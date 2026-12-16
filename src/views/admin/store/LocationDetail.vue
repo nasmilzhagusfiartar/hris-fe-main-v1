@@ -327,6 +327,13 @@ onMounted(loadLocation);
             <p class="text-xs text-gray-500 mt-1">
               Internal: <strong>{{ location.internal_employees_count ?? 0 }}</strong> • Vendor: <strong>{{ location.vendor_employees_count ?? 0 }}</strong>
             </p>
+            <RouterLink
+              v-if="can('employee-list') && (location.active_employees_count ?? 0) > 0"
+              :to="{ name: 'admin.employees', query: { store_id: location.id } }"
+              class="inline-flex items-center gap-1 mt-2 text-xs font-semibold text-[#0C51D9] hover:underline"
+            >
+              View employees &rarr;
+            </RouterLink>
           </div>
           <div class="w-12 h-12 rounded-2xl bg-blue-50 flex items-center justify-center text-[#0C51D9]">
             <Users class="w-6 h-6" />
