@@ -40,7 +40,6 @@ import {
   User as UserIcon,
   ChevronRight,
   ChevronDown,
-  HelpCircle,
 } from "lucide-vue-next";
 
 const { t } = useI18n();
@@ -70,32 +69,82 @@ const screenRes = ref(`${window.screen.width} × ${window.screen.height}`);
 const rawUserAgent = ref(navigator.userAgent);
 
 // Filter & Pagination Controls
-const initialSearchFromRoute = () => {
-  const tokens = [];
-  if (typeof route.query.q === "string" && route.query.q.trim()) {
-    tokens.push(route.query.q.trim());
-  } else if (typeof route.query.search === "string" && route.query.search.trim()) {
-    tokens.push(route.query.search.trim());
-  }
-  if (
-    typeof route.query.activity_type === "string" &&
-    route.query.activity_type &&
-    route.query.activity_type !== "all"
-  ) {
-    const token = `category:${route.query.activity_type.toLowerCase()}`;
-    if (!tokens.join(" ").toLowerCase().includes(token)) {
-      tokens.push(token);
-    }
-  }
-  return tokens.join(" ");
-};
+const CATEGORY_OPTIONS = [
+  { value: "", label: "All Categories" },
+  { value: "auth", label: "Authentication" },
+  { value: "create", label: "Create" },
+  { value: "update", label: "Update" },
+  { value: "delete", label: "Delete" },
+  { value: "export", label: "Export" },
+];
 
-const searchQuery = ref(initialSearchFromRoute());
-const showQueryHelp = ref(false);
+const STATUS_OPTIONS = [
+  { value: "", label: "All Statuses" },
+  { value: "success", label: "Success" },
+  { value: "failed", label: "Failed" },
+];
+
+const CODE_OPTIONS = [
+  { value: "", label: "All Codes" },
+  { value: "401", label: "401 Unauthorized" },
+  { value: "403", label: "403 Forbidden" },
+  { value: "404", label: "404 Not Found" },
+  { value: "422", label: "422 Validation Error" },
+  { value: "429", label: "429 Too Many Requests" },
+  { value: "5xx", label: "5xx Server Error" },
+];
+
+const METHOD_OPTIONS = [
+  { value: "", label: "All Methods" },
+  { value: "GET", label: "GET" },
+  { value: "POST", label: "POST" },
+  { value: "PUT_PATCH", label: "PUT / PATCH" },
+  { value: "DELETE", label: "DELETE" },
+];
+
+const validCategories = CATEGORY_OPTIONS.map((o) => o.value).filter(Boolean);
+const validStatuses = STATUS_OPTIONS.map((o) => o.value).filter(Boolean);
+const validCodes = CODE_OPTIONS.map((o) => o.value).filter(Boolean);
+const validMethods = METHOD_OPTIONS.map((o) => o.value).filter(Boolean);
+
+const searchQuery = ref(
+  typeof route.query.search === "string"
+    ? route.query.search.trim()
+    : typeof route.query.q === "string"
+      ? route.query.q.trim()
+      : ""
+);
+const categoryFilter = ref(
+  (() => {
+    const raw =
+      typeof route.query.category === "string"
+        ? route.query.category
+        : typeof route.query.activity_type === "string"
+          ? route.query.activity_type
+          : "";
+    return validCategories.includes(raw.toLowerCase()) ? raw.toLowerCase() : "";
+  })()
+);
+const statusFilter = ref(
+  typeof route.query.status === "string" && validStatuses.includes(route.query.status.toLowerCase())
+    ? route.query.status.toLowerCase()
+    : ""
+);
+const codeFilter = ref(
+  typeof route.query.code === "string" && validCodes.includes(route.query.code)
+    ? route.query.code
+    : ""
+);
+const methodFilter = ref(
+  typeof route.query.method === "string" && validMethods.includes(route.query.method.toUpperCase())
+    ? route.query.method.toUpperCase()
+    : ""
+);
 const showTimePicker = ref(false);
 const timePickerError = ref("");
 
 const QUICK_RANGES = [
+  { key: "today", label: "Today", today: true },
   { key: "15m", label: "Last 15 minutes", minutes: 15 },
   { key: "1h", label: "Last 1 hour", minutes: 60 },
   { key: "24h", label: "Last 24 hours", minutes: 24 * 60 },
@@ -178,8 +227,16 @@ const computedRangeBounds = computed(() => {
       label: "Custom",
     };
   }
-  const preset = QUICK_RANGES.find((r) => r.key === selectedRange.value) || QUICK_RANGES[3];
+  const preset = QUICK_RANGES.find((r) => r.key === selectedRange.value) || QUICK_RANGES.find((r) => r.key === "7d");
   const now = new Date();
+  if (preset.today) {
+    const p = toWibParts(now);
+    return {
+      start_date: `${p.year}-${p.month}-${p.day} 00:00:00`,
+      end_date: toWibApiDateTime(now),
+      label: preset.label,
+    };
+  }
   let start;
   if (preset.minutes) {
     start = new Date(now.getTime() - preset.minutes * 60 * 1000);
@@ -208,7 +265,19 @@ const activeDateRangeLabel = computed(() => {
 const syncUrlQuery = () => {
   const nextQuery = {};
   if (searchQuery.value.trim()) {
-    nextQuery.q = searchQuery.value.trim();
+    nextQuery.search = searchQuery.value.trim();
+  }
+  if (categoryFilter.value) {
+    nextQuery.category = categoryFilter.value;
+  }
+  if (statusFilter.value) {
+    nextQuery.status = statusFilter.value;
+  }
+  if (codeFilter.value) {
+    nextQuery.code = codeFilter.value;
+  }
+  if (methodFilter.value) {
+    nextQuery.method = methodFilter.value;
   }
   if (selectedRange.value !== "7d") {
     nextQuery.range = selectedRange.value;
@@ -281,74 +350,62 @@ const refreshAuditLogs = () => {
   fetchAuditLogs(currentPage.value);
 };
 
-const QUERY_SYNTAX_FIELDS = [
-  "status",
-  "code",
-  "user",
-  "ip",
-  "category",
-  "event",
-  "method",
-];
+const activeFilterChips = computed(() => {
+  const chips = [];
+  if (searchQuery.value.trim()) {
+    chips.push({ key: "search", label: "Search", value: searchQuery.value.trim() });
+  }
+  if (categoryFilter.value) {
+    const opt = CATEGORY_OPTIONS.find((o) => o.value === categoryFilter.value);
+    chips.push({ key: "category", label: "Category", value: opt?.label || categoryFilter.value });
+  }
+  if (statusFilter.value) {
+    const opt = STATUS_OPTIONS.find((o) => o.value === statusFilter.value);
+    chips.push({ key: "status", label: "Status", value: opt?.label || statusFilter.value });
+  }
+  if (codeFilter.value) {
+    const opt = CODE_OPTIONS.find((o) => o.value === codeFilter.value);
+    chips.push({ key: "code", label: "Code", value: opt?.label || codeFilter.value });
+  }
+  if (methodFilter.value) {
+    const opt = METHOD_OPTIONS.find((o) => o.value === methodFilter.value);
+    chips.push({ key: "method", label: "Method", value: opt?.label || methodFilter.value });
+  }
+  return chips;
+});
 
-const queryHelpExamples = [
-  { syntax: "status:failed", desc: "Failed requests (HTTP 4xx/5xx)" },
-  { syntax: "status:success", desc: "Successful requests (HTTP 2xx/3xx)" },
-  { syntax: "code:429", desc: "Exact HTTP status code (e.g. rate limit)" },
-  { syntax: "code:4xx", desc: "HTTP 4xx or 5xx status range" },
-  { syntax: "category:auth", desc: "auth, create, update, delete, export" },
-  { syntax: "user:admin@", desc: "Partial user email" },
-  { syntax: "ip:172.18", desc: "Exact IP or IP prefix" },
-  { syntax: "event:login", desc: "Partial event name" },
-  { syntax: "method:POST", desc: "GET, POST, PUT, PATCH, DELETE" },
-];
-
-const parseQueryTokens = (raw) => {
-  if (!raw || !raw.trim()) return [];
-  const matches = raw.match(/(?:[^\s"]+|"[^"]*")+/g) || [];
-  return matches.map((token, idx) => {
-    const colonIdx = token.indexOf(":");
-    if (colonIdx > 0) {
-      const field = token.slice(0, colonIdx).toLowerCase();
-      const value = token.slice(colonIdx + 1).replace(/^"|"$/g, "");
-      if (QUERY_SYNTAX_FIELDS.includes(field) && value !== "") {
-        return { id: `${idx}-${token}`, raw: token, field, value, isFilter: true };
-      }
-    }
-    return { id: `${idx}-${token}`, raw: token, field: null, value: token, isFilter: false };
-  });
+const removeFilterChip = (key) => {
+  if (key === "search") searchQuery.value = "";
+  else if (key === "category") categoryFilter.value = "";
+  else if (key === "status") statusFilter.value = "";
+  else if (key === "code") codeFilter.value = "";
+  else if (key === "method") methodFilter.value = "";
 };
 
-const activeFilterChips = computed(() =>
-  parseQueryTokens(searchQuery.value).filter((t) => t.isFilter)
-);
-
-const appendFilterToken = (field, value) => {
-  if (!value || value === "—" || value === "-") return;
-  const cleanVal = String(value).trim();
-  if (!cleanVal) return;
-  const formatted = /\s/.test(cleanVal) ? `${field}:"${cleanVal}"` : `${field}:${cleanVal}`;
-  const existing = parseQueryTokens(searchQuery.value);
-  const alreadyExists = existing.some(
-    (t) => t.isFilter && t.field === field && t.value.toLowerCase() === cleanVal.toLowerCase()
-  );
-  if (alreadyExists) return;
-  searchQuery.value = searchQuery.value.trim()
-    ? `${searchQuery.value.trim()} ${formatted}`
-    : formatted;
+const filterByText = (val) => {
+  if (!val || val === "—" || val === "-") return;
+  searchQuery.value = String(val).trim();
 };
 
-const removeFilterChip = (rawToken) => {
-  const remaining = parseQueryTokens(searchQuery.value)
-    .filter((t) => t.raw !== rawToken)
-    .map((t) => t.raw);
-  searchQuery.value = remaining.join(" ");
+const filterByCategory = (cat) => {
+  const normalized = String(cat || "").toLowerCase();
+  if (validCategories.includes(normalized)) {
+    categoryFilter.value = normalized;
+  }
 };
 
-const applyExampleQuery = (syntax) => {
-  const [field, ...rest] = syntax.split(":");
-  appendFilterToken(field, rest.join(":"));
-  showQueryHelp.value = false;
+const filterByStatusCode = (statusCode) => {
+  const code = Number(statusCode || 0);
+  if (!code) return;
+  statusFilter.value = code >= 400 ? "failed" : "success";
+  const codeStr = String(code);
+  if (validCodes.includes(codeStr)) {
+    codeFilter.value = codeStr;
+  } else if (code >= 500) {
+    codeFilter.value = "5xx";
+  } else {
+    codeFilter.value = "";
+  }
 };
 
 // Detail Modal, Inline Expand & Copy Feedback State
@@ -443,7 +500,14 @@ const currentRawUa = computed(
 );
 
 const hasActiveFilters = computed(() => {
-  return searchQuery.value.trim() !== "" || selectedRange.value !== "7d";
+  return (
+    searchQuery.value.trim() !== "" ||
+    categoryFilter.value !== "" ||
+    statusFilter.value !== "" ||
+    codeFilter.value !== "" ||
+    methodFilter.value !== "" ||
+    selectedRange.value !== "7d"
+  );
 });
 
 // Fetch paginated audit logs from backend
@@ -464,7 +528,19 @@ const fetchAuditLogs = async (page = 1) => {
     };
 
     if (searchQuery.value.trim() !== "") {
-      params.q = searchQuery.value.trim();
+      params.search = searchQuery.value.trim();
+    }
+    if (categoryFilter.value) {
+      params.category = categoryFilter.value;
+    }
+    if (statusFilter.value) {
+      params.status = statusFilter.value;
+    }
+    if (codeFilter.value) {
+      params.code = codeFilter.value;
+    }
+    if (methodFilter.value) {
+      params.method = methodFilter.value;
     }
     const bounds = computedRangeBounds.value;
     if (bounds.start_date) {
@@ -508,14 +584,20 @@ const fetchAuditLogs = async (page = 1) => {
   }
 };
 
-// Debounced search watcher
+// Debounced global search watcher (400ms)
 watch(searchQuery, () => {
   if (debounceTimer) clearTimeout(debounceTimer);
   debounceTimer = setTimeout(() => {
     syncUrlQuery();
     currentPage.value = 1;
     fetchAuditLogs(1);
-  }, 300);
+  }, 400);
+});
+
+watch([categoryFilter, statusFilter, codeFilter, methodFilter], () => {
+  syncUrlQuery();
+  currentPage.value = 1;
+  fetchAuditLogs(1);
 });
 
 watch(perPage, () => {
@@ -525,6 +607,10 @@ watch(perPage, () => {
 
 const resetFilters = () => {
   searchQuery.value = "";
+  categoryFilter.value = "";
+  statusFilter.value = "";
+  codeFilter.value = "";
+  methodFilter.value = "";
   selectedRange.value = "7d";
   customStart.value = "";
   customEnd.value = "";
@@ -676,7 +762,11 @@ const exportReport = async () => {
     await downloadFile("/cti/audit-logs/export", {
       params: {
         format: "xlsx",
-        q: searchQuery.value.trim() || undefined,
+        search: searchQuery.value.trim() || undefined,
+        category: categoryFilter.value || undefined,
+        status: statusFilter.value || undefined,
+        code: codeFilter.value || undefined,
+        method: methodFilter.value || undefined,
         start_date: bounds.start_date || undefined,
         end_date: bounds.end_date || undefined,
       },
@@ -887,88 +977,37 @@ onBeforeUnmount(() => {
           </div>
         </div>
 
+        <!-- Row 1: Global Search + Time Picker + Refresh -->
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 items-end">
-          <!-- Kibana-style Query Search Box -->
-          <div class="lg:col-span-7 relative">
-            <div class="flex items-center justify-between mb-1">
-              <label class="block text-xs font-semibold text-gray-600 dark:text-slate-300">
-                Search Query (free text or field:value)
-              </label>
-              <button
-                type="button"
-                @click="showQueryHelp = !showQueryHelp"
-                class="inline-flex items-center gap-1 text-[11px] font-semibold text-[#0C51D9] hover:underline"
-                title="Query syntax help"
-              >
-                <HelpCircle class="w-3.5 h-3.5" />
-                <span>Syntax</span>
-              </button>
-            </div>
+          <!-- Global Free-Text Search Box -->
+          <div class="lg:col-span-7">
+            <label class="block text-xs font-semibold text-gray-600 dark:text-slate-300 mb-1">
+              Search
+            </label>
             <div class="relative flex items-center">
               <Search class="w-4 h-4 text-gray-400 absolute left-3 pointer-events-none" />
               <input
                 v-model="searchQuery"
                 type="text"
                 maxlength="300"
-                placeholder="e.g. status:failed category:auth user:admin@ ip:172.18"
+                placeholder="Search email, IP, or activity..."
                 aria-label="Search audit logs"
-                class="w-full pl-9 pr-16 py-2 text-sm font-mono border border-[#DCDEDD] dark:border-slate-700 rounded-[12px] bg-white dark:bg-slate-900 text-gray-900 dark:text-slate-100 focus:outline-none focus:border-[#0C51D9] focus:ring-2 focus:ring-blue-100 dark:focus:ring-blue-900/40 transition-all"
+                class="w-full pl-9 pr-9 py-2 text-sm border border-[#DCDEDD] dark:border-slate-700 rounded-[12px] bg-white dark:bg-slate-900 text-gray-900 dark:text-slate-100 placeholder:text-gray-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-[#0C51D9] focus:ring-2 focus:ring-blue-100 dark:focus:ring-blue-900/40 transition-all"
               />
-              <div class="absolute right-2 flex items-center gap-1">
-                <button
-                  v-if="searchQuery"
-                  type="button"
-                  @click="searchQuery = ''"
-                  class="p-1 rounded-md text-gray-400 hover:text-gray-600 dark:hover:text-slate-200"
-                  title="Clear query"
-                >
-                  <X class="w-3.5 h-3.5" />
-                </button>
-                <button
-                  type="button"
-                  @click="showQueryHelp = !showQueryHelp"
-                  class="p-1 rounded-md text-gray-400 hover:text-[#0C51D9]"
-                  title="Show query syntax examples"
-                >
-                  <HelpCircle class="w-4 h-4" />
-                </button>
-              </div>
-            </div>
-
-            <!-- Query Syntax Help Popover -->
-            <div
-              v-if="showQueryHelp"
-              class="absolute left-0 right-0 mt-1.5 z-30 bg-white dark:bg-slate-900 border border-[#DCDEDD] dark:border-slate-700 rounded-[14px] shadow-xl p-4 text-xs"
-            >
-              <div class="flex items-center justify-between mb-2">
-                <span class="font-bold text-gray-900 dark:text-slate-100">Query Syntax Reference (AND separated by space)</span>
-                <button
-                  type="button"
-                  @click="showQueryHelp = false"
-                  class="text-gray-400 hover:text-gray-600 dark:hover:text-slate-200"
-                >
-                  <X class="w-4 h-4" />
-                </button>
-              </div>
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
-                <button
-                  v-for="item in queryHelpExamples"
-                  :key="item.syntax"
-                  type="button"
-                  @click="applyExampleQuery(item.syntax)"
-                  class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-gray-50 dark:bg-slate-800 hover:bg-blue-50 dark:hover:bg-slate-700 text-left transition-colors"
-                >
-                  <code class="font-mono font-semibold text-[#0C51D9] dark:text-blue-400">{{ item.syntax }}</code>
-                  <span class="text-[11px] text-gray-500 dark:text-slate-400 truncate">{{ item.desc }}</span>
-                </button>
-              </div>
-              <p class="mt-2.5 text-[11px] text-gray-500 dark:text-slate-400">
-                Example: <code class="font-mono text-gray-800 dark:text-slate-200">status:failed category:auth user:admin@</code>. You can also click any email, IP, category, or status in the table to add it as a filter.
-              </p>
+              <button
+                v-if="searchQuery"
+                type="button"
+                @click="searchQuery = ''"
+                class="absolute right-2.5 p-1 rounded-md text-gray-400 hover:text-gray-600 dark:hover:text-slate-200"
+                title="Clear search"
+                aria-label="Clear search"
+              >
+                <X class="w-3.5 h-3.5" />
+              </button>
             </div>
           </div>
 
-          <!-- Kibana-style Single-Button Time Picker + Refresh + Reset -->
+          <!-- Kibana-style Single-Button Time Picker + Refresh -->
           <div class="lg:col-span-5 flex items-end gap-2 relative">
             <div class="flex-1 min-w-0 relative">
               <label class="block text-xs font-semibold text-gray-600 dark:text-slate-300 mb-1">
@@ -1063,38 +1102,98 @@ onBeforeUnmount(() => {
             >
               <RefreshCw class="w-4 h-4" :class="{ 'animate-spin': loading }" />
             </button>
-
-            <!-- Reset Filter Button -->
-            <button
-              type="button"
-              @click="resetFilters"
-              :disabled="!hasActiveFilters"
-              class="py-2 px-3 min-h-[38px] text-xs font-semibold rounded-[12px] border border-[#DCDEDD] dark:border-slate-700 text-gray-700 dark:text-slate-200 bg-gray-50 dark:bg-slate-800 hover:bg-gray-100 dark:hover:bg-slate-700 transition-all disabled:opacity-40 disabled:cursor-not-allowed"
-              title="Reset all filters"
-            >
-              Reset
-            </button>
           </div>
         </div>
 
-        <!-- Active Filter Chips -->
+        <!-- Row 2: Structured Dropdown Filters -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <div>
+            <label class="block text-[11px] font-semibold text-gray-500 dark:text-slate-400 mb-1">
+              Category
+            </label>
+            <select
+              v-model="categoryFilter"
+              aria-label="Filter by category"
+              class="w-full px-3 py-2 text-xs font-medium border border-[#DCDEDD] dark:border-slate-700 rounded-[12px] bg-white dark:bg-slate-900 text-gray-900 dark:text-slate-100 focus:outline-none focus:border-[#0C51D9]"
+            >
+              <option v-for="opt in CATEGORY_OPTIONS" :key="opt.value" :value="opt.value">
+                {{ opt.label }}
+              </option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-[11px] font-semibold text-gray-500 dark:text-slate-400 mb-1">
+              Status
+            </label>
+            <select
+              v-model="statusFilter"
+              aria-label="Filter by status"
+              class="w-full px-3 py-2 text-xs font-medium border border-[#DCDEDD] dark:border-slate-700 rounded-[12px] bg-white dark:bg-slate-900 text-gray-900 dark:text-slate-100 focus:outline-none focus:border-[#0C51D9]"
+            >
+              <option v-for="opt in STATUS_OPTIONS" :key="opt.value" :value="opt.value">
+                {{ opt.label }}
+              </option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-[11px] font-semibold text-gray-500 dark:text-slate-400 mb-1">
+              Status Code
+            </label>
+            <select
+              v-model="codeFilter"
+              aria-label="Filter by status code"
+              class="w-full px-3 py-2 text-xs font-medium border border-[#DCDEDD] dark:border-slate-700 rounded-[12px] bg-white dark:bg-slate-900 text-gray-900 dark:text-slate-100 focus:outline-none focus:border-[#0C51D9]"
+            >
+              <option v-for="opt in CODE_OPTIONS" :key="opt.value" :value="opt.value">
+                {{ opt.label }}
+              </option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-[11px] font-semibold text-gray-500 dark:text-slate-400 mb-1">
+              Method
+            </label>
+            <select
+              v-model="methodFilter"
+              aria-label="Filter by HTTP method"
+              class="w-full px-3 py-2 text-xs font-medium border border-[#DCDEDD] dark:border-slate-700 rounded-[12px] bg-white dark:bg-slate-900 text-gray-900 dark:text-slate-100 focus:outline-none focus:border-[#0C51D9]"
+            >
+              <option v-for="opt in METHOD_OPTIONS" :key="opt.value" :value="opt.value">
+                {{ opt.label }}
+              </option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Active Filter Chips + Clear All -->
         <div v-if="activeFilterChips.length > 0" class="flex flex-wrap items-center gap-1.5">
           <span class="text-[11px] font-semibold text-gray-500 dark:text-slate-400 mr-1">Active filters:</span>
           <span
             v-for="chip in activeFilterChips"
-            :key="chip.id"
-            class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-mono bg-blue-50 text-[#0C51D9] border border-blue-200 dark:bg-blue-950/60 dark:text-blue-300 dark:border-blue-800"
+            :key="chip.key"
+            class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] bg-blue-50 text-[#0C51D9] border border-blue-200 dark:bg-blue-950/60 dark:text-blue-300 dark:border-blue-800"
           >
-            <span class="font-semibold">{{ chip.field }}:</span><span>{{ chip.value }}</span>
+            <span class="font-semibold">{{ chip.label }}:</span>
+            <span>{{ chip.value }}</span>
             <button
               type="button"
-              @click="removeFilterChip(chip.raw)"
+              @click="removeFilterChip(chip.key)"
               class="ml-0.5 hover:text-red-600 dark:hover:text-red-400"
-              :aria-label="`Remove ${chip.raw}`"
+              :aria-label="`Remove ${chip.label} filter`"
             >
               <X class="w-3 h-3" />
             </button>
           </span>
+          <button
+            type="button"
+            @click="resetFilters"
+            class="ml-1 text-[11px] font-semibold text-gray-500 dark:text-slate-400 hover:text-red-600 dark:hover:text-red-400 underline"
+          >
+            Clear all
+          </button>
         </div>
       </div>
 
@@ -1207,13 +1306,17 @@ onBeforeUnmount(() => {
 
       <!-- Data Content: Desktop Log Viewer Table + Mobile Card List -->
       <div v-else class="space-y-3">
-        <!-- Active date range bar -->
+        <!-- Info bar above table: count + active range -->
         <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-gray-600 dark:text-slate-400 px-1">
-          <div class="inline-flex items-center gap-1.5">
-            <Calendar class="w-3.5 h-3.5 text-gray-400" />
-            <span>Active range: <strong class="text-gray-800 dark:text-slate-200 font-mono">{{ activeDateRangeLabel }}</strong></span>
+          <div class="inline-flex items-center gap-2">
+            <span class="font-bold text-gray-900 dark:text-slate-100">{{ meta.total || logs.length }} events</span>
+            <span class="text-gray-300 dark:text-slate-600">•</span>
+            <span class="inline-flex items-center gap-1">
+              <Calendar class="w-3.5 h-3.5 text-gray-400" />
+              <strong class="text-gray-800 dark:text-slate-200 font-mono text-[11px]">{{ activeDateRangeLabel }}</strong>
+            </span>
           </div>
-          <span class="font-mono text-[11px]">{{ meta.total || logs.length }} event(s) • Click a row to expand details</span>
+          <span class="text-[11px] text-gray-500 dark:text-slate-400">Click a row to expand details</span>
         </div>
 
         <!-- DESKTOP & TABLET LOG-VIEWER TABLE (>= 768px) -->
@@ -1248,8 +1351,13 @@ onBeforeUnmount(() => {
                 <template v-for="log in logs" :key="log.id">
                   <tr
                     @click="toggleExpandRow(log.id)"
-                    class="bg-white dark:bg-slate-900 hover:bg-blue-50/50 dark:hover:bg-slate-800/80 transition-colors cursor-pointer select-none"
-                    :class="{ 'bg-blue-50/30 dark:bg-slate-800/60': expandedLogIds.has(log.id) }"
+                    class="transition-colors cursor-pointer select-none"
+                    :class="[
+                      Number(log.request?.status_code || 0) >= 400
+                        ? 'bg-red-50/45 dark:bg-red-950/25 hover:bg-red-50/80 dark:hover:bg-red-950/40'
+                        : 'bg-white dark:bg-slate-900 hover:bg-blue-50/50 dark:hover:bg-slate-800/80',
+                      expandedLogIds.has(log.id) ? 'ring-1 ring-inset ring-blue-200/70 dark:ring-blue-800/60' : '',
+                    ]"
                   >
                     <!-- Expand Chevron -->
                     <td class="py-2 px-2 text-center text-gray-400">
@@ -1268,9 +1376,9 @@ onBeforeUnmount(() => {
                         <button
                           v-if="log.user?.email && log.user.email !== '-'"
                           type="button"
-                          @click.stop="appendFilterToken('user', log.user.email)"
+                          @click.stop="filterByText(log.user.email)"
                           class="font-mono text-[11px] text-gray-800 dark:text-slate-200 hover:text-[#0C51D9] dark:hover:text-blue-400 hover:underline truncate text-left"
-                          :title="`Filter by user:${log.user.email}`"
+                          :title="`Search ${log.user.email}`"
                         >
                           {{ log.user.email }}
                         </button>
@@ -1294,10 +1402,10 @@ onBeforeUnmount(() => {
                       <div class="flex items-center gap-2 min-w-0">
                         <button
                           type="button"
-                          @click.stop="appendFilterToken('category', (log.category || log.activity?.category || '').toLowerCase())"
+                          @click.stop="filterByCategory(log.category || log.activity?.category)"
                           class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide border shrink-0 hover:opacity-80 transition-opacity"
                           :class="getCategoryBadgeClass(log.category || log.activity?.category)"
-                          :title="`Filter by category:${(log.category || log.activity?.category || 'event').toLowerCase()}`"
+                          :title="`Filter by category: ${log.category || log.activity?.category || 'event'}`"
                         >
                           {{ log.category || log.activity?.category || "event" }}
                         </button>
@@ -1316,9 +1424,9 @@ onBeforeUnmount(() => {
                         <button
                           v-if="log.ip_address"
                           type="button"
-                          @click.stop="appendFilterToken('ip', log.ip_address)"
+                          @click.stop="filterByText(log.ip_address)"
                           class="font-mono text-[11px] text-gray-700 dark:text-slate-300 hover:text-[#0C51D9] dark:hover:text-blue-400 hover:underline"
-                          :title="`Filter by ip:${log.ip_address}`"
+                          :title="`Search ${log.ip_address}`"
                         >
                           {{ log.ip_address }}
                         </button>
@@ -1353,10 +1461,10 @@ onBeforeUnmount(() => {
                       <button
                         v-if="log.request?.status_code"
                         type="button"
-                        @click.stop="appendFilterToken('status', Number(log.request.status_code) >= 400 ? 'failed' : 'success')"
+                        @click.stop="filterByStatusCode(log.request.status_code)"
                         class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold border font-mono hover:opacity-80 transition-opacity"
                         :class="getStatusMeta(log.request?.status_code).cls"
-                        :title="`Filter by status:${Number(log.request.status_code) >= 400 ? 'failed' : 'success'}`"
+                        :title="`Filter by status ${log.request.status_code}`"
                       >
                         {{ getStatusMeta(log.request?.status_code).label }}
                       </button>
