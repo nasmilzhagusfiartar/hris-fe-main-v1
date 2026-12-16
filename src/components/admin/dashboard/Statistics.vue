@@ -1,167 +1,214 @@
 <script setup lang="ts">
 import { onMounted, computed } from "vue";
-import { useI18n } from "vue-i18n";
+import { useRouter } from "vue-router";
 import {
   TrendingUpIcon,
   UsersIcon,
   CalendarCheckIcon,
-  CheckSquareIcon,
+  ClipboardCheckIcon,
   FolderIcon,
 } from "lucide-vue-next";
 import { useDashboardStore } from "@/stores/dashboard";
-import { FEATURES } from "@/config/features";
+import { can, canOneOf } from "@/helpers/permissionHelper";
 
-const { t } = useI18n();
+const router = useRouter();
 const dashboardStore = useDashboardStore();
 
 onMounted(() => {
   dashboardStore.fetchStatistics();
 });
 
-// Computed properties for statistics
-const employees = computed(() => dashboardStore.statistics.employees);
-const teams = computed(() => dashboardStore.statistics.teams);
-const attendance = computed(() => dashboardStore.statistics.attendance);
-const tasks = computed(() => dashboardStore.statistics.tasks);
-const projects = computed(() => dashboardStore.statistics.projects);
+const scope = computed(() => dashboardStore.statistics?.scope || "global");
+const employees = computed(() => dashboardStore.statistics?.employees || {
+  total: 0,
+  internal_count: 0,
+  vendor_count: 0,
+  added_this_month: 0,
+});
+const attendance = computed(() => dashboardStore.statistics?.attendance || {
+  rate: 0,
+  change: 0,
+  period_label: "",
+});
+const pendingApprovals = computed(() => dashboardStore.statistics?.pending_approvals || {
+  total: 0,
+  leave_requests: 0,
+  change_requests: 0,
+});
+const projects = computed(() => dashboardStore.statistics?.projects || {
+  active: 0,
+  ongoing: 0,
+  upcoming: 0,
+});
 const loading = computed(() => dashboardStore.loading);
+
+const canViewEmployees = computed(() => can("employee-list"));
+const canViewAttendance = computed(() => can("attendance-list"));
+const canSeeLeaveApprovals = computed(() => canOneOf(["leave-request-approve", "leave-request-list"]));
+const canReviewProfileChanges = computed(() => can("profile-change-review"));
+const canViewApprovals = computed(() => canSeeLeaveApprovals.value || canReviewProfileChanges.value);
+const canViewProjects = computed(() => can("project-list"));
+
+const goToEmployees = () => {
+  if (canViewEmployees.value) {
+    router.push({ name: "admin.employees" });
+  }
+};
+
+const goToAttendance = () => {
+  if (canViewAttendance.value) {
+    router.push({ name: "admin.attendances" });
+  }
+};
+
+const goToPendingApprovals = () => {
+  if (canSeeLeaveApprovals.value && (pendingApprovals.value.leave_requests > 0 || !canReviewProfileChanges.value)) {
+    router.push({ name: "admin.attendances" });
+  } else if (canReviewProfileChanges.value) {
+    router.push({ name: "admin.profile-changes" });
+  }
+};
+
+const goToOngoingProjects = () => {
+  if (canViewProjects.value) {
+    router.push({ name: "admin.projects", query: { status: "ongoing" } });
+  }
+};
 </script>
 
 <template>
-  <!-- Stats Layout -->
-  <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-6">
-    <!-- Our Employees Card (spans 2 rows on the left) -->
+  <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 mb-6">
+    <!-- 1. Active Employees -->
     <div
-      class="main-card md:col-span-2 lg:col-span-1 lg:row-span-2 rounded-[20px] border border-[#0B1042] relative overflow-hidden p-4 sm:p-5"
+      @click="goToEmployees"
+      :class="canViewEmployees ? 'cursor-pointer hover:brightness-105' : ''"
+      class="main-card rounded-[20px] border border-[#0B1042] relative overflow-hidden p-5 flex flex-col justify-between transition-all duration-300"
     >
-      <div class="flex flex-col justify-center h-full relative z-10">
-        <!-- Trending Badge (shown only when real comparison data exists) -->
-        <div v-if="employees.added_this_month > 0" class="flex items-center gap-2 mb-3">
-          <div
-            class="flex items-center gap-1 px-3 py-1 bg-white/20 rounded-full backdrop-blur-sm"
-          >
-            <TrendingUpIcon class="w-3 h-3 text-white" />
-            <span class="text-brand-white text-xs font-semibold"
-              >{{ t("dashboard.addedThisMonth", { count: employees.added_this_month }) }}</span
-            >
-          </div>
+      <div class="flex items-start justify-between gap-3 relative z-10">
+        <div>
+          <p class="text-brand-white-90 text-sm font-medium">Active Employees</p>
+          <p class="text-brand-white text-3xl sm:text-4xl font-extrabold leading-tight my-2">
+            {{ loading ? "..." : (employees.total ?? 0).toLocaleString() }}
+          </p>
         </div>
-
-        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-4 gap-3">
-          <div>
-            <p class="text-brand-white-90 text-sm font-medium">{{ t("dashboard.ourEmployees") }}</p>
-            <p
-              class="text-brand-white text-3xl sm:text-5xl font-extrabold leading-none my-4"
-            >
-              {{ loading ? '...' : employees.total.toLocaleString() }}
-            </p>
-            <p class="text-brand-white-80 text-base font-normal">
-              {{ t("dashboard.activeTeamMembers") }}
-            </p>
-          </div>
-          <div
-            class="w-12 h-12 sm:w-16 sm:h-16 bg-white/20 rounded-[20px] flex items-center justify-center"
-          >
-            <UsersIcon class="w-6 h-6 sm:w-8 sm:h-8 text-white" />
-          </div>
+        <div class="w-11 h-11 bg-white/20 rounded-[14px] flex items-center justify-center shrink-0">
+          <UsersIcon class="w-5 h-5 text-white" />
         </div>
+      </div>
 
-        <!-- Additional Info -->
-        <div class="flex items-center gap-3 mt-auto">
-          <div class="flex items-center gap-1">
-            <div class="w-2 h-2 bg-green-400 rounded-full animate-pulse"></div>
-            <span class="text-brand-white-70 text-xs font-normal"
-              >{{ t("dashboard.activeStatus") }}</span
-            >
-          </div>
+      <div class="space-y-1.5 mt-2 relative z-10">
+        <p class="text-brand-white-80 text-xs font-medium">
+          Internal {{ employees.internal_count ?? 0 }} &bull; Vendor {{ employees.vendor_count ?? 0 }}
+        </p>
+        <div class="flex items-center gap-1.5 text-xs text-brand-white-80">
+          <TrendingUpIcon class="w-3.5 h-3.5 text-emerald-300 shrink-0" />
+          <span class="font-semibold">
+            +{{ employees.added_this_month ?? 0 }} new this month
+          </span>
+          <span v-if="scope === 'store'" class="text-brand-white-70">&middot; Your store</span>
         </div>
       </div>
     </div>
 
-    <!-- Row 1 Stats Cards -->
-    <!-- Total Teams -->
+    <!-- 2. Attendance Rate -->
     <div
-      class="stats-card bg-white border border-[#DCDEDD] rounded-[20px] hover:border-[#0C51D9] hover:border-2 transition-all duration-300 p-4 sm:p-5"
+      @click="goToAttendance"
+      :class="canViewAttendance ? 'cursor-pointer hover:border-[#0C51D9]' : ''"
+      class="bg-white border border-[#DCDEDD] rounded-[20px] hover:shadow-md transition-all duration-300 p-5 flex flex-col justify-between"
     >
-      <div class="flex items-center justify-between">
+      <div class="flex items-start justify-between gap-3">
         <div>
-          <p class="text-brand-dark text-sm font-medium">{{ t("dashboard.totalTeams") }}</p>
-          <p class="text-brand-dark text-2xl sm:text-3xl font-extrabold leading-tight my-2">
-            {{ loading ? '...' : teams.total }}
+          <p class="text-brand-dark text-sm font-medium">Attendance Rate</p>
+          <p class="text-brand-dark text-3xl font-extrabold leading-tight my-2">
+            {{ loading ? "..." : `${attendance.rate ?? 0}%` }}
           </p>
-          <p v-if="teams.new_teams > 0" class="text-success text-sm font-medium">{{ t("dashboard.newTeams", { count: teams.new_teams }) }}</p>
         </div>
-        <div
-          class="w-10 h-10 sm:w-12 sm:h-12 bg-blue-50 rounded-[16px] flex items-center justify-center"
+        <div class="w-11 h-11 bg-green-50 rounded-[14px] flex items-center justify-center shrink-0">
+          <CalendarCheckIcon class="w-5 h-5 text-green-600" />
+        </div>
+      </div>
+
+      <div class="space-y-1 mt-2">
+        <p v-if="attendance.period_label" class="text-xs font-medium text-gray-500">
+          {{ attendance.period_label }}
+        </p>
+        <p
+          v-if="!loading && attendance.change !== 0"
+          :class="attendance.change >= 0 ? 'text-success' : 'text-danger'"
+          class="text-xs font-semibold"
         >
-          <UsersIcon class="w-5 h-5 sm:w-6 sm:h-6 text-blue-600" />
-        </div>
+          {{ attendance.change >= 0 ? "+" : "" }}{{ attendance.change }} pts vs previous period
+        </p>
+        <p v-else-if="!loading" class="text-xs text-gray-400">
+          No change vs previous period
+        </p>
       </div>
     </div>
 
-    <!-- Attendance Rate -->
+    <!-- 3. Pending Approvals -->
     <div
-      class="bg-white border border-[#DCDEDD] rounded-[20px] hover:border-[#0C51D9] hover:border-2 transition-all duration-300 p-4 sm:p-5"
+      v-if="canViewApprovals"
+      @click="goToPendingApprovals"
+      class="bg-white border border-[#DCDEDD] rounded-[20px] hover:border-[#0C51D9] hover:shadow-md transition-all duration-300 p-5 flex flex-col justify-between cursor-pointer"
     >
-      <div class="flex items-center justify-between">
+      <div class="flex items-start justify-between gap-3">
         <div>
-          <p class="text-brand-dark text-sm font-medium">{{ t("dashboard.attendanceRate") }}</p>
-          <p class="text-brand-dark text-2xl sm:text-3xl font-extrabold leading-tight my-2">
-            {{ loading ? '...' : attendance.rate }}%
-          </p>
-          <p v-if="attendance.change !== 0" :class="attendance.change >= 0 ? 'text-success' : 'text-danger'" class="text-sm font-medium">
-            {{ t("dashboard.fromLastWeek", { sign: attendance.change >= 0 ? '+' : '', change: attendance.change }) }}
+          <p class="text-brand-dark text-sm font-medium">Pending Approvals</p>
+          <p class="text-brand-dark text-3xl font-extrabold leading-tight my-2">
+            {{ loading ? "..." : (pendingApprovals.total ?? 0) }}
           </p>
         </div>
-        <div
-          class="w-10 h-10 sm:w-12 sm:h-12 bg-green-50 rounded-[16px] flex items-center justify-center"
+        <div class="w-11 h-11 bg-amber-50 rounded-[14px] flex items-center justify-center shrink-0">
+          <ClipboardCheckIcon class="w-5 h-5 text-amber-600" />
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2 mt-2 text-xs">
+        <RouterLink
+          v-if="canSeeLeaveApprovals"
+          :to="{ name: 'admin.attendances' }"
+          @click.stop
+          class="font-semibold text-[#0C51D9] hover:underline"
         >
-          <CalendarCheckIcon class="w-5 h-5 sm:w-6 sm:h-6 text-green-600" />
-        </div>
+          {{ pendingApprovals.leave_requests ?? 0 }} leave
+        </RouterLink>
+        <span
+          v-if="canSeeLeaveApprovals && canReviewProfileChanges"
+          class="text-gray-300"
+        >&bull;</span>
+        <RouterLink
+          v-if="canReviewProfileChanges"
+          :to="{ name: 'admin.profile-changes' }"
+          @click.stop
+          class="font-semibold text-[#0C51D9] hover:underline"
+        >
+          {{ pendingApprovals.change_requests ?? 0 }} change requests
+        </RouterLink>
       </div>
     </div>
 
-    <!-- Row 2 Stats Cards -->
-    <!-- Tasks Completed (below Total Employees) -->
+    <!-- 4. Ongoing Projects -->
     <div
-      v-if="FEATURES.projectTasks"
-      class="bg-white border border-[#DCDEDD] rounded-[20px] hover:border-[#0C51D9] hover:border-2 transition-all duration-300 p-4 sm:p-5"
+      v-if="canViewProjects"
+      @click="goToOngoingProjects"
+      class="bg-white border border-[#DCDEDD] rounded-[20px] hover:border-[#0C51D9] hover:shadow-md transition-all duration-300 p-5 flex flex-col justify-between cursor-pointer"
     >
-      <div class="flex items-center justify-between">
+      <div class="flex items-start justify-between gap-3">
         <div>
-          <p class="text-brand-dark text-sm font-medium">{{ t("dashboard.tasksCompleted") }}</p>
-          <p class="text-brand-dark text-2xl sm:text-3xl font-extrabold leading-tight my-2">
-            {{ loading ? '...' : tasks.completed }}
-          </p>
-          <p v-if="tasks.change !== 0" :class="tasks.change >= 0 ? 'text-success' : 'text-danger'" class="text-sm font-medium">
-            {{ t("dashboard.fromYesterday", { sign: tasks.change >= 0 ? '+' : '', change: tasks.change }) }}
+          <p class="text-brand-dark text-sm font-medium">Ongoing Projects</p>
+          <p class="text-brand-dark text-3xl font-extrabold leading-tight my-2">
+            {{ loading ? "..." : (projects.ongoing ?? projects.active ?? 0) }}
           </p>
         </div>
-        <div
-          class="w-10 h-10 sm:w-12 sm:h-12 bg-purple-50 rounded-[16px] flex items-center justify-center"
-        >
-          <CheckSquareIcon class="w-5 h-5 sm:w-6 sm:h-6 text-purple-600" />
+        <div class="w-11 h-11 bg-orange-50 rounded-[14px] flex items-center justify-center shrink-0">
+          <FolderIcon class="w-5 h-5 text-orange-600" />
         </div>
       </div>
-    </div>
 
-    <!-- Active Projects (below Attendance Rate) -->
-    <div
-      class="bg-white border border-[#DCDEDD] rounded-[20px] hover:border-[#0C51D9] hover:border-2 transition-all duration-300 p-4 sm:p-5"
-    >
-      <div class="flex items-center justify-between">
-        <div>
-          <p class="text-brand-dark text-sm font-medium">{{ t("dashboard.activeProjects") }}</p>
-          <p class="text-brand-dark text-2xl sm:text-3xl font-extrabold leading-tight my-2">
-            {{ loading ? '...' : projects.active }}
-          </p>
-          <p v-if="projects.new_projects > 0" class="text-success text-sm font-medium">{{ t("dashboard.newProjects", { count: projects.new_projects }) }}</p>
-        </div>
-        <div
-          class="w-10 h-10 sm:w-12 sm:h-12 bg-orange-50 rounded-[16px] flex items-center justify-center"
-        >
-          <FolderIcon class="w-5 h-5 sm:w-6 sm:h-6 text-orange-600" />
-        </div>
+      <div class="mt-2">
+        <p class="text-xs font-semibold text-blue-600">
+          {{ projects.upcoming ?? 0 }} upcoming
+        </p>
       </div>
     </div>
   </div>

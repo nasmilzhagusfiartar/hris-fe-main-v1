@@ -17,6 +17,8 @@ import {
   getProjectTypeLabel,
 } from "@/utils/badgeUtils";
 import { formatDateOnly } from "@/utils/dateUtils";
+import { FEATURES } from "@/config/features";
+import EmptyState from "@/components/common/EmptyState.vue";
 
 const projectStore = useProjectStore();
 const { upcomingProjects, loadingUpcoming } = storeToRefs(projectStore);
@@ -57,12 +59,13 @@ onMounted(() => {
       Loading upcoming events...
     </div>
 
-    <div
+    <EmptyState
       v-else-if="upcomingProjects.length === 0"
-      class="py-8 text-center text-sm text-gray-500 bg-gray-50 rounded-[14px]"
-    >
-      No upcoming events or projects in the next 30 days.
-    </div>
+      :icon="Sparkles"
+      title="No upcoming events or projects"
+      description="No scheduled or ongoing events in the next 30 days."
+      compact
+    />
 
     <div v-else class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
       <RouterLink
@@ -119,7 +122,7 @@ onMounted(() => {
             <Users class="w-3.5 h-3.5" />
             {{ item.members_count ?? item.members?.length ?? 0 }} members
           </span>
-          <span class="text-[#0C51D9] font-semibold">
+          <span v-if="FEATURES.projectTasks" class="text-[#0C51D9] font-semibold">
             {{ item.progress || 0 }}% done
           </span>
         </div>

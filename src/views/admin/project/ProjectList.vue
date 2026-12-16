@@ -8,6 +8,7 @@ import { useStoreStore } from "@/stores/store";
 import { storeToRefs } from "pinia";
 import { Plus, Briefcase, RotateCcw } from "lucide-vue-next";
 import { ref, computed, onMounted, onUnmounted, watch } from "vue";
+import { useRoute } from "vue-router";
 import Pagination from "@/components/common/Pagination.vue";
 import EmptyState from "@/components/common/EmptyState.vue";
 import { debounce } from "lodash";
@@ -18,6 +19,7 @@ import {
   PROJECT_STATUS_OPTIONS,
 } from "@/utils/badgeUtils";
 
+const route = useRoute();
 const projectStore = useProjectStore();
 const { projects, meta, loading, error, success } = storeToRefs(projectStore);
 const { fetchProjectsPaginated } = projectStore;
@@ -48,11 +50,16 @@ const serverOptions = ref({
   row_per_page: 10,
 });
 
+const validStatuses = new Set(["upcoming", "ongoing", "finished", "cancelled"]);
+const initialStatus = typeof route.query.status === "string" && validStatuses.has(route.query.status)
+  ? route.query.status
+  : "";
+
 const filters = ref({
   search: "",
   store_id: "",
   type: "",
-  status: "",
+  status: initialStatus,
   start_date: "",
   end_date: "",
 });
