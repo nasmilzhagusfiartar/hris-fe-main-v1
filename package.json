@@ -8,6 +8,8 @@
   },
   "scripts": {
     "dev": "vite",
+    "check:routes": "node scripts/check-route-names.mjs",
+    "prebuild": "npm run check:routes",
     "build": "vite build",
     "preview": "vite preview",
     "tw:watch": "tailwindcss -i ./src/assets/css/input.css -o ./src/assets/css/main.css --watch",

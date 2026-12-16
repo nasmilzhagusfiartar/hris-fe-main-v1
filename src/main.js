@@ -13,6 +13,10 @@ initTheme()
 
 const app = createApp(App)
 
+app.config.errorHandler = (err, instance, info) => {
+  console.error('[Vue ErrorHandler]', info, err)
+}
+
 app.use(createPinia())
 app.use(router)
 app.use(i18n)

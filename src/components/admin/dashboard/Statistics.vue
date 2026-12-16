@@ -65,7 +65,7 @@ const goToPendingApprovals = () => {
   if (canSeeLeaveApprovals.value && (pendingApprovals.value.leave_requests > 0 || !canReviewProfileChanges.value)) {
     router.push({ name: "admin.attendances" });
   } else if (canReviewProfileChanges.value) {
-    router.push({ name: "admin.profile-changes" });
+    router.push({ name: "admin.profile-change-requests" });
   }
 };
 
@@ -178,7 +178,7 @@ const goToOngoingProjects = () => {
         >&bull;</span>
         <RouterLink
           v-if="canReviewProfileChanges"
-          :to="{ name: 'admin.profile-changes' }"
+          :to="{ name: 'admin.profile-change-requests' }"
           @click.stop
           class="font-semibold text-[#0C51D9] hover:underline"
         >
