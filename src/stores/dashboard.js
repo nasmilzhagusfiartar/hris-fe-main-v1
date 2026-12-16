@@ -16,12 +16,11 @@ export const useDashboardStore = defineStore("dashboard", {
         total: 0,
         new_teams: 0,
       },
-      attendance: {
-        rate: 0,
-        change: 0,
-        period_start: null,
-        period_end: null,
-        period_label: "",
+      today: {
+        date: null,
+        clocked_in: 0,
+        on_leave: 0,
+        not_clocked_out: 0,
       },
       pending_approvals: {
         total: 0,

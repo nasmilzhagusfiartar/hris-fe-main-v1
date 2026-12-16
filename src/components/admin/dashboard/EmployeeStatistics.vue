@@ -142,15 +142,15 @@ onMounted(() => {
           >
             <div>
               <p class="text-brand-white-90 text-sm font-medium">
-                Attendance Rate
+                My Attendance
               </p>
               <p
                 class="text-brand-white text-3xl sm:text-5xl font-extrabold leading-none my-4"
               >
-                {{ loading ? "..." : statistics.attendance_rate }}%
+                {{ loading ? "..." : statistics.present_days }}
               </p>
               <p class="text-brand-white-80 text-base font-normal">
-                {{ statistics.present_days }} of {{ currentDayOfMonth }} days
+                {{ (statistics.present_days || 0) === 1 ? "day present this month" : "days present this month" }}
               </p>
             </div>
             <div
@@ -167,14 +167,8 @@ onMounted(() => {
                 class="w-2 h-2 bg-green-400 rounded-full animate-pulse"
               ></div>
               <span class="text-brand-white-70 text-xs font-normal"
-                >{{ statistics.present_days || 0 }} {{ (statistics.present_days || 0) === 1 ? "day" : "days" }} present</span
+                >This month summary</span
               >
-            </div>
-            <div class="flex items-center gap-1">
-              <StarIcon class="w-3 h-3 text-white opacity-70" />
-              <span class="text-brand-white-70 text-xs font-normal">{{
-                loading ? "..." : performanceLabel
-              }}</span>
             </div>
           </div>
         </div>

@@ -25,10 +25,11 @@ const employees = computed(() => dashboardStore.statistics?.employees || {
   vendor_count: 0,
   added_this_month: 0,
 });
-const attendance = computed(() => dashboardStore.statistics?.attendance || {
-  rate: 0,
-  change: 0,
-  period_label: "",
+const today = computed(() => dashboardStore.statistics?.today || {
+  date: null,
+  clocked_in: 0,
+  on_leave: 0,
+  not_clocked_out: 0,
 });
 const pendingApprovals = computed(() => dashboardStore.statistics?.pending_approvals || {
   total: 0,
@@ -57,7 +58,8 @@ const goToEmployees = () => {
 
 const goToAttendance = () => {
   if (canViewAttendance.value) {
-    router.push({ name: "admin.attendances" });
+    const query = today.value?.date ? { date: today.value.date } : {};
+    router.push({ name: "admin.attendances", query });
   }
 };
 
@@ -108,7 +110,7 @@ const goToOngoingProjects = () => {
       </div>
     </div>
 
-    <!-- 2. Attendance Rate -->
+    <!-- 2. Today Snapshot -->
     <div
       @click="goToAttendance"
       :class="canViewAttendance ? 'cursor-pointer hover:border-[#0C51D9]' : ''"
@@ -116,9 +118,9 @@ const goToOngoingProjects = () => {
     >
       <div class="flex items-start justify-between gap-3">
         <div>
-          <p class="text-brand-dark text-sm font-medium">Attendance Rate</p>
-          <p class="text-brand-dark text-3xl font-extrabold leading-tight my-2">
-            {{ loading ? "..." : `${attendance.rate ?? 0}%` }}
+          <p class="text-brand-dark text-sm font-medium">Today</p>
+          <p class="text-brand-dark text-2xl sm:text-3xl font-extrabold leading-tight my-2">
+            {{ loading ? "..." : `${today.clocked_in ?? 0} clocked in` }}
           </p>
         </div>
         <div class="w-11 h-11 bg-green-50 rounded-[14px] flex items-center justify-center shrink-0">
@@ -126,19 +128,15 @@ const goToOngoingProjects = () => {
         </div>
       </div>
 
-      <div class="space-y-1 mt-2">
-        <p v-if="attendance.period_label" class="text-xs font-medium text-gray-500">
-          {{ attendance.period_label }}
+      <div class="space-y-1 mt-2 text-xs">
+        <p class="font-medium text-gray-600">
+          {{ loading ? "..." : `${today.on_leave ?? 0} on leave` }}
         </p>
         <p
-          v-if="!loading && attendance.change !== 0"
-          :class="attendance.change >= 0 ? 'text-success' : 'text-danger'"
-          class="text-xs font-semibold"
+          v-if="!loading && (today.not_clocked_out ?? 0) > 0"
+          class="font-semibold text-amber-600"
         >
-          {{ attendance.change >= 0 ? "+" : "" }}{{ attendance.change }} pts vs previous period
-        </p>
-        <p v-else-if="!loading" class="text-xs text-gray-400">
-          No change vs previous period
+          {{ today.not_clocked_out }} not clocked out
         </p>
       </div>
     </div>
