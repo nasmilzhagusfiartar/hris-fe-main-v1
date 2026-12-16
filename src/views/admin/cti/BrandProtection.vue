@@ -374,14 +374,26 @@
             <h4 class="text-lg font-bold text-gray-900">Email Check History</h4>
             <p class="text-xs text-gray-500 mt-0.5">Complete audit history of previous email breach checks.</p>
           </div>
-          <div v-if="canCheckAnyEmail" class="w-full md:w-72">
-            <SearchInput
-              v-model="breachSearchQuery"
-              placeholder="Search email..."
-              input-class="py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-100 focus:border-blue-500 bg-gray-50 focus:bg-white transition-colors"
-              @input="onBreachSearchChange"
-              @clear="onBreachSearchChange"
-            />
+          <div v-if="canCheckAnyEmail" class="flex flex-col sm:flex-row sm:items-center gap-2.5 w-full md:w-auto">
+            <div class="w-full sm:w-64">
+              <SearchInput
+                v-model="breachSearchQuery"
+                placeholder="Search email..."
+                input-class="py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-100 focus:border-blue-500 bg-gray-50 focus:bg-white transition-colors"
+                @input="onBreachSearchChange"
+                @clear="onBreachSearchChange"
+              />
+            </div>
+            <button
+              type="button"
+              @click="exportBreachExcel"
+              :disabled="exportingBreachExcel"
+              class="inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-lg border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-sm font-semibold transition-colors disabled:opacity-50 shrink-0"
+            >
+              <Loader2Icon v-if="exportingBreachExcel" class="w-4 h-4 animate-spin" />
+              <FileSpreadsheetIcon v-else class="w-4 h-4" />
+              <span>{{ exportingBreachExcel ? 'Exporting...' : 'Export Excel' }}</span>
+            </button>
           </div>
         </div>
 
@@ -1153,8 +1165,9 @@ import { translateApiMessage } from '@/utils/apiMessage';
 import { 
   EyeIcon, ExternalLinkIcon, XIcon, ShieldAlertIcon, FlameIcon, 
   GlobeIcon, LockIcon, RefreshCwIcon, SearchIcon, 
-  CheckCircleIcon, UsersIcon, ClockIcon 
+  CheckCircleIcon, UsersIcon, ClockIcon, FileSpreadsheetIcon, Loader2Icon 
 } from 'lucide-vue-next';
+import { downloadFile } from '@/utils/downloadFile';
 import { debounce } from 'lodash';
 import { storeToRefs } from 'pinia';
 import ctiService from '@/services/ctiService';
@@ -1202,6 +1215,27 @@ const canCheckAnyEmail = computed(() => {
 const canManageDomains = computed(() => {
   return can('cti.domain.manage') || userRoles.value.includes('super-admin');
 });
+
+const exportingBreachExcel = ref(false);
+
+const exportBreachExcel = async () => {
+  if (exportingBreachExcel.value || !canCheckAnyEmail.value) return;
+  exportingBreachExcel.value = true;
+  try {
+    await downloadFile('/cti/breach-checks/export/excel', {
+      params: {
+        search: breachSearchQuery.value?.trim() || undefined,
+      },
+      defaultFilename: 'kebocoran-email.xlsx',
+      mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    });
+    toast.success('Email breach check history exported successfully.');
+  } catch (err) {
+    toast.error(err?.message || 'Failed to export email breach check history.');
+  } finally {
+    exportingBreachExcel.value = false;
+  }
+};
 
 const showMfaRecommendation = computed(() => {
   const userEmail = (authStore.user?.email || '').toLowerCase().trim();
