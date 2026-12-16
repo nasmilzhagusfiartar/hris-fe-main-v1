@@ -71,19 +71,11 @@ const resetFilters = () => {
   filters.value = {
     status: "pending",
     store_id: "",
-    section: "",
     search: "",
     page: 1,
     row_per_page: 15,
   };
 };
-
-const sectionOptions = [
-  { value: "", label: "All Sections" },
-  { value: "personal_identity", label: "Personal Identity" },
-  { value: "tax_bpjs", label: "Tax & BPJS" },
-  { value: "bank_information", label: "Bank Information" },
-];
 
 // Detail modal state
 const selectedRequest = ref(null);
@@ -307,7 +299,7 @@ onMounted(async () => {
   <div class="space-y-6">
     <!-- Filter Bar -->
     <div class="bg-white border border-[#DCDEDD] rounded-[20px] p-4 sm:p-5">
-      <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
         <div class="relative">
           <Search class="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
           <input
@@ -336,15 +328,6 @@ onMounted(async () => {
           <option value="">All Locations</option>
           <option v-for="s in stores" :key="s.id" :value="String(s.id)">
             {{ s.name }}
-          </option>
-        </select>
-
-        <select
-          v-model="filters.section"
-          class="w-full px-3.5 py-2.5 border border-[#DCDEDD] rounded-[12px] text-sm bg-white focus:border-[#0C51D9] focus:outline-none"
-        >
-          <option v-for="sec in sectionOptions" :key="sec.value" :value="sec.value">
-            {{ sec.label }}
           </option>
         </select>
       </div>
