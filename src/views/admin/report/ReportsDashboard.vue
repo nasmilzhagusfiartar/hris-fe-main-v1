@@ -19,6 +19,20 @@ const authStore = useAuthStore();
 const toast = useToastStore();
 
 const stores = ref([]);
+const vendors = ref([]);
+
+const vendorOptions = computed(() =>
+  (vendors.value || []).map((v) => ({
+    value: v,
+    label: v,
+  }))
+);
+
+const employmentFilterOptions = [
+  { value: "", label: "All Employees" },
+  { value: "internal", label: "Internal" },
+  { value: "vendor", label: "Vendor" },
+];
 
 const canExportAttendance = computed(() => can("report-export"));
 const canExportEmployees = computed(() => can("employee-export"));
@@ -56,6 +70,8 @@ const attendanceFilters = ref({
   start_date: toYmdLocal(_thirtyDaysAgo),
   end_date: toYmdLocal(_today),
   store_id: "",
+  employment_type: "",
+  vendor_name: "",
 });
 
 const attendanceRangeError = computed(() => {
@@ -138,6 +154,12 @@ const exportAttendance = (format) => {
   if (attendanceFilters.value.store_id) {
     params.store_id = Number(attendanceFilters.value.store_id);
   }
+  if (attendanceFilters.value.employment_type) {
+    params.employment_type = attendanceFilters.value.employment_type;
+  }
+  if (attendanceFilters.value.employment_type === "vendor" && attendanceFilters.value.vendor_name) {
+    params.vendor_name = attendanceFilters.value.vendor_name;
+  }
   runExport(
     `attendance-${format}`,
     "/reports/attendance/export",
@@ -191,6 +213,18 @@ onMounted(async () => {
         })
         .catch(() => {
           stores.value = [];
+        })
+    );
+  }
+  if (canExportAttendance.value) {
+    tasks.push(
+      axiosInstance
+        .get("/options/vendors")
+        .then((res) => {
+          vendors.value = Array.isArray(res.data?.data) ? res.data.data : [];
+        })
+        .catch(() => {
+          vendors.value = [];
         })
     );
   }
@@ -271,6 +305,27 @@ onMounted(async () => {
                 :options="storeOptions"
                 placeholder="All Locations"
                 aria-label="Filter attendance location"
+              />
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-gray-600 mb-1">Employment</label>
+              <FilterSelect
+                v-model="attendanceFilters.employment_type"
+                :options="employmentFilterOptions"
+                placeholder="All Employees"
+                aria-label="Filter attendance employment type"
+                @update:modelValue="(val) => { if (val !== 'vendor') attendanceFilters.vendor_name = ''; }"
+              />
+            </div>
+
+            <div v-if="attendanceFilters.employment_type === 'vendor'">
+              <label class="block text-xs font-semibold text-gray-600 mb-1">Vendor Name</label>
+              <FilterSelect
+                v-model="attendanceFilters.vendor_name"
+                :options="vendorOptions"
+                placeholder="All Vendors"
+                aria-label="Filter attendance vendor name"
               />
             </div>
 
