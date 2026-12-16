@@ -138,7 +138,7 @@ const submitLeaveRequest = async () => {
     showSuccessModal.value = true;
 
     closeLeaveRequestModal();
-    await fetchMyLeaveRequests();
+    await Promise.all([fetchMyLeaveRequests(), fetchStatistics()]);
   } catch (error) {
     const respErrors = error?.response?.data?.errors;
     const firstFieldError =

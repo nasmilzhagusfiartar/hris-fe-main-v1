@@ -29,20 +29,23 @@ const leaveBalanceDisplay = computed(() =>
 
 <template>
   <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-6">
-    <!-- This Month Attendance -->
+    <!-- Current 16–15 Period Attendance -->
     <div
       class="bg-white border border-[#DCDEDD] rounded-[16px] sm:rounded-[20px] hover:border-[#0C51D9] hover:border-2 transition-all duration-300 p-3.5 sm:p-5"
     >
       <div class="flex items-start sm:items-center justify-between gap-2">
         <div class="min-w-0">
           <p class="text-brand-dark text-xs sm:text-sm font-medium truncate">
-            This Month
+            Present (16–15)
           </p>
           <p class="text-brand-dark text-xl sm:text-2xl font-extrabold leading-tight my-1">
-            {{ statistics.present_days ?? 0 }}/{{ statistics.total_days ?? 0 }}
+            {{ statistics.present_days ?? 0 }}
+            <span class="text-sm font-semibold text-brand-light">
+              {{ (statistics.present_days ?? 0) === 1 ? "day" : "days" }}
+            </span>
           </p>
-          <p class="text-success text-[11px] sm:text-xs font-medium">
-            Days present
+          <p class="text-success text-[11px] sm:text-xs font-medium truncate" :title="statistics.period_label">
+            {{ statistics.period_label || "Current 16–15 period" }}
           </p>
         </div>
         <div

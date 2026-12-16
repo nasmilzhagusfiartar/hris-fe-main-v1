@@ -2,6 +2,7 @@
 import { ref, inject, onMounted } from "vue";
 import { useRouter, useRoute } from "vue-router";
 import { useEmployeeStore } from "@/stores/employee";
+import { useAuthStore } from "@/stores/auth";
 import { handleError } from "@/helpers/errorHelper";
 import { parseSalaryToInt, formatSalaryDisplay } from "@/utils/salaryFormat";
 import { useToastStore } from "@/stores/toast";
@@ -18,6 +19,7 @@ import ConfirmationModal from "@/components/common/ConfirmationModal.vue";
 const router = useRouter();
 const route = useRoute();
 const employeeStore = useEmployeeStore();
+const authStore = useAuthStore();
 const toast = useToastStore();
 const { loading } = storeToRefs(employeeStore);
 const formError = ref<any>(null);
@@ -485,6 +487,14 @@ const handleSubmit = async (skipInactiveConfirm = false) => {
     const employeeId = route.params.id as string;
     formError.value = null;
     await employeeStore.updateEmployee(employeeId, formData);
+    // Refresh authenticated user header/profile if editing self
+    if (
+      Number(employeeId) === Number(authStore.user?.employee_profile?.id) ||
+      (step1Data.value.email &&
+        step1Data.value.email.toLowerCase() === (authStore.user?.email || "").toLowerCase())
+    ) {
+      await authStore.checkAuth();
+    }
     toast.success("Employee updated successfully.");
 
     // Redirect to employee list on success

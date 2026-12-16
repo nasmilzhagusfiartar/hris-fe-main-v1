@@ -754,7 +754,7 @@ onMounted(() => {
               {{ formatDate(employee.job_information?.start_date) }}
             </span>
           </div>
-          <div class="flex justify-between items-center">
+          <div v-if="canIncludeSalary" class="flex justify-between items-center">
             <span class="text-brand-light text-base">Monthly Salary</span>
             <span class="text-brand-dark text-base font-medium">
               {{ formatCurrency(employee.job_information?.monthly_salary) }}
@@ -765,9 +765,12 @@ onMounted(() => {
     </div>
 
     <!-- Information Cards Row 4 -->
-    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+    <div
+      class="grid grid-cols-1 gap-6 mb-6"
+      :class="canIncludeSalary || employee.bank_information?.bank_name || employee.bank_information?.account_number ? 'lg:grid-cols-2' : ''"
+    >
       <!-- Administrative Information -->
-      <div class="bg-white border border-[#DCDEDD] rounded-[16px] p-6">
+      <div class="bg-white border border-[#DCDEDD] rounded-[16px] p-6 h-full">
         <div class="flex items-center gap-3 mb-4">
           <div
             class="w-12 h-12 bg-orange-50 rounded-[12px] flex items-center justify-center"
@@ -793,8 +796,11 @@ onMounted(() => {
         </div>
       </div>
 
-      <!-- Bank Information -->
-      <div class="bg-white border border-[#DCDEDD] rounded-[16px] p-6">
+      <!-- Bank Information (hidden for roles without access when empty) -->
+      <div
+        v-if="canIncludeSalary || employee.bank_information?.bank_name || employee.bank_information?.account_number"
+        class="bg-white border border-[#DCDEDD] rounded-[16px] p-6 h-full"
+      >
         <div class="flex items-center gap-3 mb-4">
           <div
             class="w-12 h-12 bg-cyan-50 rounded-[12px] flex items-center justify-center"
