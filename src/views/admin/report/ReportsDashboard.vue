@@ -147,7 +147,7 @@ const exportAttendance = (format) => {
   );
 };
 
-const exportEmployees = (format) => {
+const exportEmployees = () => {
   const params = {
     status: employeeFilters.value.status || "active",
   };
@@ -155,10 +155,10 @@ const exportEmployees = (format) => {
     params.store_id = Number(employeeFilters.value.store_id);
   }
   runExport(
-    `employees-${format}`,
+    "employees-xlsx",
     "/reports/employees/export",
     params,
-    format,
+    "xlsx",
     "employee-data"
   );
 };
@@ -348,26 +348,16 @@ onMounted(async () => {
           </div>
         </div>
 
-        <div class="grid grid-cols-2 gap-2.5 pt-2 border-t border-gray-100">
+        <div class="pt-2 border-t border-gray-100">
           <button
             type="button"
             :disabled="Boolean(exportingKey)"
-            @click="exportEmployees('xlsx')"
-            class="inline-flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-[12px] border border-emerald-600 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 text-sm font-semibold transition-colors disabled:opacity-50 cursor-pointer"
+            @click="exportEmployees()"
+            class="w-full inline-flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-[12px] border border-emerald-600 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 text-sm font-semibold transition-colors disabled:opacity-50 cursor-pointer"
           >
             <Loader2 v-if="exportingKey === 'employees-xlsx'" class="w-4 h-4 animate-spin" />
             <FileSpreadsheet v-else class="w-4 h-4" />
-            <span>Excel</span>
-          </button>
-          <button
-            type="button"
-            :disabled="Boolean(exportingKey)"
-            @click="exportEmployees('pdf')"
-            class="inline-flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-[12px] border border-[#2151A0] blue-gradient blue-btn-shadow text-white hover:brightness-110 text-sm font-semibold transition-all disabled:opacity-50 cursor-pointer"
-          >
-            <Loader2 v-if="exportingKey === 'employees-pdf'" class="w-4 h-4 animate-spin" />
-            <Download v-else class="w-4 h-4" />
-            <span>PDF</span>
+            <span>Export Excel</span>
           </button>
         </div>
       </div>

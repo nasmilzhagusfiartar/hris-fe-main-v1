@@ -29,7 +29,6 @@ import {
   X,
   RefreshCw,
   AlertTriangle,
-  FileText,
   FileSpreadsheet,
   Loader2,
   LogIn,
@@ -364,33 +363,28 @@ const handleKeydown = (e) => {
 
 const exportingFormat = ref(null);
 
-const exportReport = async (format = "pdf") => {
+const exportReport = async () => {
   if (exportingFormat.value) return;
-  exportingFormat.value = format;
+  exportingFormat.value = "xlsx";
 
   try {
-    const ext = format === "xlsx" ? "xlsx" : "pdf";
     await downloadFile("/cti/audit-logs/export", {
       params: {
-        format: ext,
+        format: "xlsx",
         activity_type: activityFilter.value || undefined,
         search: searchQuery.value.trim() || undefined,
         start_date: startDate.value || undefined,
         end_date: endDate.value || undefined,
       },
-      defaultFilename: `audit-log-report.${ext}`,
+      defaultFilename: "audit-log-report.xlsx",
       mimeType:
-        ext === "xlsx"
-          ? "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-          : "application/pdf",
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
     });
 
-    toastStore.success(
-      `Laporan audit (${ext.toUpperCase()}) berhasil diunduh.`
-    );
+    toastStore.success("Laporan audit (XLSX) berhasil diunduh.");
   } catch (err) {
     toastStore.error(
-      err?.message || `Gagal mengexport laporan audit (${format.toUpperCase()}).`
+      err?.message || "Gagal mengexport laporan audit (XLSX)."
     );
   } finally {
     exportingFormat.value = null;
@@ -444,18 +438,7 @@ onBeforeUnmount(() => {
 
         <button
           type="button"
-          @click="exportReport('pdf')"
-          :disabled="Boolean(exportingFormat) || loading"
-          class="inline-flex items-center gap-2 px-4 py-2.5 min-h-[40px] rounded-[12px] text-sm font-semibold text-white bg-[#0C51D9] hover:bg-blue-700 transition-all shadow-sm disabled:opacity-60"
-        >
-          <Loader2 v-if="exportingFormat === 'pdf'" class="w-4 h-4 animate-spin" />
-          <FileText v-else class="w-4 h-4" />
-          <span>Export PDF</span>
-        </button>
-
-        <button
-          type="button"
-          @click="exportReport('xlsx')"
+          @click="exportReport()"
           :disabled="Boolean(exportingFormat) || loading"
           class="inline-flex items-center gap-2 px-4 py-2.5 min-h-[40px] rounded-[12px] text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700 transition-all shadow-sm disabled:opacity-60"
         >
