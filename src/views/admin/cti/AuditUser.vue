@@ -1,6 +1,6 @@
 <script setup>
 import { ref, computed, watch, onMounted, onBeforeUnmount } from "vue";
-import { useRoute } from "vue-router";
+import { useRoute, useRouter } from "vue-router";
 import { useI18n } from "vue-i18n";
 import { useAuthStore } from "@/stores/auth";
 import { useToastStore } from "@/stores/toast";
@@ -45,6 +45,7 @@ import {
 
 const { t } = useI18n();
 const route = useRoute();
+const router = useRouter();
 const authStore = useAuthStore();
 const toastStore = useToastStore();
 const activeTimezoneLabel = computed(() => getTimezoneLabel());
@@ -91,10 +92,194 @@ const initialSearchFromRoute = () => {
 
 const searchQuery = ref(initialSearchFromRoute());
 const showQueryHelp = ref(false);
-const startDate = ref("");
-const endDate = ref("");
+const showTimePicker = ref(false);
+const timePickerError = ref("");
+
+const QUICK_RANGES = [
+  { key: "15m", label: "Last 15 minutes", minutes: 15 },
+  { key: "1h", label: "Last 1 hour", minutes: 60 },
+  { key: "24h", label: "Last 24 hours", minutes: 24 * 60 },
+  { key: "7d", label: "Last 7 days", days: 7 },
+  { key: "30d", label: "Last 30 days", days: 30 },
+  { key: "90d", label: "Last 90 days", days: 90 },
+];
+
+const validQuickKeys = QUICK_RANGES.map((r) => r.key);
+const initialRange = (() => {
+  if (typeof route.query.range === "string") {
+    if (validQuickKeys.includes(route.query.range)) return route.query.range;
+    if (route.query.range === "custom" && route.query.start_date && route.query.end_date) {
+      return "custom";
+    }
+  }
+  if (route.query.start_date && route.query.end_date) {
+    return "custom";
+  }
+  return "7d";
+})();
+
+const selectedRange = ref(initialRange);
+const customStart = ref(
+  typeof route.query.start_date === "string" ? route.query.start_date.slice(0, 16) : ""
+);
+const customEnd = ref(
+  typeof route.query.end_date === "string" ? route.query.end_date.slice(0, 16) : ""
+);
+const draftCustomStart = ref(customStart.value);
+const draftCustomEnd = ref(customEnd.value);
+const rangeRefreshTick = ref(0);
 const perPage = ref(15);
 const currentPage = ref(1);
+
+const pad2 = (n) => String(n).padStart(2, "0");
+
+const toWibParts = (date) => {
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Asia/Jakarta",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hour12: false,
+  }).formatToParts(date);
+  const map = Object.fromEntries(parts.map((p) => [p.type, p.value]));
+  return map;
+};
+
+const toWibApiDateTime = (date) => {
+  const p = toWibParts(date);
+  return `${p.year}-${p.month}-${p.day} ${p.hour}:${p.minute}:${p.second}`;
+};
+
+const toWibInputLocal = (date) => {
+  const p = toWibParts(date);
+  return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}`;
+};
+
+const MONTHS_ID = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+
+const formatWibDisplay = (isoOrSql) => {
+  if (!isoOrSql) return "";
+  const m = String(isoOrSql).match(/^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2}))?/);
+  if (!m) return isoOrSql;
+  const [, y, mo, d, hh = "00", mm = "00"] = m;
+  return `${d} ${MONTHS_ID[Number(mo) - 1] || mo} ${y} ${hh}:${mm}`;
+};
+
+const computedRangeBounds = computed(() => {
+  // Touch tick so clicking Refresh recalculates relative ranges
+  void rangeRefreshTick.value;
+  if (selectedRange.value === "custom" && customStart.value && customEnd.value) {
+    return {
+      start_date: customStart.value.replace("T", " "),
+      end_date: customEnd.value.replace("T", " "),
+      label: "Custom",
+    };
+  }
+  const preset = QUICK_RANGES.find((r) => r.key === selectedRange.value) || QUICK_RANGES[3];
+  const now = new Date();
+  let start;
+  if (preset.minutes) {
+    start = new Date(now.getTime() - preset.minutes * 60 * 1000);
+  } else {
+    start = new Date(now.getTime() - (preset.days - 1) * 24 * 60 * 60 * 1000);
+  }
+  return {
+    start_date: preset.minutes ? toWibApiDateTime(start) : `${toWibParts(start).year}-${toWibParts(start).month}-${toWibParts(start).day} 00:00:00`,
+    end_date: toWibApiDateTime(now),
+    label: preset.label,
+  };
+});
+
+const activeRangeButtonLabel = computed(() => {
+  if (selectedRange.value === "custom" && customStart.value && customEnd.value) {
+    return `${formatWibDisplay(customStart.value)} – ${formatWibDisplay(customEnd.value)}`;
+  }
+  return computedRangeBounds.value.label;
+});
+
+const activeDateRangeLabel = computed(() => {
+  const b = computedRangeBounds.value;
+  return `${b.label} · ${formatWibDisplay(b.start_date)} – ${formatWibDisplay(b.end_date)} WIB`;
+});
+
+const syncUrlQuery = () => {
+  const nextQuery = {};
+  if (searchQuery.value.trim()) {
+    nextQuery.q = searchQuery.value.trim();
+  }
+  if (selectedRange.value !== "7d") {
+    nextQuery.range = selectedRange.value;
+  }
+  if (selectedRange.value === "custom" && customStart.value && customEnd.value) {
+    nextQuery.start_date = customStart.value;
+    nextQuery.end_date = customEnd.value;
+  }
+  router.replace({ query: nextQuery }).catch(() => {});
+};
+
+const selectQuickRange = (key) => {
+  selectedRange.value = key;
+  timePickerError.value = "";
+  showTimePicker.value = false;
+  rangeRefreshTick.value += 1;
+  syncUrlQuery();
+  currentPage.value = 1;
+  fetchAuditLogs(1);
+};
+
+const openTimePicker = () => {
+  if (!showTimePicker.value) {
+    if (selectedRange.value === "custom" && customStart.value && customEnd.value) {
+      draftCustomStart.value = customStart.value;
+      draftCustomEnd.value = customEnd.value;
+    } else {
+      const now = new Date();
+      const weekAgo = new Date(now.getTime() - 6 * 24 * 60 * 60 * 1000);
+      draftCustomStart.value = toWibInputLocal(weekAgo);
+      draftCustomEnd.value = toWibInputLocal(now);
+    }
+    timePickerError.value = "";
+  }
+  showTimePicker.value = !showTimePicker.value;
+};
+
+const applyCustomRange = () => {
+  timePickerError.value = "";
+  if (!draftCustomStart.value || !draftCustomEnd.value) {
+    timePickerError.value = "Start and end date/time are required.";
+    return;
+  }
+  const s = new Date(draftCustomStart.value);
+  const e = new Date(draftCustomEnd.value);
+  if (Number.isNaN(s.getTime()) || Number.isNaN(e.getTime())) {
+    timePickerError.value = "Invalid date/time format.";
+    return;
+  }
+  if (e < s) {
+    timePickerError.value = "End time must be after start time.";
+    return;
+  }
+  const diffDays = (e.getTime() - s.getTime()) / (1000 * 60 * 60 * 24);
+  if (diffDays > 90) {
+    timePickerError.value = "Custom range cannot exceed 90 days.";
+    return;
+  }
+  customStart.value = draftCustomStart.value;
+  customEnd.value = draftCustomEnd.value;
+  selectedRange.value = "custom";
+  showTimePicker.value = false;
+  syncUrlQuery();
+  currentPage.value = 1;
+  fetchAuditLogs(1);
+};
+
+const refreshAuditLogs = () => {
+  rangeRefreshTick.value += 1;
+  fetchAuditLogs(currentPage.value);
+};
 
 const QUERY_SYNTAX_FIELDS = [
   "status",
@@ -181,19 +366,6 @@ const toggleExpandRow = (id) => {
   expandedLogIds.value = next;
 };
 
-const activeDateRangeLabel = computed(() => {
-  if (startDate.value && endDate.value) {
-    return `${startDate.value} – ${endDate.value}`;
-  }
-  if (startDate.value) {
-    return `From ${startDate.value}`;
-  }
-  if (endDate.value) {
-    return `Up to ${endDate.value}`;
-  }
-  return "Last 7 days (default)";
-});
-
 const getCategoryBadgeClass = (category) => {
   switch (String(category || "").toLowerCase()) {
     case "auth":
@@ -271,11 +443,7 @@ const currentRawUa = computed(
 );
 
 const hasActiveFilters = computed(() => {
-  return (
-    searchQuery.value.trim() !== "" ||
-    startDate.value !== "" ||
-    endDate.value !== ""
-  );
+  return searchQuery.value.trim() !== "" || selectedRange.value !== "7d";
 });
 
 // Fetch paginated audit logs from backend
@@ -298,11 +466,12 @@ const fetchAuditLogs = async (page = 1) => {
     if (searchQuery.value.trim() !== "") {
       params.q = searchQuery.value.trim();
     }
-    if (startDate.value) {
-      params.start_date = startDate.value;
+    const bounds = computedRangeBounds.value;
+    if (bounds.start_date) {
+      params.start_date = bounds.start_date;
     }
-    if (endDate.value) {
-      params.end_date = endDate.value;
+    if (bounds.end_date) {
+      params.end_date = bounds.end_date;
     }
 
     const response = await axiosInstance.get("/cti/audit-logs", {
@@ -343,20 +512,24 @@ const fetchAuditLogs = async (page = 1) => {
 watch(searchQuery, () => {
   if (debounceTimer) clearTimeout(debounceTimer);
   debounceTimer = setTimeout(() => {
+    syncUrlQuery();
     currentPage.value = 1;
     fetchAuditLogs(1);
   }, 300);
 });
 
-watch([startDate, endDate, perPage], () => {
+watch(perPage, () => {
   currentPage.value = 1;
   fetchAuditLogs(1);
 });
 
 const resetFilters = () => {
   searchQuery.value = "";
-  startDate.value = "";
-  endDate.value = "";
+  selectedRange.value = "7d";
+  customStart.value = "";
+  customEnd.value = "";
+  rangeRefreshTick.value += 1;
+  syncUrlQuery();
   currentPage.value = 1;
   fetchAuditLogs(1);
 };
@@ -499,12 +672,13 @@ const exportReport = async () => {
   exportingFormat.value = "xlsx";
 
   try {
+    const bounds = computedRangeBounds.value;
     await downloadFile("/cti/audit-logs/export", {
       params: {
         format: "xlsx",
         q: searchQuery.value.trim() || undefined,
-        start_date: startDate.value || undefined,
-        end_date: endDate.value || undefined,
+        start_date: bounds.start_date || undefined,
+        end_date: bounds.end_date || undefined,
       },
       defaultFilename: "audit-log-report.xlsx",
       mimeType:
@@ -713,9 +887,9 @@ onBeforeUnmount(() => {
           </div>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-12 gap-3 items-end">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 items-end">
           <!-- Kibana-style Query Search Box -->
-          <div class="sm:col-span-2 xl:col-span-7 relative">
+          <div class="lg:col-span-7 relative">
             <div class="flex items-center justify-between mb-1">
               <label class="block text-xs font-semibold text-gray-600 dark:text-slate-300">
                 Search Query (free text or field:value)
@@ -794,43 +968,108 @@ onBeforeUnmount(() => {
             </div>
           </div>
 
-          <!-- Date Range: Start Date -->
-          <div class="xl:col-span-2">
-            <label class="block text-xs font-semibold text-gray-600 mb-1">
-              Start Date
-            </label>
-            <div class="relative">
-              <input
-                v-model="startDate"
-                type="date"
-                :max="endDate || undefined"
-                class="w-full min-w-[155px] px-3 py-2 text-sm border border-[#DCDEDD] rounded-[12px] bg-white focus:outline-none focus:border-[#0C51D9] focus:ring-2 focus:ring-blue-100 transition-all"
-              />
-            </div>
-          </div>
+          <!-- Kibana-style Single-Button Time Picker + Refresh + Reset -->
+          <div class="lg:col-span-5 flex items-end gap-2 relative">
+            <div class="flex-1 min-w-0 relative">
+              <label class="block text-xs font-semibold text-gray-600 dark:text-slate-300 mb-1">
+                Time Range
+              </label>
+              <button
+                type="button"
+                @click="openTimePicker"
+                class="w-full inline-flex items-center justify-between gap-2 px-3 py-2 text-sm border border-[#DCDEDD] dark:border-slate-700 rounded-[12px] bg-white dark:bg-slate-900 text-gray-900 dark:text-slate-100 hover:border-[#0C51D9] transition-all"
+              >
+                <span class="inline-flex items-center gap-2 truncate">
+                  <Calendar class="w-4 h-4 text-[#0C51D9] shrink-0" />
+                  <span class="font-semibold truncate">{{ activeRangeButtonLabel }}</span>
+                </span>
+                <ChevronDown class="w-4 h-4 text-gray-400 shrink-0" />
+              </button>
 
-          <!-- Date Range: End Date -->
-          <div class="xl:col-span-2">
-            <label class="block text-xs font-semibold text-gray-600 mb-1">
-              End Date
-            </label>
-            <div class="relative">
-              <input
-                v-model="endDate"
-                type="date"
-                :min="startDate || undefined"
-                class="w-full min-w-[155px] px-3 py-2 text-sm border border-[#DCDEDD] rounded-[12px] bg-white focus:outline-none focus:border-[#0C51D9] focus:ring-2 focus:ring-blue-100 transition-all"
-              />
-            </div>
-          </div>
+              <!-- Time Picker Popover -->
+              <div
+                v-if="showTimePicker"
+                class="absolute right-0 mt-1.5 w-full sm:w-[360px] z-30 bg-white dark:bg-slate-900 border border-[#DCDEDD] dark:border-slate-700 rounded-[14px] shadow-xl p-4 text-xs space-y-3"
+              >
+                <div class="flex items-center justify-between">
+                  <span class="font-bold text-gray-900 dark:text-slate-100">Quick Ranges</span>
+                  <button
+                    type="button"
+                    @click="showTimePicker = false"
+                    class="text-gray-400 hover:text-gray-600 dark:hover:text-slate-200"
+                  >
+                    <X class="w-4 h-4" />
+                  </button>
+                </div>
+                <div class="grid grid-cols-2 gap-1.5">
+                  <button
+                    v-for="preset in QUICK_RANGES"
+                    :key="preset.key"
+                    type="button"
+                    @click="selectQuickRange(preset.key)"
+                    class="px-2.5 py-2 rounded-lg text-left font-semibold border transition-colors"
+                    :class="
+                      selectedRange === preset.key
+                        ? 'bg-blue-50 text-[#0C51D9] border-blue-200 dark:bg-blue-950/70 dark:text-blue-300 dark:border-blue-800'
+                        : 'bg-gray-50 text-gray-700 border-gray-200 hover:bg-gray-100 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700 dark:hover:bg-slate-700'
+                    "
+                  >
+                    {{ preset.label }}
+                  </button>
+                </div>
 
-          <!-- Reset Filter Button -->
-          <div class="sm:col-span-2 xl:col-span-1 flex">
+                <div class="pt-3 border-t border-gray-200 dark:border-slate-700 space-y-2.5">
+                  <div class="font-bold text-gray-900 dark:text-slate-100">Custom Range (WIB, max 90 days)</div>
+                  <div class="space-y-2">
+                    <div>
+                      <label class="block text-[11px] font-semibold text-gray-500 dark:text-slate-400 mb-1">Start</label>
+                      <input
+                        v-model="draftCustomStart"
+                        type="datetime-local"
+                        class="w-full px-2.5 py-1.5 text-xs font-mono border border-[#DCDEDD] dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-gray-900 dark:text-slate-100 focus:outline-none focus:border-[#0C51D9]"
+                      />
+                    </div>
+                    <div>
+                      <label class="block text-[11px] font-semibold text-gray-500 dark:text-slate-400 mb-1">End</label>
+                      <input
+                        v-model="draftCustomEnd"
+                        type="datetime-local"
+                        class="w-full px-2.5 py-1.5 text-xs font-mono border border-[#DCDEDD] dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-gray-900 dark:text-slate-100 focus:outline-none focus:border-[#0C51D9]"
+                      />
+                    </div>
+                  </div>
+                  <p v-if="timePickerError" class="text-[11px] font-semibold text-red-600 dark:text-red-400">
+                    {{ timePickerError }}
+                  </p>
+                  <button
+                    type="button"
+                    @click="applyCustomRange"
+                    class="w-full py-2 rounded-lg text-xs font-semibold text-white bg-[#0C51D9] hover:bg-blue-700 transition-colors"
+                  >
+                    Apply Custom Range
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Refresh Button beside Time Picker -->
+            <button
+              type="button"
+              @click="refreshAuditLogs"
+              :disabled="loading"
+              class="inline-flex items-center justify-center p-2.5 min-h-[38px] rounded-[12px] border border-[#DCDEDD] dark:border-slate-700 text-gray-700 dark:text-slate-200 bg-white dark:bg-slate-900 hover:border-[#0C51D9] hover:text-[#0C51D9] transition-all disabled:opacity-50"
+              title="Refresh logs"
+              aria-label="Refresh logs"
+            >
+              <RefreshCw class="w-4 h-4" :class="{ 'animate-spin': loading }" />
+            </button>
+
+            <!-- Reset Filter Button -->
             <button
               type="button"
               @click="resetFilters"
               :disabled="!hasActiveFilters"
-              class="w-full py-2 px-3 text-xs font-semibold rounded-[12px] border border-[#DCDEDD] text-gray-700 bg-gray-50 hover:bg-gray-100 transition-all disabled:opacity-40 disabled:cursor-not-allowed"
+              class="py-2 px-3 min-h-[38px] text-xs font-semibold rounded-[12px] border border-[#DCDEDD] dark:border-slate-700 text-gray-700 dark:text-slate-200 bg-gray-50 dark:bg-slate-800 hover:bg-gray-100 dark:hover:bg-slate-700 transition-all disabled:opacity-40 disabled:cursor-not-allowed"
               title="Reset all filters"
             >
               Reset
