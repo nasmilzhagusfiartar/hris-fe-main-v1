@@ -8,8 +8,6 @@ import { axiosInstance } from "@/plugins/axios";
 import { getImageUrl, handleImageError } from "@/helpers/imageHelper";
 import { getTimezoneLabel } from "@/utils/dateUtils";
 import { downloadFile } from "@/utils/downloadFile";
-import SearchInput from "@/components/common/SearchInput.vue";
-import FilterSelect from "@/components/common/FilterSelect.vue";
 import Pagination from "@/components/common/Pagination.vue";
 import EmptyState from "@/components/common/EmptyState.vue";
 import {
@@ -42,6 +40,7 @@ import {
   User as UserIcon,
   ChevronRight,
   ChevronDown,
+  HelpCircle,
 } from "lucide-vue-next";
 
 const { t } = useI18n();
@@ -70,16 +69,102 @@ const screenRes = ref(`${window.screen.width} × ${window.screen.height}`);
 const rawUserAgent = ref(navigator.userAgent);
 
 // Filter & Pagination Controls
-const searchQuery = ref("");
-const activityFilter = ref(
-  typeof route.query.activity_type === "string" && route.query.activity_type !== "all"
-    ? route.query.activity_type
-    : ""
-);
+const initialSearchFromRoute = () => {
+  const tokens = [];
+  if (typeof route.query.q === "string" && route.query.q.trim()) {
+    tokens.push(route.query.q.trim());
+  } else if (typeof route.query.search === "string" && route.query.search.trim()) {
+    tokens.push(route.query.search.trim());
+  }
+  if (
+    typeof route.query.activity_type === "string" &&
+    route.query.activity_type &&
+    route.query.activity_type !== "all"
+  ) {
+    const token = `category:${route.query.activity_type.toLowerCase()}`;
+    if (!tokens.join(" ").toLowerCase().includes(token)) {
+      tokens.push(token);
+    }
+  }
+  return tokens.join(" ");
+};
+
+const searchQuery = ref(initialSearchFromRoute());
+const showQueryHelp = ref(false);
 const startDate = ref("");
 const endDate = ref("");
 const perPage = ref(15);
 const currentPage = ref(1);
+
+const QUERY_SYNTAX_FIELDS = [
+  "status",
+  "code",
+  "user",
+  "ip",
+  "category",
+  "event",
+  "method",
+];
+
+const queryHelpExamples = [
+  { syntax: "status:failed", desc: "Failed requests (HTTP 4xx/5xx)" },
+  { syntax: "status:success", desc: "Successful requests (HTTP 2xx/3xx)" },
+  { syntax: "code:429", desc: "Exact HTTP status code (e.g. rate limit)" },
+  { syntax: "code:4xx", desc: "HTTP 4xx or 5xx status range" },
+  { syntax: "category:auth", desc: "auth, create, update, delete, export" },
+  { syntax: "user:admin@", desc: "Partial user email" },
+  { syntax: "ip:172.18", desc: "Exact IP or IP prefix" },
+  { syntax: "event:login", desc: "Partial event name" },
+  { syntax: "method:POST", desc: "GET, POST, PUT, PATCH, DELETE" },
+];
+
+const parseQueryTokens = (raw) => {
+  if (!raw || !raw.trim()) return [];
+  const matches = raw.match(/(?:[^\s"]+|"[^"]*")+/g) || [];
+  return matches.map((token, idx) => {
+    const colonIdx = token.indexOf(":");
+    if (colonIdx > 0) {
+      const field = token.slice(0, colonIdx).toLowerCase();
+      const value = token.slice(colonIdx + 1).replace(/^"|"$/g, "");
+      if (QUERY_SYNTAX_FIELDS.includes(field) && value !== "") {
+        return { id: `${idx}-${token}`, raw: token, field, value, isFilter: true };
+      }
+    }
+    return { id: `${idx}-${token}`, raw: token, field: null, value: token, isFilter: false };
+  });
+};
+
+const activeFilterChips = computed(() =>
+  parseQueryTokens(searchQuery.value).filter((t) => t.isFilter)
+);
+
+const appendFilterToken = (field, value) => {
+  if (!value || value === "—" || value === "-") return;
+  const cleanVal = String(value).trim();
+  if (!cleanVal) return;
+  const formatted = /\s/.test(cleanVal) ? `${field}:"${cleanVal}"` : `${field}:${cleanVal}`;
+  const existing = parseQueryTokens(searchQuery.value);
+  const alreadyExists = existing.some(
+    (t) => t.isFilter && t.field === field && t.value.toLowerCase() === cleanVal.toLowerCase()
+  );
+  if (alreadyExists) return;
+  searchQuery.value = searchQuery.value.trim()
+    ? `${searchQuery.value.trim()} ${formatted}`
+    : formatted;
+};
+
+const removeFilterChip = (rawToken) => {
+  const remaining = parseQueryTokens(searchQuery.value)
+    .filter((t) => t.raw !== rawToken)
+    .map((t) => t.raw);
+  searchQuery.value = remaining.join(" ");
+};
+
+const applyExampleQuery = (syntax) => {
+  const [field, ...rest] = syntax.split(":");
+  appendFilterToken(field, rest.join(":"));
+  showQueryHelp.value = false;
+};
 
 // Detail Modal, Inline Expand & Copy Feedback State
 const selectedLog = ref(null);
@@ -144,14 +229,6 @@ const getStatusMeta = (statusCode) => {
 let debounceTimer = null;
 let auditAbortController = null;
 
-const activityOptions = [
-  { value: "create", label: "Create" },
-  { value: "update", label: "Update" },
-  { value: "delete", label: "Delete" },
-  { value: "auth", label: "Authentication" },
-  { value: "export", label: "Export" },
-];
-
 // Current user display helpers
 const currentUserName = computed(
   () => currentSession.value?.user?.name || authStore.user?.name || "N/A"
@@ -196,7 +273,6 @@ const currentRawUa = computed(
 const hasActiveFilters = computed(() => {
   return (
     searchQuery.value.trim() !== "" ||
-    activityFilter.value !== "" ||
     startDate.value !== "" ||
     endDate.value !== ""
   );
@@ -219,11 +295,8 @@ const fetchAuditLogs = async (page = 1) => {
       row_per_page: perPage.value,
     };
 
-    if (activityFilter.value) {
-      params.activity_type = activityFilter.value;
-    }
     if (searchQuery.value.trim() !== "") {
-      params.search = searchQuery.value.trim();
+      params.q = searchQuery.value.trim();
     }
     if (startDate.value) {
       params.start_date = startDate.value;
@@ -275,14 +348,13 @@ watch(searchQuery, () => {
   }, 300);
 });
 
-watch([activityFilter, startDate, endDate, perPage], () => {
+watch([startDate, endDate, perPage], () => {
   currentPage.value = 1;
   fetchAuditLogs(1);
 });
 
 const resetFilters = () => {
   searchQuery.value = "";
-  activityFilter.value = "";
   startDate.value = "";
   endDate.value = "";
   currentPage.value = 1;
@@ -430,8 +502,7 @@ const exportReport = async () => {
     await downloadFile("/cti/audit-logs/export", {
       params: {
         format: "xlsx",
-        activity_type: activityFilter.value || undefined,
-        search: searchQuery.value.trim() || undefined,
+        q: searchQuery.value.trim() || undefined,
         start_date: startDate.value || undefined,
         end_date: endDate.value || undefined,
       },
@@ -643,29 +714,84 @@ onBeforeUnmount(() => {
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-12 gap-3 items-end">
-          <!-- Search User / Email / IP -->
-          <div class="sm:col-span-2 xl:col-span-4">
-            <label class="block text-xs font-semibold text-gray-600 mb-1">
-              Search User / Email / IP Address
-            </label>
-            <SearchInput
-              v-model="searchQuery"
-              placeholder="Type user name, email, or IP..."
-              aria-label="Search audit logs"
-            />
-          </div>
+          <!-- Kibana-style Query Search Box -->
+          <div class="sm:col-span-2 xl:col-span-7 relative">
+            <div class="flex items-center justify-between mb-1">
+              <label class="block text-xs font-semibold text-gray-600 dark:text-slate-300">
+                Search Query (free text or field:value)
+              </label>
+              <button
+                type="button"
+                @click="showQueryHelp = !showQueryHelp"
+                class="inline-flex items-center gap-1 text-[11px] font-semibold text-[#0C51D9] hover:underline"
+                title="Query syntax help"
+              >
+                <HelpCircle class="w-3.5 h-3.5" />
+                <span>Syntax</span>
+              </button>
+            </div>
+            <div class="relative flex items-center">
+              <Search class="w-4 h-4 text-gray-400 absolute left-3 pointer-events-none" />
+              <input
+                v-model="searchQuery"
+                type="text"
+                maxlength="300"
+                placeholder="e.g. status:failed category:auth user:admin@ ip:172.18"
+                aria-label="Search audit logs"
+                class="w-full pl-9 pr-16 py-2 text-sm font-mono border border-[#DCDEDD] dark:border-slate-700 rounded-[12px] bg-white dark:bg-slate-900 text-gray-900 dark:text-slate-100 focus:outline-none focus:border-[#0C51D9] focus:ring-2 focus:ring-blue-100 dark:focus:ring-blue-900/40 transition-all"
+              />
+              <div class="absolute right-2 flex items-center gap-1">
+                <button
+                  v-if="searchQuery"
+                  type="button"
+                  @click="searchQuery = ''"
+                  class="p-1 rounded-md text-gray-400 hover:text-gray-600 dark:hover:text-slate-200"
+                  title="Clear query"
+                >
+                  <X class="w-3.5 h-3.5" />
+                </button>
+                <button
+                  type="button"
+                  @click="showQueryHelp = !showQueryHelp"
+                  class="p-1 rounded-md text-gray-400 hover:text-[#0C51D9]"
+                  title="Show query syntax examples"
+                >
+                  <HelpCircle class="w-4 h-4" />
+                </button>
+              </div>
+            </div>
 
-          <!-- Filter Activity Type -->
-          <div class="sm:col-span-2 xl:col-span-3">
-            <label class="block text-xs font-semibold text-gray-600 mb-1">
-              Activity Type
-            </label>
-            <FilterSelect
-              v-model="activityFilter"
-              :options="activityOptions"
-              placeholder="All Activities"
-              aria-label="Filter by activity type"
-            />
+            <!-- Query Syntax Help Popover -->
+            <div
+              v-if="showQueryHelp"
+              class="absolute left-0 right-0 mt-1.5 z-30 bg-white dark:bg-slate-900 border border-[#DCDEDD] dark:border-slate-700 rounded-[14px] shadow-xl p-4 text-xs"
+            >
+              <div class="flex items-center justify-between mb-2">
+                <span class="font-bold text-gray-900 dark:text-slate-100">Query Syntax Reference (AND separated by space)</span>
+                <button
+                  type="button"
+                  @click="showQueryHelp = false"
+                  class="text-gray-400 hover:text-gray-600 dark:hover:text-slate-200"
+                >
+                  <X class="w-4 h-4" />
+                </button>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                <button
+                  v-for="item in queryHelpExamples"
+                  :key="item.syntax"
+                  type="button"
+                  @click="applyExampleQuery(item.syntax)"
+                  class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-gray-50 dark:bg-slate-800 hover:bg-blue-50 dark:hover:bg-slate-700 text-left transition-colors"
+                >
+                  <code class="font-mono font-semibold text-[#0C51D9] dark:text-blue-400">{{ item.syntax }}</code>
+                  <span class="text-[11px] text-gray-500 dark:text-slate-400 truncate">{{ item.desc }}</span>
+                </button>
+              </div>
+              <p class="mt-2.5 text-[11px] text-gray-500 dark:text-slate-400">
+                Example: <code class="font-mono text-gray-800 dark:text-slate-200">status:failed category:auth user:admin@</code>. You can also click any email, IP, category, or status in the table to add it as a filter.
+              </p>
+            </div>
           </div>
 
           <!-- Date Range: Start Date -->
@@ -710,6 +836,26 @@ onBeforeUnmount(() => {
               Reset
             </button>
           </div>
+        </div>
+
+        <!-- Active Filter Chips -->
+        <div v-if="activeFilterChips.length > 0" class="flex flex-wrap items-center gap-1.5">
+          <span class="text-[11px] font-semibold text-gray-500 dark:text-slate-400 mr-1">Active filters:</span>
+          <span
+            v-for="chip in activeFilterChips"
+            :key="chip.id"
+            class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-mono bg-blue-50 text-[#0C51D9] border border-blue-200 dark:bg-blue-950/60 dark:text-blue-300 dark:border-blue-800"
+          >
+            <span class="font-semibold">{{ chip.field }}:</span><span>{{ chip.value }}</span>
+            <button
+              type="button"
+              @click="removeFilterChip(chip.raw)"
+              class="ml-0.5 hover:text-red-600 dark:hover:text-red-400"
+              :aria-label="`Remove ${chip.raw}`"
+            >
+              <X class="w-3 h-3" />
+            </button>
+          </span>
         </div>
       </div>
 
@@ -880,11 +1026,20 @@ onBeforeUnmount(() => {
                     <!-- 2. User (email only, System if empty, Deleted badge) -->
                     <td class="py-2 px-3 align-middle max-w-[220px]">
                       <div class="flex items-center gap-1.5 min-w-0">
-                        <span
-                          class="font-mono text-[11px] text-gray-800 dark:text-slate-200 truncate"
-                          :title="log.user?.email || 'System'"
+                        <button
+                          v-if="log.user?.email && log.user.email !== '-'"
+                          type="button"
+                          @click.stop="appendFilterToken('user', log.user.email)"
+                          class="font-mono text-[11px] text-gray-800 dark:text-slate-200 hover:text-[#0C51D9] dark:hover:text-blue-400 hover:underline truncate text-left"
+                          :title="`Filter by user:${log.user.email}`"
                         >
-                          {{ log.user?.email && log.user.email !== "-" ? log.user.email : "System" }}
+                          {{ log.user.email }}
+                        </button>
+                        <span
+                          v-else
+                          class="font-mono text-[11px] text-gray-500 dark:text-slate-400"
+                        >
+                          System
                         </span>
                         <span
                           v-if="log.user?.is_deleted"
@@ -898,12 +1053,15 @@ onBeforeUnmount(() => {
                     <!-- 3. Event ([CATEGORY] + readable event name) -->
                     <td class="py-2 px-3 align-middle">
                       <div class="flex items-center gap-2 min-w-0">
-                        <span
-                          class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide border shrink-0"
+                        <button
+                          type="button"
+                          @click.stop="appendFilterToken('category', (log.category || log.activity?.category || '').toLowerCase())"
+                          class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide border shrink-0 hover:opacity-80 transition-opacity"
                           :class="getCategoryBadgeClass(log.category || log.activity?.category)"
+                          :title="`Filter by category:${(log.category || log.activity?.category || 'event').toLowerCase()}`"
                         >
                           {{ log.category || log.activity?.category || "event" }}
-                        </span>
+                        </button>
                         <span
                           class="font-semibold text-gray-900 dark:text-slate-100 truncate"
                           :title="log.activity?.label || log.event"
@@ -916,9 +1074,16 @@ onBeforeUnmount(() => {
                     <!-- 4. IP + AbuseIPDB / VT links -->
                     <td class="py-2 px-3 align-middle whitespace-nowrap">
                       <div class="inline-flex items-center gap-1">
-                        <span class="font-mono text-[11px] text-gray-700 dark:text-slate-300">
-                          {{ log.ip_address || "—" }}
-                        </span>
+                        <button
+                          v-if="log.ip_address"
+                          type="button"
+                          @click.stop="appendFilterToken('ip', log.ip_address)"
+                          class="font-mono text-[11px] text-gray-700 dark:text-slate-300 hover:text-[#0C51D9] dark:hover:text-blue-400 hover:underline"
+                          :title="`Filter by ip:${log.ip_address}`"
+                        >
+                          {{ log.ip_address }}
+                        </button>
+                        <span v-else class="font-mono text-[11px] text-gray-400">—</span>
                         <template v-if="log.ip_reputation_links">
                           <a
                             :href="log.ip_reputation_links.abuseipdb"
@@ -946,12 +1111,17 @@ onBeforeUnmount(() => {
 
                     <!-- 5. Status (Success/Failed · HTTP code) -->
                     <td class="py-2 px-3 align-middle whitespace-nowrap text-right">
-                      <span
-                        class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold border font-mono"
+                      <button
+                        v-if="log.request?.status_code"
+                        type="button"
+                        @click.stop="appendFilterToken('status', Number(log.request.status_code) >= 400 ? 'failed' : 'success')"
+                        class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold border font-mono hover:opacity-80 transition-opacity"
                         :class="getStatusMeta(log.request?.status_code).cls"
+                        :title="`Filter by status:${Number(log.request.status_code) >= 400 ? 'failed' : 'success'}`"
                       >
                         {{ getStatusMeta(log.request?.status_code).label }}
-                      </span>
+                      </button>
+                      <span v-else class="font-mono text-[10px] text-gray-400">—</span>
                     </td>
                   </tr>
 
