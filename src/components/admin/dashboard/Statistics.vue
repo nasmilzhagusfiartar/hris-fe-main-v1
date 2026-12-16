@@ -62,22 +62,8 @@ const goToAttendance = () => {
 };
 
 const goToPendingApprovals = () => {
-  const leaves = pendingApprovals.value.leave_requests ?? 0;
-  const changes = pendingApprovals.value.change_requests ?? 0;
-
-  if (canSeeLeaveApprovals.value && canReviewProfileChanges.value) {
-    if (changes > leaves) {
-      router.push({ name: "admin.profile-change-requests" });
-    } else {
-      router.push({ name: "admin.leave-requests", query: { status: "pending" } });
-    }
-    return;
-  }
-
-  if (canSeeLeaveApprovals.value) {
-    router.push({ name: "admin.leave-requests", query: { status: "pending" } });
-  } else if (canReviewProfileChanges.value) {
-    router.push({ name: "admin.profile-change-requests" });
+  if (canViewApprovals.value) {
+    router.push({ name: "admin.approvals" });
   }
 };
 
@@ -178,7 +164,7 @@ const goToOngoingProjects = () => {
       <div class="flex flex-wrap items-center gap-2 mt-2 text-xs">
         <RouterLink
           v-if="canSeeLeaveApprovals"
-          :to="{ name: 'admin.leave-requests', query: { status: 'pending' } }"
+          :to="{ name: 'admin.approvals', query: { tab: 'leave', status: 'pending' } }"
           @click.stop
           class="font-semibold text-[#0C51D9] hover:underline"
         >
@@ -190,7 +176,7 @@ const goToOngoingProjects = () => {
         >&bull;</span>
         <RouterLink
           v-if="canReviewProfileChanges"
-          :to="{ name: 'admin.profile-change-requests' }"
+          :to="{ name: 'admin.approvals', query: { tab: 'changes', status: 'pending' } }"
           @click.stop
           class="font-semibold text-[#0C51D9] hover:underline"
         >

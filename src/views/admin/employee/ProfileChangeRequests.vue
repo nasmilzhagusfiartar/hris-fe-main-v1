@@ -1,5 +1,6 @@
 <script setup>
 import { ref, computed, onMounted, watch } from "vue";
+import { useRoute } from "vue-router";
 import { storeToRefs } from "pinia";
 import { debounce } from "lodash";
 import {
@@ -27,10 +28,18 @@ import { getImageUrl, handleImageError } from "@/helpers/imageHelper";
 import Pagination from "@/components/common/Pagination.vue";
 import EmptyState from "@/components/common/EmptyState.vue";
 
+const route = useRoute();
 const pcrStore = useProfileChangeRequestStore();
 const storeStore = useStoreStore();
 const authStore = useAuthStore();
 const toast = useToastStore();
+
+const validStatuses = new Set(["all", "pending", "approved", "rejected", "cancelled"]);
+const initialStatus = (() => {
+  const raw = Array.isArray(route.query.status) ? route.query.status[0] : route.query.status;
+  const lower = String(raw || "").toLowerCase().trim();
+  return validStatuses.has(lower) ? lower : "pending";
+})();
 
 const isOwnRequest = (req) => {
   const myId = Number(authStore.user?.id || 0);
@@ -42,7 +51,7 @@ const { adminRequests, adminMeta, loading, error, submitting, rejectReasons } = 
 const { stores } = storeToRefs(storeStore);
 
 const filters = ref({
-  status: "pending",
+  status: initialStatus,
   store_id: "",
   section: "",
   search: "",

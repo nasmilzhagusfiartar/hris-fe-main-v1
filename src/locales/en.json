@@ -234,6 +234,7 @@
       "admin_employees_detail": { "title": "Employee Details", "subtitle": "View employee profile" },
       "admin_employees_success": { "title": "Employee Created", "subtitle": "Employee has been added" },
       "admin_profile-change-requests": { "title": "Change Requests", "subtitle": "Review and approve employee biodata change requests" },
+      "admin_approvals": { "title": "Approvals", "subtitle": "Review and approve pending employee requests" },
       "admin_attendances": { "title": "Attendance", "subtitle": "Review clock in/out records" },
       "admin_leave-requests": { "title": "Leave Requests", "subtitle": "Review and approve employee leave requests" },
       "admin_projects": { "title": "Projects", "subtitle": "Manage store events and projects" },

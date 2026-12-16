@@ -39,6 +39,21 @@ const leaveRequestStore = useLeaveRequestStore();
 const { pendingCount: pendingChangeRequestsCount } = storeToRefs(pcrStore);
 const { pendingCount: pendingLeaveRequestsCount } = storeToRefs(leaveRequestStore);
 
+const canAccessApprovals = computed(() =>
+  canOneOf(["leave-request-list", "leave-request-approve", "profile-change-review"])
+);
+
+const totalPendingApprovalsCount = computed(() => {
+  let total = 0;
+  if (canOneOf(["leave-request-list", "leave-request-approve"])) {
+    total += Number(pendingLeaveRequestsCount.value || 0);
+  }
+  if (can("profile-change-review")) {
+    total += Number(pendingChangeRequestsCount.value || 0);
+  }
+  return total;
+});
+
 onMounted(() => {
   if (can("profile-change-review")) {
     pcrStore.fetchPendingCount();
@@ -338,43 +353,6 @@ const portalSubtitle = computed(() => {
             </span>
           </RouterLink>
 
-          <!-- Profile Change Requests (HR Head Office / Admin / Super-Admin only) -->
-          <RouterLink
-            v-if="can('profile-change-review')"
-            :to="{ name: 'admin.profile-change-requests' }"
-            class="nav-link border border-[#DCDEDD] rounded-[20px] hover:border-[#0C51D9] hover:border-2 focus:bg-white transition-all duration-300"
-            :class="{
-              'nav-link-active': $route.name === 'admin.profile-change-requests',
-            }"
-            @click="onNavigate"
-          >
-            <FileCheck2Icon
-              class="w-5 h-5 text-gray-600"
-              :class="{
-                'text-white': $route.name === 'admin.profile-change-requests',
-              }"
-            />
-            <span
-              class="text-brand-dark text-base font-medium flex-1"
-              :class="{
-                'text-brand-white': $route.name === 'admin.profile-change-requests',
-              }"
-            >
-              Change Requests
-            </span>
-            <span
-              v-if="pendingChangeRequestsCount > 0"
-              class="px-2 py-0.5 rounded-full text-xs font-bold shrink-0"
-              :class="
-                $route.name === 'admin.profile-change-requests'
-                  ? 'bg-white text-[#0C51D9]'
-                  : 'bg-amber-100 text-amber-800'
-              "
-            >
-              {{ pendingChangeRequestsCount }}
-            </span>
-          </RouterLink>
-
           <!-- Attendance Management -->
           <RouterLink
             v-if="can('attendance-menu') || isManager || isHr"
@@ -401,40 +379,51 @@ const portalSubtitle = computed(() => {
             </span>
           </RouterLink>
 
-          <!-- Leave Requests (Manager, HR, Admin) -->
+          <!-- Approvals (Leave Requests + Change Requests; Manager, HR, Admin) -->
           <RouterLink
-            v-if="canOneOf(['leave-request-list', 'leave-request-approve'])"
-            :to="{ name: 'admin.leave-requests', query: { status: 'pending' } }"
+            v-if="canAccessApprovals"
+            :to="{ name: 'admin.approvals' }"
             class="nav-link border border-[#DCDEDD] rounded-[20px] hover:border-[#0C51D9] hover:border-2 focus:bg-white transition-all duration-300"
             :class="{
-              'nav-link-active': $route.name === 'admin.leave-requests',
+              'nav-link-active':
+                $route.name === 'admin.approvals' ||
+                $route.name === 'admin.leave-requests' ||
+                $route.name === 'admin.profile-change-requests',
             }"
             @click="onNavigate"
           >
-            <CalendarClockIcon
+            <FileCheck2Icon
               class="w-5 h-5 text-gray-600"
               :class="{
-                'text-white': $route.name === 'admin.leave-requests',
+                'text-white':
+                  $route.name === 'admin.approvals' ||
+                  $route.name === 'admin.leave-requests' ||
+                  $route.name === 'admin.profile-change-requests',
               }"
             />
             <span
               class="text-brand-dark text-base font-medium flex-1"
               :class="{
-                'text-brand-white': $route.name === 'admin.leave-requests',
+                'text-brand-white':
+                  $route.name === 'admin.approvals' ||
+                  $route.name === 'admin.leave-requests' ||
+                  $route.name === 'admin.profile-change-requests',
               }"
             >
-              Leave Requests
+              Approvals
             </span>
             <span
-              v-if="pendingLeaveRequestsCount > 0"
+              v-if="totalPendingApprovalsCount > 0"
               class="px-2 py-0.5 rounded-full text-xs font-bold shrink-0"
               :class="
-                $route.name === 'admin.leave-requests'
+                $route.name === 'admin.approvals' ||
+                $route.name === 'admin.leave-requests' ||
+                $route.name === 'admin.profile-change-requests'
                   ? 'bg-white text-[#0C51D9]'
                   : 'bg-amber-100 text-amber-800'
               "
             >
-              {{ pendingLeaveRequestsCount }}
+              {{ totalPendingApprovalsCount }}
             </span>
           </RouterLink>
 

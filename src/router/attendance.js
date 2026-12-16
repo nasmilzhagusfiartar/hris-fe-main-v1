@@ -11,7 +11,10 @@ export default [
     {
         path: 'leave-requests',
         name: 'admin.leave-requests',
-        component: () => import('@/views/admin/leave/LeaveRequestList.vue'),
+        redirect: (to) => ({
+            name: 'admin.approvals',
+            query: { ...to.query, tab: 'leave' },
+        }),
         meta: {
             requiresAuth: true,
             permission: ['leave-request-list', 'leave-request-approve'],

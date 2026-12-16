@@ -93,6 +93,9 @@ export function getPageSubtitle(pageKey, can = defaultCan, canOneOf = defaultCan
         ? "Review daily attendance records and monitor team presence"
         : "View daily attendance records";
 
+    case "admin_approvals":
+      return "Review and approve pending employee requests";
+
     case "admin_leave-requests":
       return canApproveLeave
         ? "Review and approve employee leave requests"

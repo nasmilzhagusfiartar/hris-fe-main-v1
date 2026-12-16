@@ -438,7 +438,7 @@ onMounted(async () => {
         </div>
       </div>
       <RouterLink
-        :to="{ name: 'admin.leave-requests', query: { status: 'pending' } }"
+        :to="{ name: 'admin.approvals', query: { tab: 'leave', status: 'pending' } }"
         class="inline-flex items-center gap-1.5 px-4 py-2 rounded-[10px] border border-[#0C51D9] text-[#0C51D9] text-xs font-semibold hover:bg-blue-50 transition-colors"
       >
         View all &rarr;

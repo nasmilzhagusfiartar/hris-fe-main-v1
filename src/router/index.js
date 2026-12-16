@@ -87,9 +87,21 @@ const router = createRouter({
           },
         },
         {
+          path: 'approvals',
+          name: 'admin.approvals',
+          component: () => import('@/views/admin/approvals/ApprovalsPage.vue'),
+          meta: {
+            requiresAuth: true,
+            permission: ['leave-request-list', 'leave-request-approve', 'profile-change-review'],
+          },
+        },
+        {
           path: 'profile-change-requests',
           name: 'admin.profile-change-requests',
-          component: () => import('@/views/admin/employee/ProfileChangeRequests.vue'),
+          redirect: (to) => ({
+            name: 'admin.approvals',
+            query: { ...to.query, tab: 'changes' },
+          }),
           meta: {
             requiresAuth: true,
             permission: 'profile-change-review',
