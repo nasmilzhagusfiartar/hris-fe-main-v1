@@ -427,9 +427,10 @@ onMounted(async () => {
                 <button
                   type="button"
                   @click="openDetail(req)"
-                  class="px-3.5 py-1.5 rounded-[10px] border border-[#0C51D9] text-[#0C51D9] text-xs font-semibold hover:bg-blue-50 cursor-pointer"
+                  class="px-3.5 py-1.5 rounded-[10px] border border-[#0C51D9] text-[#0C51D9] text-xs font-semibold hover:bg-blue-50 inline-flex items-center gap-1.5 cursor-pointer"
                 >
-                  {{ req.status === "pending" ? "Review" : "View" }}
+                  <Eye class="w-3.5 h-3.5" />
+                  Review
                 </button>
               </td>
             </tr>

@@ -5,8 +5,7 @@ import { storeToRefs } from "pinia";
 import { debounce } from "lodash";
 import {
   CalendarClock,
-  Check,
-  X,
+  Eye,
   RotateCcw,
 } from "lucide-vue-next";
 import { useLeaveRequestStore } from "@/stores/leaveRequest";
@@ -26,7 +25,7 @@ import SearchInput from "@/components/common/SearchInput.vue";
 import FilterSelect from "@/components/common/FilterSelect.vue";
 import Pagination from "@/components/common/Pagination.vue";
 import EmptyState from "@/components/common/EmptyState.vue";
-import LeaveDecisionModal from "@/components/admin/leave/LeaveDecisionModal.vue";
+import LeaveReviewModal from "@/components/admin/leave/LeaveReviewModal.vue";
 
 const route = useRoute();
 const router = useRouter();
@@ -165,43 +164,49 @@ const handlePerPageChange = (perPage) => {
   loadList();
 };
 
-// Decision Modal
-const decisionModalOpen = ref(false);
-const decisionMode = ref("approve");
+// Review Modal
+const reviewModalOpen = ref(false);
 const selectedRequest = ref(null);
 const processingAction = ref(false);
 
-const openDecisionModal = (req, mode) => {
+const openReviewModal = (req) => {
   selectedRequest.value = req;
-  decisionMode.value = mode;
-  decisionModalOpen.value = true;
+  reviewModalOpen.value = true;
 };
 
-const closeDecisionModal = () => {
+const closeReviewModal = () => {
   if (processingAction.value) return;
-  decisionModalOpen.value = false;
+  reviewModalOpen.value = false;
   selectedRequest.value = null;
 };
 
-const confirmDecision = async () => {
+const handleApprove = async (note) => {
   if (!selectedRequest.value) return;
   processingAction.value = true;
   try {
-    if (decisionMode.value === "approve") {
-      await leaveRequestStore.approveLeaveRequest(selectedRequest.value.id);
-      toast.success("Leave request approved.");
-    } else {
-      await leaveRequestStore.rejectLeaveRequest(selectedRequest.value.id);
-      toast.success("Leave request rejected.");
-    }
-    decisionModalOpen.value = false;
+    await leaveRequestStore.approveLeaveRequest(selectedRequest.value.id, note);
+    toast.success("Leave request approved.");
+    reviewModalOpen.value = false;
     selectedRequest.value = null;
     await Promise.all([loadList(), leaveRequestStore.fetchPendingCount()]);
   } catch (err) {
-    const msg =
-      err?.response?.data?.message ||
-      `Failed to ${decisionMode.value} leave request.`;
-    toast.error(msg);
+    toast.error(err?.response?.data?.message || "Failed to approve leave request.");
+  } finally {
+    processingAction.value = false;
+  }
+};
+
+const handleReject = async (reason) => {
+  if (!selectedRequest.value) return;
+  processingAction.value = true;
+  try {
+    await leaveRequestStore.rejectLeaveRequest(selectedRequest.value.id, reason);
+    toast.success("Leave request rejected.");
+    reviewModalOpen.value = false;
+    selectedRequest.value = null;
+    await Promise.all([loadList(), leaveRequestStore.fetchPendingCount()]);
+  } catch (err) {
+    toast.error(err?.response?.data?.message || "Failed to reject leave request.");
   } finally {
     processingAction.value = false;
   }
@@ -406,25 +411,14 @@ onMounted(async () => {
                 {{ formatDateTimeWib(req.created_at) }}
               </td>
               <td class="px-5 py-3.5 text-right whitespace-nowrap">
-                <div v-if="req.can_decide" class="inline-flex items-center gap-2">
-                  <button
-                    type="button"
-                    @click="openDecisionModal(req, 'approve')"
-                    class="px-3 py-1.5 rounded-[8px] bg-green-600 hover:bg-green-700 text-white text-xs font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer"
-                  >
-                    <Check class="w-3.5 h-3.5" />
-                    Approve
-                  </button>
-                  <button
-                    type="button"
-                    @click="openDecisionModal(req, 'reject')"
-                    class="px-3 py-1.5 rounded-[8px] border border-red-200 bg-red-50 hover:bg-red-100 text-red-700 text-xs font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer"
-                  >
-                    <X class="w-3.5 h-3.5" />
-                    Reject
-                  </button>
-                </div>
-                <span v-else class="text-xs text-gray-400">—</span>
+                <button
+                  type="button"
+                  @click="openReviewModal(req)"
+                  class="px-3.5 py-1.5 rounded-[10px] border border-[#0C51D9] text-[#0C51D9] text-xs font-semibold hover:bg-blue-50 inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                >
+                  <Eye class="w-3.5 h-3.5" />
+                  Review
+                </button>
               </td>
             </tr>
           </tbody>
@@ -442,13 +436,13 @@ onMounted(async () => {
       </div>
     </div>
 
-    <LeaveDecisionModal
-      :open="decisionModalOpen"
-      :mode="decisionMode"
+    <LeaveReviewModal
+      :open="reviewModalOpen"
       :leave-request="selectedRequest"
       :processing="processingAction"
-      @close="closeDecisionModal"
-      @confirm="confirmDecision"
+      @close="closeReviewModal"
+      @approve="handleApprove"
+      @reject="handleReject"
     />
   </div>
 </template>

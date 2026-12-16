@@ -143,10 +143,11 @@ export const useLeaveRequestStore = defineStore("leaveRequest", {
       }
     },
 
-    async approveLeaveRequest(id) {
+    async approveLeaveRequest(id, note = "") {
       this.error = null;
       try {
-        const response = await axiosInstance.post(`leave-requests/approve/${id}`);
+        const payload = note && note.trim() ? { note: note.trim() } : {};
+        const response = await axiosInstance.post(`leave-requests/approve/${id}`, payload);
         this.success = response.data.message;
         return response.data.data;
       } catch (error) {
@@ -155,10 +156,12 @@ export const useLeaveRequestStore = defineStore("leaveRequest", {
       }
     },
 
-    async rejectLeaveRequest(id) {
+    async rejectLeaveRequest(id, reason) {
       this.error = null;
       try {
-        const response = await axiosInstance.post(`leave-requests/reject/${id}`);
+        const response = await axiosInstance.post(`leave-requests/reject/${id}`, {
+          reason: typeof reason === "string" ? reason.trim() : "",
+        });
         this.success = response.data.message;
         return response.data.data;
       } catch (error) {

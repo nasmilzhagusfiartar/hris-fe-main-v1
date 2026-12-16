@@ -441,6 +441,20 @@ onMounted(async () => {
                   formatRequestDate(request.created_at)
                 }}</span>
               </div>
+              <div
+                v-if="request.decision_note"
+                class="mt-2 p-2.5 rounded-[10px] text-xs"
+                :class="
+                  request.status === 'rejected'
+                    ? 'bg-red-50 border border-red-200 text-red-800'
+                    : 'bg-emerald-50 border border-emerald-200 text-emerald-800'
+                "
+              >
+                <span class="font-semibold">
+                  {{ request.status === "rejected" ? "Rejection Reason:" : "Approver Note:" }}
+                </span>
+                {{ request.decision_note }}
+              </div>
             </div>
 
             <button
@@ -839,6 +853,37 @@ onMounted(async () => {
                       <span class="text-brand-dark text-base font-medium">{{
                         formatRequestDateLong(selectedLeaveRequest.created_at)
                       }}</span>
+                    </div>
+                  </div>
+
+                  <!-- Decision Note / Rejection Reason -->
+                  <div v-if="selectedLeaveRequest.decision_note">
+                    <label
+                      class="block text-brand-dark text-base font-semibold mb-2"
+                    >
+                      {{
+                        selectedLeaveRequest.status === "rejected"
+                          ? "Rejection Reason"
+                          : "Decision Note"
+                      }}
+                    </label>
+                    <div
+                      class="p-4 rounded-[12px] border"
+                      :class="
+                        selectedLeaveRequest.status === 'rejected'
+                          ? 'bg-red-50 border-red-200 text-red-900'
+                          : 'bg-emerald-50 border-emerald-200 text-emerald-900'
+                      "
+                    >
+                      <p class="text-sm leading-relaxed whitespace-pre-line">
+                        {{ selectedLeaveRequest.decision_note }}
+                      </p>
+                      <p
+                        v-if="selectedLeaveRequest.decided_by?.name"
+                        class="text-xs opacity-75 mt-2"
+                      >
+                        By {{ selectedLeaveRequest.decided_by.name }}
+                      </p>
                     </div>
                   </div>
                 </div>
