@@ -63,8 +63,8 @@ export function getPageSubtitle(pageKey, can = defaultCan, canOneOf = defaultCan
 
     case "admin_projects":
       return canManageProjects
-        ? "Manage projects and tasks"
-        : "View projects and tasks assigned to you";
+        ? "Manage store events and projects"
+        : "View store events and projects assigned to you";
 
     case "admin_projects_detail":
       return canManageProjects
