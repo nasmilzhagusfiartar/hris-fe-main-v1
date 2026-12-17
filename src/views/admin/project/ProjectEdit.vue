@@ -59,34 +59,12 @@ const form = ref({
   status: "planned",
   start_date: "",
   end_date: "",
-  description: "",
-  photo: null,
-  photo_url: "",
-  budget: "",
-  target_sales: "",
   project_leader_id: "",
   member_ids: [],
   member_duties: {},
 });
 
-const projectPhotoInput = ref(null);
 const memberSearch = ref("");
-const SALES_ELIGIBLE_TYPES = [
-  "event_exhibition",
-  "promo_campaign",
-  "store_opening",
-];
-const supportsSalesTarget = computed(() =>
-  SALES_ELIGIBLE_TYPES.includes(form.value.type)
-);
-const formattingBudget = ref(false);
-const formattingTargetSales = ref(false);
-
-const formatRupiahInput = (value) => {
-  const digits = String(value ?? "").replace(/[^0-9]/g, "");
-  if (!digits) return "";
-  return new Intl.NumberFormat("id-ID").format(parseInt(digits, 10));
-};
 
 const storeOptions = computed(() =>
   stores.value.map((s) => ({
@@ -201,32 +179,6 @@ watch(
   }
 );
 
-watch(
-  () => form.value.budget,
-  (val) => {
-    if (formattingBudget.value) return;
-    const formatted = formatSalaryDisplay(val);
-    if (formatted !== val) {
-      formattingBudget.value = true;
-      form.value.budget = formatted;
-      formattingBudget.value = false;
-    }
-  }
-);
-
-watch(
-  () => form.value.target_sales,
-  (val) => {
-    if (formattingTargetSales.value) return;
-    const formatted = formatSalaryDisplay(val);
-    if (formatted !== val) {
-      formattingTargetSales.value = true;
-      form.value.target_sales = formatted;
-      formattingTargetSales.value = false;
-    }
-  }
-);
-
 const handleSubmit = async () => {
   if (!form.value.store_id) {
     toast.error("Please select a project location.", "Validation");
@@ -243,12 +195,6 @@ const handleSubmit = async () => {
     }
   }
 
-  const budgetVal = String(form.value.budget ?? "").trim() !== ""
-    ? parseSalaryToInt(form.value.budget)
-    : null;
-  const targetSalesVal = supportsSalesTarget.value && String(form.value.target_sales ?? "").trim() !== ""
-    ? parseSalaryToInt(form.value.target_sales)
-    : null;
   const payload = {
     store_id: Number(form.value.store_id),
     name: form.value.name,
@@ -258,8 +204,6 @@ const handleSubmit = async () => {
     status: form.value.status,
     start_date: form.value.start_date,
     end_date: form.value.end_date || null,
-    budget: budgetVal,
-    target_sales: targetSalesVal,
     project_leader_id: form.value.project_leader_id
       ? Number(form.value.project_leader_id)
       : null,
@@ -305,14 +249,6 @@ onMounted(async () => {
     status: project.status || "planned",
     start_date: project.start_date ? String(project.start_date).slice(0, 10) : "",
     end_date: project.end_date ? String(project.end_date).slice(0, 10) : "",
-    budget:
-      project.budget !== undefined && project.budget !== null
-        ? formatSalaryDisplay(project.budget)
-        : "",
-    target_sales:
-      project.target_sales !== undefined && project.target_sales !== null
-        ? formatSalaryDisplay(project.target_sales)
-        : "",
     project_leader_id: project.leader?.id ? String(project.leader.id) : "",
     member_ids: (project.members || [])
       .map((m) => Number(m.employee_id || m.employee?.id))

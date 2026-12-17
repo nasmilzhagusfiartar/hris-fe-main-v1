@@ -73,7 +73,6 @@ const step1Data = ref({
   bpjs_employment_number: "",
   phone: "",
   date_of_birth: "",
-  hobby: "",
   place_of_birth: "",
   gender: "",
   marital_status: "",
@@ -106,11 +105,7 @@ const step1Data = ref({
 // Form data for Step 2
 const step2Data = ref({
   job_title: "",
-  team_id: "",
-  team_name: "",
-  department: "",
   store_id: "",
-  years_experience: "",
   status: "",
   employment_type: "",
   vendor_name: "",
@@ -118,13 +113,11 @@ const step2Data = ref({
   start_date: "",
   end_date: "",
   monthly_salary: "",
-  skill_level: "",
   work_experiences: [] as any[],
   bank_name: "bca",
   account_number: "",
   account_holder_name: "",
   bank_branch: "",
-  account_type: "",
   role: "",
 });
 
@@ -134,8 +127,6 @@ const step3Data = ref({
   emergency_contact_relationship: "",
   emergency_contact_phone: "",
   emergency_contact_email: "",
-  additional_notes: "",
-  preferred_language: "",
 });
 
 const normalizeRupiah = (value: any) => {
@@ -179,7 +170,6 @@ const loadEmployeeData = async () => {
         : [];
       step1Data.value.phone = employee.phone || "";
       step1Data.value.date_of_birth = employee.date_of_birth || "";
-      step1Data.value.hobby = employee.hobby || "";
       step1Data.value.place_of_birth = employee.place_of_birth || "";
       step1Data.value.gender = employee.gender || "";
       step1Data.value.address = employee.address || "";
@@ -214,15 +204,9 @@ const loadEmployeeData = async () => {
 
       // Step 2 - Job Information & Bank Information
       step2Data.value.job_title = employee.job_information?.job_title || "";
-      step2Data.value.team_id = employee.job_information?.team_id || "";
-      step2Data.value.department = employee.job_information?.department_id
-        ? String(employee.job_information.department_id)
-        : employee.job_information?.department || "";
       step2Data.value.store_id = employee.job_information?.store_id
         ? String(employee.job_information.store_id)
         : "";
-      step2Data.value.years_experience =
-        employee.job_information?.years_experience || "";
       step2Data.value.status = employee.job_information?.status || "";
       step2Data.value.employment_type =
         employee.job_information?.employment_type || "";
@@ -240,7 +224,6 @@ const loadEmployeeData = async () => {
       originalMonthlySalary.value = loadedSalaryInt;
       step2Data.value.monthly_salary =
         loadedSalaryInt !== null ? formatSalaryDisplay(loadedSalaryInt) : "";
-      step2Data.value.skill_level = employee.job_information?.skill_level || "";
       step2Data.value.work_experiences = Array.isArray(employee.work_experiences)
         ? employee.work_experiences.map((exp: any) => ({
             id: exp.id,
@@ -259,8 +242,6 @@ const loadEmployeeData = async () => {
         employee.bank_information?.account_holder_name || "";
       step2Data.value.bank_branch =
         employee.bank_information?.bank_branch || "";
-      step2Data.value.account_type =
-        employee.bank_information?.account_type || "";
       step2Data.value.role = employee.user?.roles?.[0] || "";
 
       // Step 3 - Emergency Contact
@@ -275,8 +256,6 @@ const loadEmployeeData = async () => {
         step3Data.value.emergency_contact_phone = contact.phone || "";
         step3Data.value.emergency_contact_email = contact.email || "";
       }
-      step3Data.value.preferred_language = employee.preferred_language || "";
-      step3Data.value.additional_notes = employee.additional_notes || "";
     }
   } catch (err) {
     console.error("Error loading employee data:", err);
@@ -356,7 +335,6 @@ const handleSubmit = async (skipInactiveConfirm = false) => {
       });
     formData.append("phone", step1Data.value.phone);
     formData.append("date_of_birth", step1Data.value.date_of_birth);
-    formData.append("hobby", step1Data.value.hobby);
     formData.append("place_of_birth", step1Data.value.place_of_birth);
     formData.append("gender", step1Data.value.gender);
     formData.append("address", step1Data.value.address);
@@ -369,21 +347,8 @@ const handleSubmit = async (skipInactiveConfirm = false) => {
 
     // Step 2 data (Job Information & Bank Information)
     formData.append("job_title", step2Data.value.job_title);
-    if (step2Data.value.team_id) {
-      formData.append("team_id", step2Data.value.team_id);
-    }
-    if (step2Data.value.department) {
-      if (/^\d+$/.test(String(step2Data.value.department))) {
-        formData.append("department_id", String(step2Data.value.department));
-      } else {
-        formData.append("department", step2Data.value.department);
-      }
-    }
     if (step2Data.value.store_id) {
       formData.append("store_id", step2Data.value.store_id);
-    }
-    if (step2Data.value.years_experience !== "" && step2Data.value.years_experience !== null && step2Data.value.years_experience !== undefined) {
-      formData.append("years_experience", String(step2Data.value.years_experience));
     }
     formData.append("status", step2Data.value.status);
     formData.append("employment_type", step2Data.value.employment_type);
@@ -402,10 +367,6 @@ const handleSubmit = async (skipInactiveConfirm = false) => {
     if (originalMonthlySalary.value === null || parsedSalary !== originalMonthlySalary.value) {
       formData.append("monthly_salary", String(parsedSalary));
     }
-    if (step2Data.value.skill_level) {
-      formData.append("skill_level", step2Data.value.skill_level);
-    }
-
     // Work Experiences (optional)
     const validExperiences = (step2Data.value.work_experiences || []).filter(
       (exp: any) => exp.company_name?.trim() || exp.position?.trim()
@@ -480,9 +441,6 @@ const handleSubmit = async (skipInactiveConfirm = false) => {
         step3Data.value.emergency_contact_email
       );
     }
-
-    formData.append("preferred_language", step3Data.value.preferred_language);
-    formData.append("additional_notes", step3Data.value.additional_notes);
 
     const employeeId = route.params.id as string;
     formError.value = null;

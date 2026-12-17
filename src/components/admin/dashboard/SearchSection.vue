@@ -156,13 +156,13 @@ const menuCatalog = computed(() => {
       permission: "payroll-menu",
     },
     {
-      id: "menu-brand-protection",
-      title: getPageTitleOverride("admin_cti_brand-protection", can) || "Email Breach",
-      subtitle: `Cyber Threat Intel • ${getPageSubtitle("admin_cti_brand-protection", can, canOneOf)}`,
+      id: "menu-email-breach",
+      title: getPageTitleOverride("admin_cti_email-breach", can) || "Email Breach",
+      subtitle: `Cyber Threat Intel • ${getPageSubtitle("admin_cti_email-breach", can, canOneOf)}`,
       keywords: hasBrandProtection
         ? ["brand protection", "cti", "breach", "typosquatting", "ssl", "dns", "email"]
         : ["email breach", "breach", "email", "cti"],
-      route: { name: "admin.cti.brand-protection" },
+      route: { name: "admin.cti.email-breach" },
       permissionAny: ["cti.brand-protection.view", "cti.email-breach.check-any", "cti.email-breach.check-own", "cti-menu"],
     },
     {

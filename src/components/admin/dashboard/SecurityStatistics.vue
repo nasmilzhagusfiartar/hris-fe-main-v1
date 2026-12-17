@@ -233,7 +233,7 @@ onMounted(() => {
             </p>
           </div>
           <RouterLink
-            :to="{ name: 'admin.cti.brand-protection' }"
+            :to="{ name: 'admin.cti.email-breach' }"
             class="inline-flex items-center gap-1 text-xs font-semibold text-[#0C51D9] hover:underline"
           >
             <span>Open Brand Protection</span>

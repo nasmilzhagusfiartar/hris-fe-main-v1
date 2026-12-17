@@ -654,24 +654,24 @@ const portalSubtitle = computed(() => {
         <h3 class="section-title">{{ t("nav.sections.cti") }}</h3>
         <div class="space-y-2">
           <RouterLink
-            :to="{ name: 'admin.cti.brand-protection' }"
+            :to="{ name: 'admin.cti.email-breach' }"
             class="nav-link border border-[#DCDEDD] rounded-[20px] hover:border-[#0C51D9] hover:border-2 focus:bg-white transition-all duration-300"
             :class="{
-              'nav-link-active': $route.name === 'admin.cti.brand-protection',
+              'nav-link-active': $route.name === 'admin.cti.email-breach',
             }"
             @click="onNavigate"
           >
             <ShieldCheckIcon
               class="w-5 h-5 text-gray-600"
               :class="{
-                'text-white': $route.name === 'admin.cti.brand-protection',
+                'text-white': $route.name === 'admin.cti.email-breach',
               }"
             />
             <span
               class="text-brand-dark text-base font-medium"
               :class="{
                 'text-brand-white':
-                  $route.name === 'admin.cti.brand-protection',
+                  $route.name === 'admin.cti.email-breach',
               }"
             >
               {{ FEATURES.brandProtection && hasFullCtiAccess ? t("nav.brandProtection") : t("nav.emailBreach") }}

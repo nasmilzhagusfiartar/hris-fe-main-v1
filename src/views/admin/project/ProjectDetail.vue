@@ -75,31 +75,6 @@ const showCancelModal = ref(false);
 const cancelReason = ref("");
 const cancelError = ref("");
 
-// Inline description edit for Finished / Cancelled projects (owner only)
-const editingDescription = ref(false);
-const descriptionDraft = ref("");
-
-const openEditDescription = () => {
-  descriptionDraft.value = project.value?.description || "";
-  editingDescription.value = true;
-};
-
-const saveDescriptionOnly = async () => {
-  actionLoading.value = true;
-  try {
-    const updated = await updateProject(id, { description: descriptionDraft.value });
-    if (updated) {
-      project.value = updated;
-      editingDescription.value = false;
-      toast.success("Project description updated.");
-    }
-  } catch (err) {
-    toast.error(err?.response?.data?.message || "Failed to update description.");
-  } finally {
-    actionLoading.value = false;
-  }
-};
-
 const openFinishModal = () => {
   finishError.value = "";
   showFinishModal.value = true;
@@ -189,10 +164,7 @@ const handleFetchProject = async () => {
   }
 };
 
-const aboutParagraphs = computed(() => {
-  if (!project.value.description) return [];
-  return project.value.description.split("\n\n").map((p) => p.trim());
-});
+
 
 const hasBudgetAccess = computed(
   () =>

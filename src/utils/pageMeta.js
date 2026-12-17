@@ -10,7 +10,7 @@ import { FEATURES } from "@/config/features";
  * Resolve permission-aware title override (returns null to keep default i18n title).
  */
 export function getPageTitleOverride(pageKey, can = defaultCan) {
-  if (pageKey === "admin_cti_brand-protection") {
+  if (pageKey === "admin_cti_email-breach" || pageKey === "admin_cti_brand-protection") {
     return FEATURES.brandProtection && can("cti.brand-protection.view")
       ? "Brand Protection"
       : "Email Breach";
@@ -53,6 +53,7 @@ export function getPageSubtitle(pageKey, can = defaultCan, canOneOf = defaultCan
       }
       return "Track your daily attendance, leave requests, and personal tasks";
 
+    case "admin_cti_email-breach":
     case "admin_cti_brand-protection":
       return hasBrandProtection
         ? "Monitor domains, SSL, DNS, and Email Breach"

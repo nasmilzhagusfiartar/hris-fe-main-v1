@@ -6,13 +6,17 @@ export default [
     },
     children: [
       {
-        path: 'brand-protection',
-        name: 'admin.cti.brand-protection',
-        component: () => import('@/views/admin/cti/BrandProtection.vue'),
+        path: 'email-breach',
+        name: 'admin.cti.email-breach',
+        component: () => import('@/views/admin/cti/EmailBreach.vue'),
         meta: {
           requiresAuth: true,
           permission: 'cti-menu',
         },
+      },
+      {
+        path: 'brand-protection',
+        redirect: { name: 'admin.cti.email-breach' },
       },
       {
         path: 'audit-user',

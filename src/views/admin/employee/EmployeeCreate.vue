@@ -51,7 +51,6 @@ const initialStep1 = () => ({
   bpjs_employment_number: "",
   phone: "",
   date_of_birth: "",
-  hobby: "",
   place_of_birth: "",
   gender: "",
   marital_status: "",
@@ -83,24 +82,18 @@ const initialStep1 = () => ({
 
 const initialStep2 = () => ({
   job_title: "",
-  team_id: route.query.team_id ? String(route.query.team_id) : "",
-  team_name: "",
-  department: "",
   store_id: route.query.store_id ? String(route.query.store_id) : "",
-  years_experience: "",
   status: "",
   employment_type: "",
   vendor_name: "",
   work_location: "",
   start_date: "",
   monthly_salary: "",
-  skill_level: "",
   work_experiences: [] as any[],
   bank_name: "bca",
   account_number: "",
   account_holder_name: "",
   bank_branch: "",
-  account_type: "",
   role: "",
 });
 
@@ -109,8 +102,6 @@ const initialStep3 = () => ({
   emergency_contact_relationship: "",
   emergency_contact_phone: "",
   emergency_contact_email: "",
-  additional_notes: "",
-  preferred_language: "",
 });
 
 // Form data for Steps
@@ -395,14 +386,12 @@ const validateStep = (step: number): boolean => {
       [
         "job_title",
         "role",
-        "years_experience",
         "status",
         "employment_type",
         "vendor_name",
         "work_location",
         "start_date",
         "monthly_salary",
-        "skill_level",
         "bank_name",
         "account_number",
         "account_holder_name",
@@ -550,7 +539,6 @@ const handleSubmit = async () => {
     formData.append("identity_number", step1Data.value.identity_number);
     formData.append("phone", step1Data.value.phone);
     formData.append("date_of_birth", step1Data.value.date_of_birth);
-    if (step1Data.value.hobby) formData.append("hobby", step1Data.value.hobby);
     formData.append("place_of_birth", step1Data.value.place_of_birth);
     formData.append("gender", step1Data.value.gender);
     formData.append("address", step1Data.value.address);
@@ -563,25 +551,8 @@ const handleSubmit = async () => {
 
     // Step 2 data (Job Information & Bank Information)
     formData.append("job_title", step2Data.value.job_title);
-    if (step2Data.value.team_id) {
-      formData.append("team_id", step2Data.value.team_id);
-    }
-    if (step2Data.value.department) {
-      if (/^\d+$/.test(String(step2Data.value.department))) {
-        formData.append("department_id", String(step2Data.value.department));
-      } else {
-        formData.append("department", step2Data.value.department);
-      }
-    }
     if (step2Data.value.store_id) {
       formData.append("store_id", step2Data.value.store_id);
-    }
-    if (
-      step2Data.value.years_experience !== "" &&
-      step2Data.value.years_experience !== null &&
-      step2Data.value.years_experience !== undefined
-    ) {
-      formData.append("years_experience", String(step2Data.value.years_experience));
     }
     formData.append("status", step2Data.value.status);
     formData.append("employment_type", step2Data.value.employment_type);
@@ -598,9 +569,6 @@ const handleSubmit = async () => {
       "monthly_salary",
       String(normalizedSalary)
     );
-    if (step2Data.value.skill_level) {
-      formData.append("skill_level", step2Data.value.skill_level);
-    }
     formData.append("bank_name", step2Data.value.bank_name || "bca");
     formData.append("account_number", step2Data.value.account_number);
     formData.append(
@@ -609,9 +577,6 @@ const handleSubmit = async () => {
     );
     if (step2Data.value.bank_branch) {
       formData.append("bank_branch", step2Data.value.bank_branch);
-    }
-    if (step2Data.value.account_type) {
-      formData.append("account_type", step2Data.value.account_type);
     }
     formData.append("roles[]", step2Data.value.role);
 
@@ -701,13 +666,6 @@ const handleSubmit = async () => {
         "emergency_contacts[0][email]",
         step3Data.value.emergency_contact_email
       );
-    }
-
-    if (step3Data.value.preferred_language) {
-      formData.append("preferred_language", step3Data.value.preferred_language);
-    }
-    if (step3Data.value.additional_notes) {
-      formData.append("additional_notes", step3Data.value.additional_notes);
     }
 
     await employeeStore.createEmployee(formData);

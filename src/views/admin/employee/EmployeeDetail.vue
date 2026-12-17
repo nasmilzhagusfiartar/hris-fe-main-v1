@@ -982,10 +982,6 @@ onMounted(() => {
           </span>
         </div>
         <div class="flex justify-between py-2 border-b border-gray-100">
-          <span class="text-brand-light">Tax Status (PTKP)</span>
-          <span class="font-bold text-blue-700">{{ employee.tax_status || "-" }}</span>
-        </div>
-        <div class="flex justify-between py-2 border-b border-gray-100">
           <span class="text-brand-light">Nationality</span>
           <span class="font-semibold text-brand-dark">{{ employee.nationality || "Indonesia" }}</span>
         </div>
