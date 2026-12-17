@@ -72,16 +72,19 @@ export const useAttendanceStore = defineStore("attendance", {
             this.error = null;
 
             try {
-                const data = {
-                    check_in_lat: payload.check_in_lat,
-                    check_in_long: payload.check_in_long,
-                };
-
+                const formData = new FormData();
+                formData.append('check_in_lat', String(payload.check_in_lat));
+                formData.append('check_in_long', String(payload.check_in_long));
+                if (payload.photo) {
+                    formData.append('photo', payload.photo, 'selfie-in.jpg');
+                }
                 if (payload.notes) {
-                    data.notes = payload.notes;
+                    formData.append('notes', payload.notes);
                 }
 
-                const response = await axiosInstance.post('attendances/check-in', data);
+                const response = await axiosInstance.post('attendances/check-in', formData, {
+                    headers: { 'Content-Type': 'multipart/form-data' },
+                });
 
                 this.todayAttendance = response.data.data;
 
@@ -95,16 +98,19 @@ export const useAttendanceStore = defineStore("attendance", {
             this.loading = true;
 
             try {
-                const data = {
-                    check_out_lat: payload.check_out_lat,
-                    check_out_long: payload.check_out_long,
-                };
-
+                const formData = new FormData();
+                formData.append('check_out_lat', String(payload.check_out_lat));
+                formData.append('check_out_long', String(payload.check_out_long));
+                if (payload.photo) {
+                    formData.append('photo', payload.photo, 'selfie-out.jpg');
+                }
                 if (payload.notes) {
-                    data.notes = payload.notes;
+                    formData.append('notes', payload.notes);
                 }
 
-                const response = await axiosInstance.post('attendances/check-out', data);
+                const response = await axiosInstance.post('attendances/check-out', formData, {
+                    headers: { 'Content-Type': 'multipart/form-data' },
+                });
 
                 this.todayAttendance = response.data.data;
 

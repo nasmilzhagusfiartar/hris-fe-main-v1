@@ -34,6 +34,8 @@ const currentTime = ref("");
 const currentDate = ref("");
 const currentStream = ref(null);
 const capturedPhotoData = ref(null);
+const capturedPhotoBlob = ref(null);
+const cameraError = ref("");
 const currentLocation = ref(null);
 const locationStatus = ref("default");
 const locationName = ref("Location not detected");
@@ -73,11 +75,11 @@ const isCompleted = computed(() => {
 });
 
 const canCheckIn = computed(() => {
-  return currentLocation.value && !isAlreadyCheckedIn.value;
+  return Boolean(currentLocation.value && capturedPhotoBlob.value && !isAlreadyCheckedIn.value);
 });
 
 const canCheckOut = computed(() => {
-  return currentLocation.value && isCheckedIn.value;
+  return Boolean(currentLocation.value && capturedPhotoBlob.value && isCheckedIn.value);
 });
 
 const checkInTime = computed(() => {
@@ -230,49 +232,100 @@ const reverseGeocode = async (lat, lng) => {
   }
 };
 
-// Camera functions
+const stopCamera = () => {
+  if (currentStream.value) {
+    currentStream.value.getTracks().forEach((track) => track.stop());
+    currentStream.value = null;
+  }
+  const video = document.getElementById("webcamPreview");
+  if (video) {
+    video.srcObject = null;
+  }
+};
+
+// Camera functions (front camera only, no gallery upload allowed)
 const startCamera = async () => {
+  cameraError.value = "";
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    cameraError.value =
+      "Camera API is not supported in this browser. Please use a modern browser over HTTPS or localhost.";
+    return;
+  }
+
   try {
     const stream = await navigator.mediaDevices.getUserMedia({
       video: {
-        width: { ideal: 1280 },
-        height: { ideal: 720 },
+        facingMode: "user",
+        width: { ideal: 640 },
+        height: { ideal: 480 },
       },
+      audio: false,
     });
 
     currentStream.value = stream;
     const video = document.getElementById("webcamPreview");
-    video.srcObject = stream;
+    if (video) {
+      video.srcObject = stream;
+    }
   } catch (error) {
     console.error("Error accessing camera:", error);
-    toast.error("Unable to access camera. Please check permissions and try again.");
+    if (error?.name === "NotAllowedError" || error?.name === "PermissionDeniedError") {
+      cameraError.value =
+        "Camera permission denied. Click the lock/camera icon in your browser address bar, set Camera to 'Allow', then reload and try again.";
+    } else if (error?.name === "NotFoundError" || error?.name === "DevicesNotFoundError") {
+      cameraError.value =
+        "No front camera was detected on this device. A live camera selfie is required to clock in or out.";
+    } else {
+      cameraError.value =
+        "Unable to access camera. Close other apps using the camera, check browser permissions, and try again.";
+    }
+    toast.error("Camera access is required for attendance selfie.");
   }
 };
 
 const capturePhoto = () => {
   const video = document.getElementById("webcamPreview");
   const canvas = document.getElementById("photoCanvas");
+  if (!video || !canvas || !video.videoWidth || !video.videoHeight) return;
 
-  canvas.width = video.videoWidth;
-  canvas.height = video.videoHeight;
+  // Compress client-side: max width 640px, JPEG quality 0.7
+  const MAX_WIDTH = 640;
+  const srcW = video.videoWidth;
+  const srcH = video.videoHeight;
+  const dstW = srcW > MAX_WIDTH ? MAX_WIDTH : srcW;
+  const dstH = srcW > MAX_WIDTH ? Math.round((srcH / srcW) * MAX_WIDTH) : srcH;
+
+  canvas.width = dstW;
+  canvas.height = dstH;
 
   const ctx = canvas.getContext("2d");
-  ctx.drawImage(video, 0, 0);
+  ctx.drawImage(video, 0, 0, dstW, dstH);
 
-  capturedPhotoData.value = canvas.toDataURL("image/jpeg", 0.8);
-
-  if (currentStream.value) {
-    currentStream.value.getTracks().forEach((track) => track.stop());
-    currentStream.value = null;
-  }
+  canvas.toBlob(
+    (blob) => {
+      if (!blob) {
+        toast.error("Failed to capture selfie photo. Please try again.");
+        return;
+      }
+      if (capturedPhotoData.value && capturedPhotoData.value.startsWith("blob:")) {
+        URL.revokeObjectURL(capturedPhotoData.value);
+      }
+      capturedPhotoBlob.value = blob;
+      capturedPhotoData.value = URL.createObjectURL(blob);
+      stopCamera();
+    },
+    "image/jpeg",
+    0.7
+  );
 };
 
 const retakePhoto = () => {
-  capturedPhotoData.value = null;
-  if (currentStream.value) {
-    currentStream.value.getTracks().forEach((track) => track.stop());
-    currentStream.value = null;
+  if (capturedPhotoData.value && capturedPhotoData.value.startsWith("blob:")) {
+    URL.revokeObjectURL(capturedPhotoData.value);
   }
+  capturedPhotoData.value = null;
+  capturedPhotoBlob.value = null;
+  stopCamera();
 };
 
 // Attendance actions
@@ -295,10 +348,20 @@ const handleCheckIn = async () => {
     return;
   }
 
+  if (!capturedPhotoBlob.value) {
+    showFeedback(
+      "warning",
+      "Selfie Photo Required",
+      "Please start the front camera and take a live selfie photo before clocking in."
+    );
+    return;
+  }
+
   try {
     await checkIn({
       check_in_lat: currentLocation.value.latitude,
       check_in_long: currentLocation.value.longitude,
+      photo: capturedPhotoBlob.value,
     });
 
     showFeedback(
@@ -340,10 +403,20 @@ const handleCheckOut = async () => {
     return;
   }
 
+  if (!capturedPhotoBlob.value) {
+    showFeedback(
+      "warning",
+      "Selfie Photo Required",
+      "Please start the front camera and take a live selfie photo before clocking out."
+    );
+    return;
+  }
+
   try {
     await checkOut({
       check_out_lat: currentLocation.value.latitude,
       check_out_long: currentLocation.value.longitude,
+      photo: capturedPhotoBlob.value,
     });
 
     showFeedback(
@@ -386,9 +459,7 @@ onMounted(async () => {
 
 onUnmounted(() => {
   if (clockInterval) clearInterval(clockInterval);
-  if (currentStream.value) {
-    currentStream.value.getTracks().forEach((track) => track.stop());
-  }
+  retakePhoto();
 });
 </script>
 
@@ -616,20 +687,36 @@ onUnmounted(() => {
             <video
               id="webcamPreview"
               :class="{ hidden: !currentStream || capturedPhotoData }"
-              class="w-full h-48 bg-gray-100 rounded-[12px] object-cover"
+              class="w-full h-48 bg-gray-100 dark:bg-slate-800 rounded-[12px] object-cover"
               autoplay
               muted
+              playsinline
             ></video>
             <canvas id="photoCanvas" class="hidden"></canvas>
 
+            <!-- Camera Permission Denied / Error Guidance -->
+            <div
+              v-if="cameraError"
+              class="p-4 rounded-[12px] bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800 text-red-800 dark:text-red-200 text-xs flex items-start gap-2.5 mb-3"
+            >
+              <AlertCircle class="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
+              <div class="space-y-1">
+                <p class="font-bold">Camera Access Required</p>
+                <p class="leading-relaxed">{{ cameraError }}</p>
+              </div>
+            </div>
+
             <div
               v-if="!currentStream && !capturedPhotoData"
-              class="w-full h-48 bg-gray-100 rounded-[12px] flex items-center justify-center border-2 border-dashed border-gray-300"
+              class="w-full h-48 bg-gray-100 dark:bg-slate-800 rounded-[12px] flex items-center justify-center border-2 border-dashed border-gray-300 dark:border-slate-600"
             >
-              <div class="text-center">
-                <Camera class="w-12 h-12 text-gray-400 mx-auto mb-2" />
-                <p class="text-gray-500 text-sm">
-                  Camera preview will appear here
+              <div class="text-center px-4">
+                <Camera class="w-10 h-10 text-gray-400 mx-auto mb-2" />
+                <p class="text-gray-600 dark:text-slate-300 text-sm font-semibold">
+                  Live Selfie Required (Front Camera Only)
+                </p>
+                <p class="text-gray-400 dark:text-slate-400 text-xs mt-0.5">
+                  Click "Start Camera" to capture your attendance selfie
                 </p>
               </div>
             </div>
@@ -749,13 +836,39 @@ onUnmounted(() => {
           </span>
         </button>
 
+        <!-- Readiness Checklist -->
+        <div v-if="!isCompleted" class="mb-4 flex flex-wrap items-center justify-center gap-2 text-xs">
+          <span
+            class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full font-semibold border"
+            :class="
+              currentLocation
+                ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800'
+                : 'bg-gray-50 text-gray-500 border-gray-200 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700'
+            "
+          >
+            <MapPin class="w-3.5 h-3.5" />
+            {{ currentLocation ? "GPS Ready" : "GPS Required" }}
+          </span>
+          <span
+            class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full font-semibold border"
+            :class="
+              capturedPhotoBlob
+                ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800'
+                : 'bg-gray-50 text-gray-500 border-gray-200 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700'
+            "
+          >
+            <Camera class="w-3.5 h-3.5" />
+            {{ capturedPhotoBlob ? "Selfie Ready" : "Selfie Required" }}
+          </span>
+        </div>
+
         <p class="text-brand-light text-sm mt-4">
           <Info class="w-4 h-4 inline mr-1" />
           <template v-if="isCompleted">
             Each workday requires only one clock in and one clock out record.
           </template>
           <template v-else>
-            Make sure your location coordinates are detected before clocking in or out.
+            Both GPS location and a live front-camera selfie are required before clocking in or out.
           </template>
         </p>
       </div>

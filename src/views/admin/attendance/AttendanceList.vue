@@ -13,6 +13,7 @@ import {
   Users,
   Check,
   X,
+  Camera,
 } from "lucide-vue-next";
 import { useAttendanceStore } from "@/stores/attendance";
 import { useLeaveRequestStore } from "@/stores/leaveRequest";
@@ -29,6 +30,7 @@ import { can, canOneOf } from "@/helpers/permissionHelper";
 import { FEATURES } from "@/config/features";
 import { getImageUrl, handleImageError } from "@/helpers/imageHelper";
 import EmptyState from "@/components/common/EmptyState.vue";
+import AttendanceDetailModal from "@/components/common/AttendanceDetailModal.vue";
 
 const attendanceStore = useAttendanceStore();
 const leaveRequestStore = useLeaveRequestStore();
@@ -66,6 +68,15 @@ const showPresentTodayOnly = () => {
     filterIncompleteOnly.value = false;
     loadTodayAttendances();
   }
+};
+
+// Detail / Selfie modal state
+const selectedAttendance = ref(null);
+const openAttendanceDetail = (attendance) => {
+  selectedAttendance.value = attendance;
+};
+const closeAttendanceDetail = () => {
+  selectedAttendance.value = null;
 };
 
 // Modal state
@@ -351,7 +362,7 @@ onMounted(async () => {
                 {{ attendance.employee?.jobInformation?.team?.name || "N/A" }}
               </p>
             </div>
-            <div class="flex items-center gap-3">
+            <div class="flex items-center gap-3 shrink-0">
               <span
                 class="px-2 py-1 bg-green-100 text-green-700 rounded-md text-xs font-semibold"
               >
@@ -366,6 +377,15 @@ onMounted(async () => {
                 </div>
                 <p class="text-brand-light text-xs">Check-in time</p>
               </div>
+              <button
+                type="button"
+                @click="openAttendanceDetail(attendance)"
+                class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-[8px] border border-[#DCDEDD] dark:border-slate-700 text-xs font-semibold text-brand-dark dark:text-slate-200 hover:border-[#0C51D9] hover:text-[#0C51D9] transition-colors cursor-pointer"
+                title="View selfie & GPS detail"
+              >
+                <Camera class="w-3.5 h-3.5" />
+                <span class="hidden sm:inline">Detail</span>
+              </button>
             </div>
           </div>
 
@@ -380,5 +400,11 @@ onMounted(async () => {
         </div>
       </div>
     </div>
+
+    <AttendanceDetailModal
+      :open="Boolean(selectedAttendance)"
+      :attendance="selectedAttendance"
+      @close="closeAttendanceDetail"
+    />
   </div>
 </template>

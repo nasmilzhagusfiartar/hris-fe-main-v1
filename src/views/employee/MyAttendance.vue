@@ -12,6 +12,7 @@ import {
   CalendarPlus,
   Eye,
   CalendarX,
+  Camera,
 } from "lucide-vue-next";
 import { useAttendanceStore } from "@/stores/attendance";
 import { useLeaveRequestStore } from "@/stores/leaveRequest";
@@ -40,6 +41,15 @@ import { getStatusConfig, formatLeaveType } from "@/utils/attendanceUtils";
 import AttendanceStatsCards from "@/components/employee/attendance/AttendanceStatsCards.vue";
 import LeaveRequestSuccessModal from "@/components/employee/attendance/LeaveRequestSuccessModal.vue";
 import EmptyState from "@/components/common/EmptyState.vue";
+import AttendanceDetailModal from "@/components/common/AttendanceDetailModal.vue";
+
+const selectedAttendanceDetail = ref(null);
+const openAttendanceDetail = (record) => {
+  selectedAttendanceDetail.value = record;
+};
+const closeAttendanceDetail = () => {
+  selectedAttendanceDetail.value = null;
+};
 
 const attendanceStore = useAttendanceStore();
 const { loading: attendanceLoading, error: attendanceError, attendances, statistics } = storeToRefs(attendanceStore);
@@ -335,6 +345,16 @@ onMounted(async () => {
                   Currently Working
                 </span>
               </div>
+              <div class="pt-2">
+                <button
+                  type="button"
+                  @click="openAttendanceDetail(record)"
+                  class="w-full border border-[#DCDEDD] dark:border-slate-700 rounded-[8px] hover:border-[#0C51D9] hover:bg-gray-50 dark:hover:bg-slate-800 transition-all px-3 py-1.5 flex items-center justify-center gap-1.5 text-xs font-semibold text-brand-dark dark:text-slate-200 cursor-pointer"
+                >
+                  <Camera class="w-3.5 h-3.5 text-gray-500" />
+                  <span>View Selfie &amp; Detail</span>
+                </button>
+              </div>
             </div>
             <div v-else class="flex items-center justify-center py-2">
               <span class="text-brand-light text-sm italic"
@@ -485,6 +505,13 @@ onMounted(async () => {
         </div>
       </div>
     </div>
+
+    <!-- Attendance Selfie & Detail Modal -->
+    <AttendanceDetailModal
+      :open="Boolean(selectedAttendanceDetail)"
+      :attendance="selectedAttendanceDetail"
+      @close="closeAttendanceDetail"
+    />
 
     <!-- Leave Request Modal -->
     <Teleport to="body">
