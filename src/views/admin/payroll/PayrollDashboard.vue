@@ -114,9 +114,9 @@ const viewDetails = (id) => {
 </script>
 
 <template>
-  <div>
+  <div class="space-y-6">
     <!-- Page Header -->
-    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6">
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
       <div>
         <h1 class="text-brand-dark text-2xl font-bold">Payroll Management</h1>
         <p class="text-brand-light text-sm mt-0.5">Manage monthly payroll periods and salary disbursements</p>
@@ -132,12 +132,12 @@ const viewDetails = (id) => {
     </div>
 
     <!-- 3 Accurate Payroll Stat Cards -->
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-5 sm:gap-6">
       <!-- 1. Latest Payroll -->
       <div
         @click="openLatestPayroll"
         :class="statistics.latest_payroll?.id ? 'cursor-pointer hover:brightness-105' : ''"
-        class="main-card rounded-[20px] border border-[#0B1042] relative overflow-hidden p-5 flex flex-col justify-between transition-all duration-300"
+        class="main-card rounded-[20px] border border-[#0B1042] relative overflow-hidden p-5 sm:p-6 flex flex-col justify-between transition-all duration-300"
       >
         <div class="flex items-start justify-between gap-3 relative z-10">
           <div class="min-w-0">

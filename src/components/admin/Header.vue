@@ -191,7 +191,7 @@ onUnmounted(() => {
 
 <template>
   <header
-    class="page-header sticky top-0 z-30 bg-white border-b border-[#DCDEDD] px-3 sm:px-5 py-3 sm:py-4 shrink-0"
+    class="page-header relative z-30 bg-white border-b border-[#DCDEDD] px-4 sm:px-6 lg:px-8 py-3 sm:py-4 shrink-0"
   >
     <div class="flex items-center justify-between gap-2 sm:gap-4">
       <div class="flex items-center gap-2.5 sm:gap-4 min-w-0 flex-1">

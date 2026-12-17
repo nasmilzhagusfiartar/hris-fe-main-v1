@@ -221,7 +221,7 @@ const handlePerPageChange = (perPage) => {
   <Statisctics :store-id="filters.store_id" :store-name="selectedStoreName" />
 
   <!-- Search & Filter Section -->
-  <div class="bg-white border border-[#DCDEDD] rounded-[20px] mb-6 p-4 space-y-3">
+  <div class="bg-white border border-[#DCDEDD] rounded-[20px] mb-6 p-5 sm:p-6 space-y-3">
     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-3 items-center">
       <div class="lg:col-span-4">
         <SearchInput

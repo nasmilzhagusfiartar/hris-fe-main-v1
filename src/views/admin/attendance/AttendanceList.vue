@@ -220,10 +220,10 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div class="flex-1 flex flex-col overflow-hidden">
+  <div class="space-y-6">
     <!-- Main Content Area -->
     <!-- Essential 3 Today Stat Cards -->
-    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-5 sm:gap-6">
       <!-- Present Today -->
       <button
         type="button"
@@ -233,7 +233,7 @@ onMounted(async () => {
             ? 'border-[#0B1042] ring-2 ring-[#0C51D9]/20'
             : 'border-[#0B1042] opacity-90 hover:opacity-100'
         "
-        class="main-card text-left rounded-[20px] border relative overflow-hidden p-5 transition-all duration-300 cursor-pointer"
+        class="main-card text-left rounded-[20px] border relative overflow-hidden p-5 sm:p-6 transition-all duration-300 cursor-pointer"
       >
         <div class="flex items-start justify-between gap-3 relative z-10">
           <div>
@@ -253,7 +253,7 @@ onMounted(async () => {
 
       <!-- On Leave Today -->
       <div
-        class="bg-white border border-[#DCDEDD] rounded-[20px] hover:border-[#0C51D9] transition-all duration-300 p-5 flex items-start justify-between gap-3"
+        class="bg-white border border-[#DCDEDD] rounded-[20px] hover:border-[#0C51D9] transition-all duration-300 p-5 sm:p-6 flex items-start justify-between gap-3"
       >
         <div>
           <p class="text-brand-dark text-sm font-medium">On Leave Today</p>

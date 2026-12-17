@@ -55,8 +55,8 @@ const fetchPhoto = async (attendanceId, type) => {
     }
   } catch (err) {
     const msg =
-      err?.response?.status === 403
-        ? "Not authorized to view photo"
+      err?.response?.status === 403 || err?.response?.status === 404
+        ? "Photo unavailable"
         : "Unable to load photo";
     if (isIn) errorIn.value = msg;
     else errorOut.value = msg;
@@ -180,7 +180,7 @@ onBeforeUnmount(() => {
                   {{ errorIn }}
                 </p>
                 <p
-                  v-else-if="attendance.photo_purged_at"
+                  v-else-if="attendance.photo_purged || attendance.photo_purged_at"
                   class="text-xs text-amber-700 dark:text-amber-300 px-3 text-center font-medium"
                 >
                   Photo removed after 90 days
@@ -241,7 +241,7 @@ onBeforeUnmount(() => {
                   {{ errorOut }}
                 </p>
                 <p
-                  v-else-if="attendance.photo_purged_at && attendance.check_out"
+                  v-else-if="(attendance.photo_purged || attendance.photo_purged_at) && attendance.check_out"
                   class="text-xs text-amber-700 dark:text-amber-300 px-3 text-center font-medium"
                 >
                   Photo removed after 90 days

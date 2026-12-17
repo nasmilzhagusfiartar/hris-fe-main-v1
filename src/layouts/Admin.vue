@@ -53,7 +53,7 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div class="flex h-screen w-full max-w-full overflow-hidden">
+  <div class="flex h-screen h-[100dvh] w-full max-w-full overflow-hidden">
     <!-- Sidebar Slot - can be replaced with custom content -->
     <slot name="sidebar">
       <Sidebar :isOpen="isSidebarOpen" @navigate="closeSidebar" />
@@ -64,7 +64,7 @@ onUnmounted(() => {
       <!-- Top Navbar -->
       <Header @toggle-sidebar="toggleSidebar" />
       <!-- Dashboard Content -->
-      <main class="main-content flex-1 overflow-y-auto overflow-x-hidden p-3 sm:p-4 lg:p-5">
+      <main class="main-content relative z-0 flex-1 overflow-y-auto overflow-x-hidden p-4 sm:p-6 lg:p-8 scroll-pt-6">
         <div
           v-if="sectionError"
           class="bg-white border border-red-200 rounded-[20px] p-8 sm:p-10 text-center max-w-lg mx-auto my-8 space-y-3"

@@ -32,6 +32,7 @@ const hasEmployeeProfile = computed(() => Boolean(authStore.user?.employee_profi
 // State
 const currentTime = ref("");
 const currentDate = ref("");
+const nowTimestamp = ref(Date.now());
 const currentStream = ref(null);
 const capturedPhotoData = ref(null);
 const capturedPhotoBlob = ref(null);
@@ -100,6 +101,19 @@ const checkOutTime = computed(() => {
   });
 });
 
+const workingHours = computed(() => {
+  if (!todayAttendance.value?.check_in) return "0h 0m";
+  const start = new Date(todayAttendance.value.check_in).getTime();
+  const end = todayAttendance.value.check_out
+    ? new Date(todayAttendance.value.check_out).getTime()
+    : nowTimestamp.value;
+  if (Number.isNaN(start) || Number.isNaN(end) || end <= start) return "0h 0m";
+  const totalMinutes = Math.floor((end - start) / 60000);
+  const hours = Math.floor(totalMinutes / 60);
+  const minutes = totalMinutes % 60;
+  return `${hours}h ${minutes}m`;
+});
+
 const attendanceStatus = computed(() => {
   if (!todayAttendance.value) {
     return { text: "Not Clocked In", class: "bg-red-100 text-red-700" };
@@ -133,6 +147,7 @@ const updateClock = () => {
 
   currentTime.value = now.toLocaleTimeString("en-US", timeOptions);
   currentDate.value = now.toLocaleDateString("en-US", dateOptions);
+  nowTimestamp.value = now.getTime();
 };
 
 // Location functions
@@ -464,11 +479,11 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div class="p-5">
+  <div class="space-y-6">
     <!-- Non-Employee Profile Notice Banner -->
     <div
       v-if="!hasEmployeeProfile"
-      class="mb-6 p-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 flex items-start gap-3 shadow-sm"
+      class="p-4 sm:p-5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 flex items-start gap-3 shadow-sm"
     >
       <Info class="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
       <div>
@@ -480,7 +495,7 @@ onUnmounted(() => {
     </div>
 
     <!-- Live Feedback Notification Banner -->
-    <div v-if="feedbackMessage.type" class="mb-6 animate-fade-in">
+    <div v-if="feedbackMessage.type" class="animate-fade-in">
       <div
         :class="{
           'bg-green-50 border-green-200 text-green-900':
@@ -516,12 +531,12 @@ onUnmounted(() => {
       </div>
     </div>
     <!-- Current Time and Status Grid -->
-    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
       <!-- Clock Section -->
       <div
-        class="bg-white border border-[#DCDEDD] rounded-[20px] hover:border-[#0C51D9] hover:border-2 transition-all duration-300 p-5 sm:p-8 text-center"
+        class="bg-white border border-[#DCDEDD] rounded-[20px] hover:border-[#0C51D9] hover:border-2 transition-all duration-300 p-5 sm:p-6 flex flex-col justify-center text-center"
       >
-        <div class="mb-6">
+        <div>
           <div class="flex items-center justify-center gap-3 mb-4">
             <div
               class="w-12 h-12 sm:w-16 sm:h-16 bg-blue-50 rounded-[16px] flex items-center justify-center shrink-0"
@@ -552,11 +567,11 @@ onUnmounted(() => {
 
       <!-- Attendance Status -->
       <div
-        class="bg-white border border-[#DCDEDD] rounded-[20px] hover:border-[#0C51D9] hover:border-2 transition-all duration-300 p-6"
+        class="bg-white border border-[#DCDEDD] rounded-[20px] hover:border-[#0C51D9] hover:border-2 transition-all duration-300 p-5 sm:p-6"
       >
-        <div class="flex items-center gap-3 mb-6">
+        <div class="flex items-center gap-3 mb-5">
           <div
-            class="w-12 h-12 bg-green-50 rounded-[12px] flex items-center justify-center"
+            class="w-12 h-12 bg-green-50 rounded-[12px] flex items-center justify-center shrink-0"
           >
             <UserCheck class="w-6 h-6 text-green-600" />
           </div>
@@ -566,14 +581,14 @@ onUnmounted(() => {
           </div>
         </div>
 
-        <div class="space-y-4">
+        <div class="space-y-3.5">
           <!-- Current Status -->
-          <div class="p-4 bg-gray-50 rounded-[12px] border border-[#DCDEDD]">
-            <div class="flex items-center justify-between">
-              <span class="text-brand-dark text-base font-medium">Status</span>
+          <div class="p-3.5 sm:p-4 bg-gray-50 rounded-[12px] border border-[#DCDEDD]">
+            <div class="flex items-center justify-between gap-3">
+              <span class="text-brand-dark text-sm sm:text-base font-medium">Status</span>
               <span
                 :class="attendanceStatus.class"
-                class="px-3 py-1 rounded-md text-sm font-semibold"
+                class="px-3 py-1 rounded-md text-xs sm:text-sm font-semibold"
               >
                 {{ attendanceStatus.text }}
               </span>
@@ -581,28 +596,28 @@ onUnmounted(() => {
           </div>
 
           <!-- Clock In Time -->
-          <div class="p-4 bg-gray-50 rounded-[12px] border border-[#DCDEDD]">
-            <div class="flex items-center justify-between">
-              <span class="text-brand-dark text-base font-medium">Clock In</span>
-              <span class="text-brand-light text-base">{{ checkInTime }}</span>
+          <div class="p-3.5 sm:p-4 bg-gray-50 rounded-[12px] border border-[#DCDEDD]">
+            <div class="flex items-center justify-between gap-3">
+              <span class="text-brand-dark text-sm sm:text-base font-medium">Clock In</span>
+              <span class="text-brand-dark font-mono tabular-nums text-sm sm:text-base font-semibold">{{ checkInTime }}</span>
             </div>
           </div>
 
           <!-- Clock Out Time -->
-          <div class="p-4 bg-gray-50 rounded-[12px] border border-[#DCDEDD]">
-            <div class="flex items-center justify-between">
-              <span class="text-brand-dark text-base font-medium">Clock Out</span>
-              <span class="text-brand-light text-base">{{ checkOutTime }}</span>
+          <div class="p-3.5 sm:p-4 bg-gray-50 rounded-[12px] border border-[#DCDEDD]">
+            <div class="flex items-center justify-between gap-3">
+              <span class="text-brand-dark text-sm sm:text-base font-medium">Clock Out</span>
+              <span class="text-brand-dark font-mono tabular-nums text-sm sm:text-base font-semibold">{{ checkOutTime }}</span>
             </div>
           </div>
 
           <!-- Working Hours -->
-          <div class="p-4 bg-blue-50 rounded-[12px] border border-[#DCDEDD]">
-            <div class="flex items-center justify-between">
-              <span class="text-brand-dark text-base font-medium"
+          <div class="p-3.5 sm:p-4 bg-blue-50 rounded-[12px] border border-[#DCDEDD]">
+            <div class="flex items-center justify-between gap-3">
+              <span class="text-brand-dark text-sm sm:text-base font-medium"
                 >Working Hours</span
               >
-              <span class="text-blue-600 text-base font-semibold">{{
+              <span class="text-blue-600 font-mono tabular-nums text-sm sm:text-base font-semibold">{{
                 workingHours
               }}</span>
             </div>
@@ -612,10 +627,10 @@ onUnmounted(() => {
     </div>
 
     <!-- Location and Actions Grid -->
-    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
       <!-- Location and Camera -->
       <div
-        class="bg-white border border-[#DCDEDD] rounded-[20px] hover:border-[#0C51D9] hover:border-2 transition-all duration-300 p-6"
+        class="bg-white border border-[#DCDEDD] rounded-[20px] hover:border-[#0C51D9] hover:border-2 transition-all duration-300 p-5 sm:p-6"
       >
         <div class="flex items-center gap-3 mb-6">
           <div
@@ -766,7 +781,7 @@ onUnmounted(() => {
 
       <!-- Clock In/Out Action -->
       <div
-        class="bg-white border border-[#DCDEDD] rounded-[20px] hover:border-[#0C51D9] hover:border-2 transition-all duration-300 p-8 text-center"
+        class="bg-white border border-[#DCDEDD] rounded-[20px] hover:border-[#0C51D9] hover:border-2 transition-all duration-300 p-5 sm:p-6 lg:p-8 flex flex-col justify-center text-center"
       >
         <div class="mb-6">
           <div
@@ -837,7 +852,7 @@ onUnmounted(() => {
         </button>
 
         <!-- Readiness Checklist -->
-        <div v-if="!isCompleted" class="mb-4 flex flex-wrap items-center justify-center gap-2 text-xs">
+        <div v-if="!isCompleted" class="mt-4 mb-4 flex flex-wrap items-center justify-center gap-2.5 text-xs">
           <span
             class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full font-semibold border"
             :class="

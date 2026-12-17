@@ -85,7 +85,7 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div class="space-y-5">
+  <div class="space-y-6">
     <!-- Multi-tab bar (only when user has access to both tabs) -->
     <div
       v-if="availableTabs.length > 1"

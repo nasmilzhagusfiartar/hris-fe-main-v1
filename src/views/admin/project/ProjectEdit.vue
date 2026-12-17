@@ -268,9 +268,9 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div class="flex gap-5 items-start">
+  <div class="flex flex-col lg:flex-row gap-6 items-start">
     <!-- Form Section -->
-    <div class="flex-1 min-w-0">
+    <div class="flex-1 w-full min-w-0">
       <div
         v-if="initialLoading"
         class="bg-white border border-[#DCDEDD] rounded-[20px] p-12 text-center text-gray-500"

@@ -207,10 +207,10 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div class="p-3 sm:p-5">
+  <div class="space-y-6">
     <!-- Banner Section -->
     <div
-      class="relative rounded-[20px] mb-6 overflow-hidden sm:min-h-[180px] bg-gradient-to-r from-[#0C1C3C] via-[#13326B] to-[#0C51D9]"
+      class="relative rounded-[20px] overflow-hidden sm:min-h-[180px] bg-gradient-to-r from-[#0C1C3C] via-[#13326B] to-[#0C51D9]"
     >
       <!-- Subtle Overlay -->
       <div class="absolute inset-0 bg-black/15"></div>

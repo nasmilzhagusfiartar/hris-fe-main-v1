@@ -92,13 +92,13 @@ watch(() => route.params.id, () => {
 </script>
 
 <template>
-  <div class="flex h-screen w-full max-w-full overflow-hidden">
+  <div class="flex h-screen h-[100dvh] w-full max-w-full overflow-hidden">
     <Stepper :current-step="currentStep" />
 
     <!-- Main Content -->
     <div class="flex-1 min-w-0 flex flex-col overflow-hidden">
       <!-- Top Navbar -->
-      <header class="page-header sticky top-0 z-30 bg-white border-b border-[#DCDEDD] px-3 sm:px-5 py-3 sm:py-4 shrink-0">
+      <header class="page-header relative z-30 bg-white border-b border-[#DCDEDD] px-4 sm:px-6 lg:px-8 py-3 sm:py-4 shrink-0">
         <div class="flex items-center justify-between gap-2 sm:gap-4">
           <div class="flex items-center gap-2.5 sm:gap-4 min-w-0 flex-1">
             <button
@@ -188,7 +188,7 @@ watch(() => route.params.id, () => {
       </div>
 
       <!-- Dashboard Content -->
-      <main ref="mainContentRef" class="main-content flex-1 overflow-y-auto overflow-x-hidden p-3 sm:p-5">
+      <main ref="mainContentRef" class="main-content relative z-0 flex-1 overflow-y-auto overflow-x-hidden p-4 sm:p-6 lg:p-8 scroll-pt-6">
         <RouterView />
       </main>
     </div>

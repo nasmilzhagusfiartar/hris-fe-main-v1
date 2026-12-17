@@ -261,9 +261,9 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div class="flex gap-5 items-start">
+  <div class="flex flex-col lg:flex-row gap-6 items-start">
     <!-- Form Section -->
-    <div class="flex-1 min-w-0">
+    <div class="flex-1 w-full min-w-0">
       <form class="space-y-6" @submit.prevent="handleSubmit">
         <!-- Project Information Section -->
         <div class="bg-white border border-[#DCDEDD] rounded-[20px] p-6">

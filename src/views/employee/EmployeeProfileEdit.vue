@@ -53,7 +53,7 @@ const handleSubmit = async () => {
 </script>
 
 <template>
-  <div class="p-5 space-y-6">
+  <div class="space-y-6">
     <!-- Edit Profile Form -->
     <div class="bg-white border border-[#DCDEDD] rounded-[20px] p-6 mb-6">
       <div class="flex items-center gap-3 mb-6">
