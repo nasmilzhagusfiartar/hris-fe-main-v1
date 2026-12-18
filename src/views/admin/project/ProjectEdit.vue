@@ -25,7 +25,7 @@ import {
   Store,
   Sparkles,
 } from "lucide-vue-next";
-import { computed, onMounted, ref, watch } from "vue";
+import { computed, ref, watch } from "vue";
 import { useRoute } from "vue-router";
 import { useProjectStore } from "@/stores/project";
 import { useStoreStore } from "@/stores/store";
@@ -37,7 +37,8 @@ import { PROJECT_TYPE_OPTIONS } from "@/utils/badgeUtils";
 import { getImageUrl, handleImageError } from "@/helpers/imageHelper";
 
 const route = useRoute();
-const id = route.params.id;
+const projectId = computed(() => route.params.id);
+const loadedProjectId = ref(null);
 const toast = useToastStore();
 
 const projectStore = useProjectStore();
@@ -215,9 +216,11 @@ const handleSubmit = async () => {
   };
 
   try {
-    await updateProject(id, payload);
+    const targetId = loadedProjectId.value;
+    if (!targetId || String(targetId) !== String(projectId.value)) return;
+    await updateProject(targetId, payload);
     toast.success("Project updated successfully!", "Success");
-    router.push({ name: "admin.projects.detail", params: { id } });
+    router.push({ name: "admin.projects.detail", params: { id: targetId } });
   } catch (err) {
     const resp = err?.response?.data;
     const fieldErrors = resp?.errors || resp?.data?.errors;
@@ -230,15 +233,21 @@ const handleSubmit = async () => {
   }
 };
 
-onMounted(async () => {
+let projectEditSeq = 0;
+const loadProjectForEdit = async (rawId) => {
+  if (!rawId) return;
+  const seq = ++projectEditSeq;
   initialLoading.value = true;
+  loadedProjectId.value = null;
   await fetchStores({ is_active: 1 });
-  const project = await fetchProject(id);
+  const project = await fetchProject(rawId);
+  if (seq !== projectEditSeq) return;
   if (!project) {
     toast.error("Project not found or access denied.");
     router.push({ name: "admin.projects" });
     return;
   }
+  loadedProjectId.value = project.id;
 
   form.value = {
     store_id: project.store_id ? String(project.store_id) : "",
@@ -263,8 +272,20 @@ onMounted(async () => {
   if (form.value.store_id) {
     await loadEligible(false);
   }
-  initialLoading.value = false;
-});
+  if (seq === projectEditSeq) {
+    initialLoading.value = false;
+  }
+};
+
+watch(
+  projectId,
+  (newId) => {
+    if (newId) {
+      loadProjectForEdit(newId);
+    }
+  },
+  { immediate: true }
+);
 </script>
 
 <template>

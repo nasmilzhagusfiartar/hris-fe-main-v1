@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted, computed } from "vue";
+import { ref, watch, computed } from "vue";
 import { getStatusColor } from "@/utils/styleHelpers.js";
 import { formatDateLong as formatDate, formatTenureAtHip } from "@/utils/dateUtils.js";
 import { formatWorkPeriod } from "@/utils/formatMonthYear";
@@ -91,10 +91,11 @@ const toggleRevealSensitiveData = async () => {
     revealedSensitiveData.value = null;
     return;
   }
-  if (revealingSensitive.value) return;
+  const targetId = employee.value?.id;
+  if (!targetId || String(targetId) !== String(route.params.id) || revealingSensitive.value) return;
   revealingSensitive.value = true;
   try {
-    const res = await axiosInstance.get(`/employees/${route.params.id}/sensitive-data`);
+    const res = await axiosInstance.get(`/employees/${targetId}/sensitive-data`);
     revealedSensitiveData.value = res.data?.data || null;
     sensitiveRevealed.value = true;
     toast.info("Full sensitive data revealed. This access has been recorded in the Audit Log.");
@@ -195,12 +196,27 @@ const handleExportPdf = async () => {
   }
 };
 
-// Load employee data
-const loadEmployee = async () => {
+// Load employee data (race-safe & resets stale state on route.params.id change)
+let employeeLoadSeq = 0;
+const loadEmployee = async (rawId?: string | string[]) => {
+  const employeeId = Array.isArray(rawId) ? rawId[0] : (rawId ?? (route.params.id as string));
+  if (!employeeId) return;
+
+  const seq = ++employeeLoadSeq;
+  employee.value = null;
+  sensitiveRevealed.value = false;
+  revealedSensitiveData.value = null;
+  showDeleteModal.value = false;
+  showExportModal.value = false;
+  showLetterModal.value = false;
+  existingLetter.value = null;
+
   try {
-    const employeeId = route.params.id as string;
-    employee.value = await employeeStore.fetchEmployee(employeeId);
+    const fetched = await employeeStore.fetchEmployee(employeeId);
+    if (seq !== employeeLoadSeq) return;
+    employee.value = fetched;
   } catch (error) {
+    if (seq !== employeeLoadSeq) return;
     console.error("Error loading employee:", error);
     router.push({ name: "admin.employees" });
     return;
@@ -225,9 +241,11 @@ const isTargetSuperAdmin = computed(() => {
 
 // Actions
 const editEmployee = () => {
+  const targetId = employee.value?.id;
+  if (!targetId || String(targetId) !== String(route.params.id)) return;
   router.push({
     name: "admin.employees.edit",
-    params: { id: route.params.id },
+    params: { id: targetId },
   });
 };
 
@@ -354,8 +372,10 @@ const handleGenerateOrDownloadLetter = async () => {
 };
 
 const handleDeleteEmployee = async () => {
+  const targetId = employee.value?.id;
+  if (!targetId || String(targetId) !== String(route.params.id)) return;
   try {
-    await employeeStore.deleteEmployee(route.params.id as string);
+    await employeeStore.deleteEmployee(String(targetId));
     toast.success("Employee deleted successfully.");
     showDeleteModal.value = false;
     router.push({ name: "admin.employees" });
@@ -364,9 +384,15 @@ const handleDeleteEmployee = async () => {
   }
 };
 
-onMounted(() => {
-  loadEmployee();
-});
+watch(
+  () => route.params.id,
+  (newId) => {
+    if (newId) {
+      loadEmployee(newId);
+    }
+  },
+  { immediate: true }
+);
 </script>
 
 <template>

@@ -1,5 +1,5 @@
 <script setup>
-import { ref, onMounted, computed, watch } from "vue";
+import { ref, computed, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRoute, useRouter } from "vue-router";
 import { usePayrollStore } from "@/stores/payroll";
@@ -93,10 +93,11 @@ const showMarkAsPaidModal = ref(false);
 const paymentDate = ref(new Date().toISOString().split("T")[0]);
 const markingAsPaid = ref(false);
 
-const fetchPayrollSummary = async () => {
+const fetchPayrollSummary = async (targetId = route.params.id) => {
   try {
     loading.value = true;
-    payroll.value = await payrollStore.fetchPayroll(route.params.id);
+    payroll.value = null;
+    payroll.value = await payrollStore.fetchPayroll(targetId);
   } catch (error) {
     console.error("Error fetching payroll summary:", error);
   } finally {
@@ -104,10 +105,11 @@ const fetchPayrollSummary = async () => {
   }
 };
 
-const fetchPayrollStatistics = async () => {
+const fetchPayrollStatistics = async (targetId = route.params.id) => {
   try {
     loadingStatistics.value = true;
-    payrollStatistics.value = await payrollStore.fetchPayrollStatistics(route.params.id);
+    payrollStatistics.value = null;
+    payrollStatistics.value = await payrollStore.fetchPayrollStatistics(targetId);
   } catch (error) {
     console.error("Error fetching payroll statistics:", error);
   } finally {
@@ -115,7 +117,7 @@ const fetchPayrollStatistics = async () => {
   }
 };
 
-const fetchPayrollDetails = async (page = 1) => {
+const fetchPayrollDetails = async (page = 1, targetId = route.params.id) => {
   try {
     loadingDetails.value = true;
 
@@ -129,7 +131,7 @@ const fetchPayrollDetails = async (page = 1) => {
     }
 
     const response = await payrollStore.fetchPayrollDetails(
-      route.params.id,
+      targetId,
       page,
       pagination.value.per_page,
       filterParams
@@ -199,13 +201,21 @@ const handlePerPageChange = (perPage) => {
   fetchPayrollDetails(1);
 };
 
-onMounted(async () => {
-  await Promise.all([
-    fetchPayrollSummary(),
-    fetchPayrollStatistics(),
-    fetchPayrollDetails(1),
-  ]);
-});
+watch(
+  () => route.params.id,
+  async (newId) => {
+    if (!newId) return;
+    expandedRowId.value = null;
+    employees.value = [];
+    pagination.value.current_page = 1;
+    await Promise.all([
+      fetchPayrollSummary(newId),
+      fetchPayrollStatistics(newId),
+      fetchPayrollDetails(1, newId),
+    ]);
+  },
+  { immediate: true }
+);
 
 // Server-side filtering is now handled by the API
 const filteredEmployees = computed(() => employees.value);

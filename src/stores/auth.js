@@ -37,12 +37,12 @@ export const useAuthStore = defineStore("auth", {
         async login(credentials) {
             this.loading = true;
             this.error = null;
-            this.lockoutRetryAfter = 0;
             this.resetMfaState();
 
             try {
                 const response = await axiosInstance.post('/login', credentials);
                 const data = response.data?.data || {};
+                this.lockoutRetryAfter = 0;
 
                 // Step 1 -> Step 2: MFA required (no access token issued yet)
                 if (data.mfa_required && data.mfa_token) {
@@ -82,7 +82,12 @@ export const useAuthStore = defineStore("auth", {
                     const headerRetry = Number(error?.response?.headers?.['retry-after'] || 0);
                     const bodyRetry = Number(payload?.data?.retry_after || 0);
                     const minsFallback = Number(payload?.data?.lockout_minutes || 0) * 60;
-                    this.lockoutRetryAfter = bodyRetry || headerRetry || minsFallback || 60;
+                    const explicitRetry = bodyRetry || headerRetry || minsFallback;
+                    if (explicitRetry > 0) {
+                        this.lockoutRetryAfter = explicitRetry;
+                    } else if (!this.lockoutRetryAfter || this.lockoutRetryAfter <= 0) {
+                        this.lockoutRetryAfter = 60;
+                    }
                     this.error = payload?.message || 'Too many failed login attempts. Please wait before trying again.';
                 } else if (status === 423) {
                     this.mfaLocked = true;

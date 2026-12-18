@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useAuthStore } from "@/stores/auth";
-import { ref, computed, watch, onUnmounted } from "vue";
+import { ref, computed, watch, onMounted, onUnmounted } from "vue";
 import { useI18n } from "vue-i18n";
 import Alert from "@/components/common/Alert.vue";
 import toysCityLogo from "@/assets/images/toys-city-logo.png";
@@ -31,8 +31,71 @@ const {
 } = storeToRefs(authStore);
 const { login, verifyMfa, cancelMfaChallenge } = authStore;
 
+const LOCKOUT_STORAGE_KEY = "hris_login_lockout_until";
 const lockoutSeconds = ref(0);
 let lockoutTimer: ReturnType<typeof setInterval> | null = null;
+
+const form = ref({
+  email: "",
+  password: "",
+});
+
+const normalizedEmail = computed(() => form.value.email.trim().toLowerCase());
+
+const readLockoutMap = (): Record<string, number> => {
+  try {
+    const raw = sessionStorage.getItem(LOCKOUT_STORAGE_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === "object" ? parsed : {};
+  } catch {
+    return {};
+  }
+};
+
+const writeLockoutMap = (map: Record<string, number>) => {
+  try {
+    const now = Date.now();
+    const cleaned: Record<string, number> = {};
+    for (const [k, v] of Object.entries(map)) {
+      if (typeof v === "number" && v > now) {
+        cleaned[k] = v;
+      }
+    }
+    if (Object.keys(cleaned).length === 0) {
+      sessionStorage.removeItem(LOCKOUT_STORAGE_KEY);
+    } else {
+      sessionStorage.setItem(LOCKOUT_STORAGE_KEY, JSON.stringify(cleaned));
+    }
+  } catch {
+    // ignore storage errors
+  }
+};
+
+const saveEmailLockout = (email: string, seconds: number) => {
+  if (!email) return;
+  const map = readLockoutMap();
+  if (seconds > 0) {
+    map[email] = Date.now() + Math.ceil(seconds) * 1000;
+  } else {
+    delete map[email];
+  }
+  writeLockoutMap(map);
+};
+
+const getSavedRemainingSeconds = (email: string): number => {
+  if (!email) return 0;
+  const map = readLockoutMap();
+  const expiresAt = map[email];
+  if (!expiresAt) return 0;
+  const remaining = Math.ceil((expiresAt - Date.now()) / 1000);
+  if (remaining <= 0) {
+    delete map[email];
+    writeLockoutMap(map);
+    return 0;
+  }
+  return remaining;
+};
 
 const clearLockoutTimer = () => {
   if (lockoutTimer) {
@@ -41,15 +104,26 @@ const clearLockoutTimer = () => {
   }
 };
 
-const startLockoutCountdown = (seconds: number) => {
-  clearLockoutTimer();
-  lockoutSeconds.value = Math.max(0, Math.ceil(seconds));
-  if (lockoutSeconds.value <= 0) return;
+const startLockoutCountdown = (seconds: number, persistEmail?: string) => {
+  const nextSecs = Math.max(0, Math.ceil(seconds));
+  if (nextSecs <= 0) {
+    clearLockoutTimer();
+    lockoutSeconds.value = 0;
+    return;
+  }
 
+  clearLockoutTimer();
+  lockoutSeconds.value = nextSecs;
+  if (persistEmail) {
+    saveEmailLockout(persistEmail, nextSecs);
+  }
+
+  const targetEmail = persistEmail || normalizedEmail.value;
   lockoutTimer = setInterval(() => {
     if (lockoutSeconds.value <= 1) {
       lockoutSeconds.value = 0;
       authStore.lockoutRetryAfter = 0;
+      if (targetEmail) saveEmailLockout(targetEmail, 0);
       clearLockoutTimer();
     } else {
       lockoutSeconds.value -= 1;
@@ -59,7 +133,29 @@ const startLockoutCountdown = (seconds: number) => {
 
 watch(lockoutRetryAfter, (secs) => {
   if (secs && secs > 0) {
-    startLockoutCountdown(secs);
+    // Do not overwrite a longer active lockout countdown with a shorter fallback
+    if (lockoutSeconds.value > 0 && secs < lockoutSeconds.value) {
+      return;
+    }
+    startLockoutCountdown(secs, normalizedEmail.value);
+  }
+});
+
+watch(normalizedEmail, (email) => {
+  const remaining = getSavedRemainingSeconds(email);
+  if (remaining > 0) {
+    startLockoutCountdown(remaining);
+  } else {
+    clearLockoutTimer();
+    lockoutSeconds.value = 0;
+    authStore.lockoutRetryAfter = 0;
+  }
+});
+
+onMounted(() => {
+  const remaining = getSavedRemainingSeconds(normalizedEmail.value);
+  if (remaining > 0) {
+    startLockoutCountdown(remaining);
   }
 });
 
@@ -71,11 +167,6 @@ const formattedLockoutCountdown = computed(() => {
   const mins = Math.floor(lockoutSeconds.value / 60);
   const secs = lockoutSeconds.value % 60;
   return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
-});
-
-const form = ref({
-  email: "",
-  password: "",
 });
 
 const passwordInputRef = ref<InstanceType<typeof PasswordInput> | null>(null);

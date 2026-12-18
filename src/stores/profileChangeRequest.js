@@ -1,5 +1,6 @@
 import { defineStore } from "pinia";
 import { axiosInstance } from "@/plugins/axios";
+import { can } from "@/helpers/permissionHelper";
 
 export const useProfileChangeRequestStore = defineStore("profileChangeRequest", {
   state: () => ({
@@ -95,6 +96,10 @@ export const useProfileChangeRequestStore = defineStore("profileChangeRequest", 
     },
 
     async fetchPendingCount() {
+      if (!can("profile-change-review")) {
+        this.pendingCount = 0;
+        return 0;
+      }
       try {
         const res = await axiosInstance.get("/profile-change-requests/pending-count");
         const data = res.data?.data || {};

@@ -25,7 +25,7 @@ import {
 } from "lucide-vue-next";
 import { useRoute } from "vue-router";
 import router from "@/router";
-import { onMounted, ref, computed } from "vue";
+import { watch, ref, computed } from "vue";
 import { formatDateOnly, calculateDuration } from "@/utils/dateUtils";
 import { formatRupiah } from "@/utils/formatUtils";
 import { parseSalaryToInt, formatSalaryDisplay } from "@/utils/salaryFormat";
@@ -44,7 +44,7 @@ import { getImageUrl, handleImageError } from "@/helpers/imageHelper";
 import { can } from "@/helpers/permissionHelper";
 
 const route = useRoute();
-const id = route.params.id;
+const projectId = computed(() => route.params.id);
 
 const projectStore = useProjectStore();
 const {
@@ -81,10 +81,12 @@ const openFinishModal = () => {
 };
 
 const submitMarkFinished = async () => {
+  const targetId = project.value?.id;
+  if (!targetId || String(targetId) !== String(projectId.value)) return;
   finishError.value = "";
   actionLoading.value = true;
   try {
-    const updated = await markProjectFinished(id);
+    const updated = await markProjectFinished(targetId);
     if (updated) {
       project.value = updated;
       showFinishModal.value = false;
@@ -104,10 +106,12 @@ const openDeleteModal = () => {
 };
 
 const submitDeleteProject = async () => {
+  const targetId = project.value?.id;
+  if (!targetId || String(targetId) !== String(projectId.value)) return;
   deleteError.value = "";
   actionLoading.value = true;
   try {
-    const ok = await deleteProject(id);
+    const ok = await deleteProject(targetId);
     if (ok) {
       showDeleteModal.value = false;
       toast.success("Project deleted successfully.");
@@ -134,10 +138,12 @@ const openCancelModal = () => {
 };
 
 const submitCancelProject = async () => {
+  const targetId = project.value?.id;
+  if (!targetId || String(targetId) !== String(projectId.value)) return;
   cancelError.value = "";
   actionLoading.value = true;
   try {
-    const updated = await cancelProject(id, cancelReason.value.trim());
+    const updated = await cancelProject(targetId, cancelReason.value.trim());
     if (updated) {
       project.value = updated;
       showCancelModal.value = false;
@@ -150,15 +156,24 @@ const submitCancelProject = async () => {
   }
 };
 
-const handleFetchProject = async () => {
+let projectLoadSeq = 0;
+const handleFetchProject = async (rawId = projectId.value) => {
+  if (!rawId) return;
+  const seq = ++projectLoadSeq;
+  project.value = {};
+  showFinishModal.value = false;
+  showDeleteModal.value = false;
+  showCancelModal.value = false;
   try {
-    const response = await fetchProject(id);
+    const response = await fetchProject(rawId);
+    if (seq !== projectLoadSeq) return;
     if (response) {
       project.value = response;
     } else {
       router.push({ name: "admin.projects" });
     }
   } catch (error) {
+    if (seq !== projectLoadSeq) return;
     console.error("Error fetching project:", error);
     project.value = {};
   }
@@ -211,9 +226,15 @@ const projectProgress = computed(() => {
   return 0;
 });
 
-onMounted(async () => {
-  await handleFetchProject();
-});
+watch(
+  projectId,
+  async (newId) => {
+    if (newId) {
+      await handleFetchProject(newId);
+    }
+  },
+  { immediate: true }
+);
 </script>
 
 <template>

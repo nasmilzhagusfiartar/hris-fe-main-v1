@@ -441,20 +441,46 @@ const handleFixError = ({ step, field }: { step: number; field: string }) => {
   }
 };
 
-// Draft Auto-Save & Restore
+// Draft Auto-Save & Restore (sessionStorage only; NEVER persist sensitive PII/credentials)
+const stripSensitiveStep1 = (data: any) => {
+  const {
+    password: _pw,
+    password_confirmation: _pwc,
+    identity_number: _nik,
+    npwp: _npwp,
+    bpjs_health_number: _bpjsH,
+    bpjs_employment_number: _bpjsE,
+    profile_photo: _photo,
+    profile_photo_url: _photoUrl,
+    ...safe
+  } = data || {};
+  return safe;
+};
+
+const stripSensitiveStep2 = (data: any) => {
+  const {
+    monthly_salary: _salary,
+    account_number: _accNum,
+    ...safe
+  } = data || {};
+  return safe;
+};
+
+const clearDraftStorage = () => {
+  sessionStorage.removeItem(DRAFT_STORAGE_KEY);
+  localStorage.removeItem(DRAFT_STORAGE_KEY);
+};
+
 const saveDraft = debounce(() => {
   try {
     const draftPayload = {
       currentStep: currentStep.value,
-      step1Data: {
-        ...step1Data.value,
-        profile_photo: null, // File object cannot be serialized
-      },
-      step2Data: step2Data.value,
+      step1Data: stripSensitiveStep1(step1Data.value),
+      step2Data: stripSensitiveStep2(step2Data.value),
       step3Data: step3Data.value,
       updatedAt: new Date().toISOString(),
     };
-    localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify(draftPayload));
+    sessionStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify(draftPayload));
   } catch (err) {
     console.error("Failed to save employee draft:", err);
   }
@@ -462,19 +488,24 @@ const saveDraft = debounce(() => {
 
 const restoreDraft = () => {
   try {
-    const saved = localStorage.getItem(DRAFT_STORAGE_KEY);
+    // Purge any legacy draft previously written to localStorage
+    localStorage.removeItem(DRAFT_STORAGE_KEY);
+    const saved = sessionStorage.getItem(DRAFT_STORAGE_KEY);
     if (!saved) return;
     const parsed = JSON.parse(saved);
 
     if (parsed.step1Data) {
       step1Data.value = {
         ...step1Data.value,
-        ...parsed.step1Data,
+        ...stripSensitiveStep1(parsed.step1Data),
         profile_photo: null,
       };
     }
     if (parsed.step2Data) {
-      step2Data.value = { ...step2Data.value, ...parsed.step2Data };
+      step2Data.value = {
+        ...step2Data.value,
+        ...stripSensitiveStep2(parsed.step2Data),
+      };
     }
     if (parsed.step3Data) {
       step3Data.value = { ...step3Data.value, ...parsed.step3Data };
@@ -496,7 +527,7 @@ const handleResetForm = () => {
 
 const confirmResetForm = () => {
   showResetFormModal.value = false;
-  localStorage.removeItem(DRAFT_STORAGE_KEY);
+  clearDraftStorage();
   step1Data.value = initialStep1();
   step2Data.value = initialStep2();
   step3Data.value = initialStep3();
@@ -671,7 +702,7 @@ const handleSubmit = async () => {
     await employeeStore.createEmployee(formData);
 
     // Clean up draft storage on success
-    localStorage.removeItem(DRAFT_STORAGE_KEY);
+    clearDraftStorage();
     toast.success("Employee added successfully!", "Success");
 
     // Redirect to success page on success

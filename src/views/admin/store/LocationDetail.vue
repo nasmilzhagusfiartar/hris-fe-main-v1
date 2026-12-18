@@ -109,17 +109,24 @@ const loadLocationProjects = async (storeId, page = 1) => {
   }
 };
 
-const loadLocation = async () => {
+let locationLoadSeq = 0;
+const loadLocation = async (rawId = route.params.id) => {
+  if (!rawId) return;
+  const seq = ++locationLoadSeq;
   loading.value = true;
   forbidden.value = false;
+  location.value = null;
+  locationProjects.value = [];
   try {
-    const data = await storeStore.fetchStore(route.params.id);
+    const data = await storeStore.fetchStore(rawId);
+    if (seq !== locationLoadSeq) return;
     location.value = data;
     selectedHeadUserId.value = data?.head_user_id ? String(data.head_user_id) : "";
     if (data?.id) {
       await loadLocationProjects(data.id);
     }
   } catch (err) {
+    if (seq !== locationLoadSeq) return;
     if (err?.response?.status === 403) {
       forbidden.value = true;
       toast.error("You do not have permission to access this location.");
@@ -127,7 +134,9 @@ const loadLocation = async () => {
       toast.error("Failed to load location details.");
     }
   } finally {
-    loading.value = false;
+    if (seq === locationLoadSeq) {
+      loading.value = false;
+    }
   }
 };
 
@@ -179,13 +188,15 @@ const handleGenerateDefaultTeams = async () => {
   }
 };
 
-watch(() => route.params.id, () => {
-  if (route.params.id) {
-    loadLocation();
-  }
-});
-
-onMounted(loadLocation);
+watch(
+  () => route.params.id,
+  (newId) => {
+    if (newId) {
+      loadLocation(newId);
+    }
+  },
+  { immediate: true }
+);
 </script>
 
 <template>

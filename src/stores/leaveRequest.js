@@ -1,6 +1,7 @@
 import { defineStore } from "pinia";
 import { axiosInstance } from "@/plugins/axios";
 import { handleError } from "@/helpers/errorHelper";
+import { canOneOf } from "@/helpers/permissionHelper";
 
 let leavePaginatedAbort = null;
 
@@ -67,6 +68,10 @@ export const useLeaveRequestStore = defineStore("leaveRequest", {
     },
 
     async fetchPendingCount() {
+      if (!canOneOf(["leave-request-list", "leave-request-approve"])) {
+        this.pendingCount = 0;
+        return 0;
+      }
       try {
         const response = await axiosInstance.get("leave-requests/all/paginated", {
           params: { status: "pending", row_per_page: 1 },

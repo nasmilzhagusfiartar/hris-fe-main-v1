@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, inject, onMounted } from "vue";
+import { ref, inject, watch } from "vue";
 import { useRouter, useRoute } from "vue-router";
 import { useEmployeeStore } from "@/stores/employee";
 import { useAuthStore } from "@/stores/auth";
@@ -135,10 +135,14 @@ const normalizeRupiah = (value: any) => {
 };
 
 // Load employee data
-const loadEmployeeData = async () => {
+let editLoadSeq = 0;
+const loadEmployeeData = async (rawId?: string | string[]) => {
+  const employeeId = Array.isArray(rawId) ? rawId[0] : (rawId ?? (route.params.id as string));
+  if (!employeeId) return;
+  const seq = ++editLoadSeq;
   try {
-    const employeeId = route.params.id as string;
     const employee = await employeeStore.fetchEmployee(employeeId);
+    if (seq !== editLoadSeq) return;
 
     if (employee) {
       // Step 1 - Personal Information
@@ -477,9 +481,15 @@ const closeErrorModal = () => {
   showErrorModal.value = false;
 };
 
-onMounted(() => {
-  loadEmployeeData();
-});
+watch(
+  () => route.params.id,
+  (newId) => {
+    if (newId) {
+      loadEmployeeData(newId);
+    }
+  },
+  { immediate: true }
+);
 </script>
 
 <template>

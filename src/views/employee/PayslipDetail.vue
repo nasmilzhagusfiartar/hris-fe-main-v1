@@ -1,5 +1,5 @@
 <script setup>
-import { ref, onMounted, computed } from "vue";
+import { ref, watch, computed } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRoute, useRouter } from "vue-router";
 import { usePayrollStore } from "@/stores/payroll";
@@ -29,20 +29,42 @@ const authStore = useAuthStore();
 const payslip = ref(null);
 const loading = ref(true);
 
-onMounted(async () => {
+let payslipLoadSeq = 0;
+const loadPayslip = async (rawId = route.params.id) => {
+  if (!rawId) return;
+  const seq = ++payslipLoadSeq;
+  loading.value = true;
+  payslip.value = null;
   try {
-    payslip.value = await payrollStore.fetchMyPayslip(route.params.id);
+    const data = await payrollStore.fetchMyPayslip(rawId);
+    if (seq !== payslipLoadSeq) return;
+    payslip.value = data;
   } catch (error) {
+    if (seq !== payslipLoadSeq) return;
     console.error("Error fetching payslip:", error);
   } finally {
-    loading.value = false;
+    if (seq === payslipLoadSeq) {
+      loading.value = false;
+    }
   }
-});
+};
+
+watch(
+  () => route.params.id,
+  (newId) => {
+    if (newId) {
+      loadPayslip(newId);
+    }
+  },
+  { immediate: true }
+);
 
 const handleDownload = async () => {
+  const targetId = payslip.value?.id;
+  if (!targetId || String(targetId) !== String(route.params.id)) return;
   try {
-    await downloadFile(`/my-payslips/${route.params.id}/download`, {
-      defaultFilename: `payslip-${route.params.id}.pdf`,
+    await downloadFile(`/my-payslips/${targetId}/download`, {
+      defaultFilename: `payslip-${targetId}.pdf`,
       mimeType: "application/pdf",
     });
   } catch (error) {
