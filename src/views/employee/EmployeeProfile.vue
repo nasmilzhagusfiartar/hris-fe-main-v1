@@ -524,6 +524,7 @@ onMounted(() => {
                 <dt class="text-brand-light">Tenure</dt>
                 <dd class="text-brand-dark font-medium text-right">
                   {{
+                    profile?.job_information?.tenure ||
                     profile?.job_information?.tenure_at_hip ||
                     formatTenureAtHip(profile?.job_information?.start_date, profile?.job_information?.end_date)
                   }}

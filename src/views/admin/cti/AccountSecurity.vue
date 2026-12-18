@@ -312,7 +312,7 @@ onMounted(fetchUsers);
         <div>
           <h1 class="text-brand-dark text-2xl font-bold">Account Security</h1>
           <p class="text-brand-light text-sm">
-            Incident response controls: lock compromised accounts, unlock with forced password change, and reset MFA.
+            Incident response controls: lock compromised accounts, unlock (optionally force a password change), and reset MFA.
           </p>
         </div>
       </div>

@@ -326,7 +326,7 @@ const formatText = (text: string) => {
         <div>
           <p class="text-brand-light text-xs font-semibold mb-1">Bank Name</p>
           <p class="text-brand-dark text-base font-semibold">
-            {{ formatText(step2Data.bank_name) }}
+            {{ (step2Data.bank_name || "").toUpperCase() || "-" }}
           </p>
         </div>
         <div>

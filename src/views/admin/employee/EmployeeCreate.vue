@@ -219,6 +219,8 @@ const validateStep = (step: number): boolean => {
 
     if (!s1.postal_code?.trim()) {
       newErrors.postal_code = ["Postal code is required."];
+    } else if (!/^\d{5}$/.test(s1.postal_code.trim())) {
+      newErrors.postal_code = ["Postal code must be exactly 5 digits."];
     }
 
     // Clear previous education errors

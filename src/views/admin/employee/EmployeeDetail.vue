@@ -766,7 +766,7 @@ watch(
           <div class="flex justify-between items-center">
             <span class="text-brand-light text-base">Tenure</span>
             <span class="text-brand-dark text-base font-medium">
-              {{ employee.job_information?.tenure_at_hip || formatTenureAtHip(employee.job_information?.start_date, employee.job_information?.end_date) }}
+              {{ employee.job_information?.tenure || employee.job_information?.tenure_at_hip || formatTenureAtHip(employee.job_information?.start_date, employee.job_information?.end_date) }}
             </span>
           </div>
           <div class="flex justify-between items-center">
@@ -843,7 +843,7 @@ watch(
           <div class="flex justify-between items-center">
             <span class="text-brand-light text-base">Bank Name</span>
             <span class="text-brand-dark text-base font-medium">
-              {{ capitalize(employee.bank_information?.bank_name) }}
+              {{ (employee.bank_information?.bank_name || "").toUpperCase() || "-" }}
             </span>
           </div>
           <div class="flex justify-between items-center">
@@ -1248,7 +1248,7 @@ watch(
               <FileText class="w-5 h-5 text-emerald-600" />
             </div>
             <div>
-              <h3 class="text-brand-dark text-lg font-bold">Surat Keterangan Kerja</h3>
+              <h3 class="text-brand-dark text-lg font-bold">Employment Certificate</h3>
               <p class="text-brand-light text-xs">
                 {{ employee?.user?.name }} ({{ employee?.code }})
               </p>
@@ -1286,13 +1286,13 @@ watch(
               @click="editingLetterSigner = true; letterErrors = {}"
               class="text-xs font-semibold text-[#0C51D9] hover:underline cursor-pointer"
             >
-              Perbarui Penandatangan
+              Update Signer
             </button>
           </template>
 
           <template v-else>
             <div v-if="existingLetter" class="p-3 rounded-[10px] bg-gray-50 border border-gray-200 text-xs text-gray-600">
-              Nomor surat tetap: <strong class="font-mono text-brand-dark">{{ existingLetter.letter_number }}</strong>
+              Certificate number (unchanged): <strong class="font-mono text-brand-dark">{{ existingLetter.letter_number }}</strong>
             </div>
             <div>
               <label class="block text-xs font-semibold text-brand-dark mb-1">
@@ -1302,7 +1302,7 @@ watch(
                 v-model="letterForm.signer_name"
                 type="text"
                 maxlength="100"
-                placeholder="Nama Penanggung Jawab HR"
+                placeholder="HR Signer Name"
                 class="w-full px-3.5 py-2.5 border border-[#DCDEDD] rounded-[12px] text-sm focus:border-[#0C51D9] focus:outline-none"
               />
               <p v-if="letterErrors.signer_name" class="text-xs text-red-600 mt-1">
@@ -1344,7 +1344,7 @@ watch(
             class="btn-primary rounded-[8px] border border-[#2151A0] blue-gradient blue-btn-shadow px-5 py-2.5 text-sm font-semibold text-white flex items-center gap-2 disabled:opacity-50 cursor-pointer"
           >
             <Loader2 v-if="submittingLetter" class="w-4 h-4 animate-spin" />
-            <span>Simpan Penandatangan</span>
+            <span>Save Signer</span>
           </button>
           <button
             v-else
@@ -1355,7 +1355,7 @@ watch(
           >
             <Loader2 v-if="submittingLetter" class="w-4 h-4 animate-spin" />
             <Download v-else class="w-4 h-4" />
-            <span>{{ existingLetter ? "Unduh Ulang" : "Buat & Unduh" }}</span>
+            <span>{{ existingLetter ? "Download Again" : "Generate & Download" }}</span>
           </button>
         </div>
       </div>

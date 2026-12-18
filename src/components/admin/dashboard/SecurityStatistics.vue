@@ -297,7 +297,7 @@ onMounted(() => {
             :to="{ name: 'admin.cti.audit-user' }"
             class="inline-flex items-center gap-1 text-xs font-semibold text-[#0C51D9] hover:underline"
           >
-            <span>Open Audit User</span>
+            <span>Open Audit Log</span>
             <ArrowRight class="w-3.5 h-3.5" />
           </RouterLink>
         </div>

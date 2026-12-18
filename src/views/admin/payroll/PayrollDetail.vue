@@ -165,7 +165,9 @@ const fetchPayrollDetails = async (page = 1, targetId = route.params.id) => {
         net_salary: parseFloat(detail.final_salary) || 0,
         status: payroll.value?.status === "paid" ? "paid" : "pending",
         notes: detail.notes,
-        bank_name: detail.employee?.bank_information?.bank_name || "N/A",
+        bank_name: detail.employee?.bank_information?.bank_name
+          ? String(detail.employee.bank_information.bank_name).toUpperCase()
+          : "N/A",
         account_number:
           detail.employee?.bank_information?.account_number || "N/A",
         account_holder_name:

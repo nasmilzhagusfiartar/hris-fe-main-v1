@@ -205,7 +205,7 @@
     "myProfile": "My Profile",
     "brandProtection": "Brand Protection",
     "emailBreach": "Email Breach",
-    "auditUser": "Audit User",
+    "auditUser": "Audit Log",
     "reports": "Reports",
     "settings": "Settings"
   },
@@ -254,6 +254,7 @@
       "admin_cti_email-breach": { "title": "Email Breach", "subtitle": "Check whether your email appears in known data breaches" },
       "admin_cti_brand-protection": { "title": "Brand Protection", "subtitle": "Monitor domains, SSL, DNS, and Email Breach" },
       "admin_cti_audit-user": { "title": "Audit Log", "subtitle": "Monitor user sessions and security activity" },
+      "admin_cti_account-security": { "title": "Account Security", "subtitle": "Lock compromised accounts, unlock accounts, and reset MFA or passwords" },
       "employee_profile": { "title": "My Profile", "subtitle": "Manage your personal information" },
       "employee_profile_edit": { "title": "Edit Profile", "subtitle": "Update your personal information" },
       "employee_team": { "title": "My Team", "subtitle": "See your team members" },
@@ -276,7 +277,7 @@
       "admin-review-leave": "Leave & Attendance",
       "admin-reports": "Company Reports",
       "admin-brand-protection": "Brand Protection",
-      "admin-audit-user": "Audit User",
+      "admin-audit-user": "Audit Log",
       "manager-team-view": "View My Team",
       "manager-leave-approval": "Team Leave Approval",
       "manager-project-view": "View Projects",
@@ -301,7 +302,7 @@
       "security-suspicious-domain": "Suspicious Domains",
       "security-ssl-monitor": "SSL Monitor",
       "security-breach-check-all": "Check All Employee Emails",
-      "security-audit-user": "Audit User",
+      "security-audit-user": "Audit Log",
       "security-failed-logins": "Failed Logins (24h)"
     }
   },
@@ -391,7 +392,7 @@
   "settings": {
     "title": "Settings",
     "subtitleAdmin": "Manage company information, notification preferences, and account security.",
-    "subtitlePersonal": "Manage your notification preferences and account security.",
+    "subtitlePersonal": "Manage your account security.",
     "loadErrorTitle": "Failed to load or save settings",
     "tabs": {
       "general": "General",

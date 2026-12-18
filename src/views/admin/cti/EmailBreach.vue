@@ -280,7 +280,7 @@
               @keyup.enter="handleCheckSingleEmail"
               type="email" 
               :readonly="!canCheckAnyEmail"
-              placeholder="Enter email (e.g., employee@herointiputra.com)" 
+              placeholder="Enter email (e.g., nama@hip.co.id)" 
               class="w-full border border-gray-300 rounded-xl py-3 px-4 text-base focus:ring-blue-500 focus:border-blue-500 shadow-sm read-only:bg-gray-100 read-only:text-gray-700"
             >
           </div>
@@ -947,7 +947,7 @@
               v-model="domainForm.domain"
               type="text"
               required
-              placeholder="contoh: herointiputra.com"
+              placeholder="e.g., hip.co.id"
               class="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-sm focus:border-blue-600 focus:outline-none"
             />
             <p class="text-xs text-gray-500 mt-1">
@@ -1293,6 +1293,15 @@ const formatDnsList = (val) => {
 
 // === TAB 4: EMAIL BREACH STATE & HANDLERS ===
 const breachEmailInput = ref('');
+watch(
+  () => [canCheckAnyEmail.value, authStore.user?.email],
+  ([canAny, email]) => {
+    if (!canAny && email) {
+      breachEmailInput.value = email;
+    }
+  },
+  { immediate: true }
+);
 const breachSearchQuery = ref('');
 const queuedCount = ref(null);
 const breachServerOptions = ref({

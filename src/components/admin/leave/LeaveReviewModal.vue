@@ -121,8 +121,8 @@ const handleApproveSubmit = () => {
 
 const handleRejectSubmit = () => {
   const trimmed = rejectReason.value.trim();
-  if (trimmed.length < 5) {
-    rejectError.value = "Rejection reason must be at least 5 characters.";
+  if (trimmed.length < 10) {
+    rejectError.value = "Rejection reason must be at least 10 characters.";
     return;
   }
   rejectError.value = "";
