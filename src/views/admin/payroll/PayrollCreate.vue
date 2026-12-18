@@ -64,15 +64,38 @@ const periodPreview = computed(() => {
     year: "numeric",
   });
 
-  return { range: `${startStr} – ${endStr}`, payDate: payStr };
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const endMid = new Date(endDate.getFullYear(), endDate.getMonth(), endDate.getDate());
+  const isEarly = today < endMid;
+
+  return { range: `${startStr} – ${endStr}`, payDate: payStr, isEarly };
 });
 
 const handleSubmit = async () => {
   formError.value = null;
   try {
-    await payrollStore.generatePayroll(form.value);
+    const res = await payrollStore.generatePayroll(form.value);
+    const data = res?.data || res || {};
+    const skippedCount = Number(data?.skipped_zero_salary_count || 0);
+
     toast.success("Payroll generated successfully.");
-    router.push({ name: "admin.payroll.dashboard" });
+    if (skippedCount > 0) {
+      toast.warning(
+        `${skippedCount} ${skippedCount === 1 ? "employee was" : "employees were"} skipped because salary is not set.`
+      );
+    }
+
+    await Promise.all([
+      payrollStore.fetchPayrollsPaginated({ page: 1, row_per_page: 10 }).catch(() => {}),
+      payrollStore.fetchStatistics().catch(() => {}),
+    ]);
+
+    if (data?.id) {
+      router.push({ name: "admin.payroll.detail", params: { id: data.id } });
+    } else {
+      router.push({ name: "admin.payroll.dashboard" });
+    }
   } catch (err) {
     const parsed = handleError(err);
     const msg =
@@ -125,6 +148,20 @@ const formatMonth = (month) => {
               :min-year="2020"
               aria-label-prefix="Salary"
             />
+          </div>
+
+          <!-- Early Generation Warning -->
+          <div
+            v-if="periodPreview.isEarly"
+            class="mt-4 p-4 bg-amber-50 border border-amber-200 rounded-[12px] flex items-start gap-3"
+          >
+            <AlertCircle class="w-5 h-5 text-amber-600 flex-shrink-0 mt-0.5" />
+            <div>
+              <h4 class="text-amber-900 text-sm font-semibold mb-1">Cut-off Period Not Ended Yet</h4>
+              <p class="text-amber-800 text-sm">
+                The payroll cut-off period ({{ periodPreview.range }}) has not ended yet. Absence deductions will be calculated partially up to today. You may still proceed if intended.
+              </p>
+            </div>
           </div>
 
           <!-- Info Box -->

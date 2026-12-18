@@ -33,6 +33,7 @@ export default [
         meta: {
             requiresAuth: true,
             permission: 'profile-view',
+            excludeVendor: true,
         },
     },
     {
@@ -42,6 +43,7 @@ export default [
         meta: {
             requiresAuth: true,
             permission: 'profile-view',
+            excludeVendor: true,
         },
     },
 ];

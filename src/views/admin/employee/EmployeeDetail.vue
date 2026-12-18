@@ -144,7 +144,8 @@ const extractFilenameFromHeader = (disposition: string | undefined, fallback: st
 };
 
 const handleExportPdf = async () => {
-  if (exportingPdf.value) return;
+  const targetId = employee.value?.id;
+  if (!targetId || String(targetId) !== String(route.params.id) || exportingPdf.value) return;
   if (exportOptions.value.showFullSensitive && !exportOptions.value.confirmSensitive) {
     toast.warning("Please confirm before exporting unmasked sensitive data.");
     return;
@@ -152,7 +153,7 @@ const handleExportPdf = async () => {
 
   exportingPdf.value = true;
   try {
-    const response = await axiosInstance.get(`/employees/${route.params.id}/export-pdf`, {
+    const response = await axiosInstance.get(`/employees/${targetId}/export-pdf`, {
       params: {
         include_salary: canIncludeSalary.value && exportOptions.value.includeSalary ? 1 : 0,
         show_full_sensitive: canShowFullSensitive.value && exportOptions.value.showFullSensitive ? 1 : 0,
@@ -160,7 +161,7 @@ const handleExportPdf = async () => {
       responseType: "blob",
     });
 
-    const fallbackName = `employee-${employee.value?.code || route.params.id}.pdf`;
+    const fallbackName = `employee-${employee.value?.code || targetId}.pdf`;
     const filename = extractFilenameFromHeader(
       response.headers?.["content-disposition"],
       fallbackName

@@ -1,5 +1,7 @@
 <script setup>
-import { ref, onMounted, computed } from "vue";
+import { ref, onMounted, computed, watch } from "vue";
+import { debounce } from "lodash";
+import { axiosInstance } from "@/plugins/axios";
 import { useRoute } from "vue-router";
 import {
   CalendarCheck,
@@ -82,15 +84,45 @@ const recentAttendances = computed(() => {
   return attendances.value.slice(0, 7);
 });
 
-const totalDaysCalculated = computed(() => {
-  if (!leaveForm.value.start_date || !leaveForm.value.end_date) {
-    return 0;
+const totalDaysCalculated = ref(0);
+const calculatingDays = ref(false);
+let calcSeq = 0;
+
+const fetchCalculatedDays = debounce(async () => {
+  const start = leaveForm.value.start_date;
+  const end = leaveForm.value.end_date;
+  if (!start || !end || new Date(end) < new Date(start)) {
+    totalDaysCalculated.value = 0;
+    return;
   }
-  return calculateWorkingDays(
-    leaveForm.value.start_date,
-    leaveForm.value.end_date
-  );
-});
+  const seq = ++calcSeq;
+  calculatingDays.value = true;
+  try {
+    const res = await axiosInstance.get("leave-requests/calculate-days", {
+      params: { start_date: start, end_date: end },
+    });
+    if (seq !== calcSeq) return;
+    totalDaysCalculated.value = Number(res.data?.data?.total_days ?? 0);
+  } catch {
+    if (seq !== calcSeq) return;
+    totalDaysCalculated.value = calculateWorkingDays(start, end);
+  } finally {
+    if (seq === calcSeq) {
+      calculatingDays.value = false;
+    }
+  }
+}, 250);
+
+watch(
+  () => [leaveForm.value.start_date, leaveForm.value.end_date, showLeaveRequestModal.value],
+  ([start, end, isOpen]) => {
+    if (isOpen && start && end) {
+      fetchCalculatedDays();
+    } else {
+      totalDaysCalculated.value = 0;
+    }
+  }
+);
 
 const pendingRequestsCount = computed(() => {
   return myLeaveRequests.value.filter((r) => r.status === "pending").length;
@@ -134,7 +166,7 @@ const submitLeaveRequest = async () => {
   const totalDays = totalDaysCalculated.value;
 
   try {
-    await createLeaveRequest({
+    const created = await createLeaveRequest({
       ...leaveForm.value,
       total_days: totalDays,
     });
@@ -143,7 +175,7 @@ const submitLeaveRequest = async () => {
       leave_type: leaveForm.value.leave_type,
       start_date: leaveForm.value.start_date,
       end_date: leaveForm.value.end_date,
-      total_days: totalDays,
+      total_days: Number(created?.total_days ?? totalDays),
     };
     showSuccessModal.value = true;
 

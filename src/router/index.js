@@ -218,6 +218,12 @@ router.beforeEach(async (to, from, next) => {
           return next()
         }
 
+        if (to.meta.excludeVendor && Boolean(authStore.user?.is_vendor)) {
+          const toast = useToastStore()
+          toast.error('Vendor employees are excluded from Payroll and Payslips.')
+          return next({ name: 'admin.dashboard' })
+        }
+
         if (to.meta.role && !userRoles.includes(to.meta.role.toLowerCase())) {
           const toast = useToastStore()
           toast.error(i18n.global.t('common.noAccess'))
