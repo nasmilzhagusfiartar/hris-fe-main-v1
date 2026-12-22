@@ -25,6 +25,7 @@ import { formatRoleLabel } from "@/plugins/i18n";
 import ConfirmationModal from "@/components/common/ConfirmationModal.vue";
 import EmptyState from "@/components/common/EmptyState.vue";
 import ThemeToggle from "@/components/common/ThemeToggle.vue";
+import DemoBadge from "@/components/common/DemoBadge.vue";
 import toysCityLogo from "@/assets/images/toys-city-logo.png";
 
 const { t, te } = useI18n();
@@ -226,6 +227,7 @@ onUnmounted(() => {
       </div>
 
       <div class="flex items-center gap-2 sm:gap-4 shrink-0">
+        <DemoBadge class="hidden xl:inline-flex" />
         <!-- Action Buttons: Theme, Notifications & Settings -->
         <div class="flex items-center gap-2 sm:gap-3">
           <ThemeToggle />

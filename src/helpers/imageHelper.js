@@ -1,11 +1,13 @@
 const getBackendOrigin = () => {
-  const apiBase =
-    import.meta.env.VITE_API_BASE_URL || "http://localhost:8001/api/v1";
+  const apiBase = import.meta.env.VITE_API_BASE_URL || "";
+  if (!apiBase || apiBase.startsWith("/")) {
+    return typeof window !== "undefined" ? window.location.origin : "";
+  }
   try {
     const url = new URL(apiBase);
     return url.origin;
   } catch {
-    return "http://localhost:8001";
+    return typeof window !== "undefined" ? window.location.origin : "";
   }
 };
 
