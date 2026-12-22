@@ -33,7 +33,6 @@ jobs:
       - name: Build production bundle
         env:
           VITE_API_BASE_URL: /api/v1
-          VITE_DEMO_MODE: "true"
         run: npm run build
 
   deploy:

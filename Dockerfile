@@ -8,9 +8,7 @@ CMD ["npm", "run", "dev"]
 
 FROM dev AS build
 ARG VITE_API_BASE_URL=/api/v1
-ARG VITE_DEMO_MODE=false
 ENV VITE_API_BASE_URL=$VITE_API_BASE_URL
-ENV VITE_DEMO_MODE=$VITE_DEMO_MODE
 RUN npm run build
 
 FROM nginx:alpine AS prod
