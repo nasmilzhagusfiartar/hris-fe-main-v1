@@ -1,7 +1,8 @@
 import { axiosInstance } from "@/plugins/axios";
 
-const VIRUSTOTAL_API_KEY = import.meta.env.VITE_VIRUSTOTAL_API_KEY || "";
-const ABUSEIPDB_API_KEY = import.meta.env.VITE_ABUSEIPDB_API_KEY || "";
+// Never embed third-party CTI API keys in frontend production bundles.
+const VIRUSTOTAL_API_KEY = "";
+const ABUSEIPDB_API_KEY = "";
 
 export default {
   async checkVirusTotal(domain) {
