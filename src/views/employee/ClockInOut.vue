@@ -83,6 +83,23 @@ const canCheckOut = computed(() => {
   return Boolean(currentLocation.value && capturedPhotoBlob.value && isCheckedIn.value);
 });
 
+const checkInDateLabel = computed(() => {
+  if (!todayAttendance.value?.check_in) return "";
+  return new Date(todayAttendance.value.check_in).toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+});
+
+const isPreviousDayOpenSession = computed(() => {
+  if (!isCheckedIn.value || !todayAttendance.value?.check_in) return false;
+  if (todayAttendance.value.is_overnight_open_session) return true;
+  const checkInDay = new Date(todayAttendance.value.check_in).toDateString();
+  const todayStr = new Date(nowTimestamp.value).toDateString();
+  return checkInDay !== todayStr;
+});
+
 const checkInTime = computed(() => {
   if (!todayAttendance.value?.check_in) return "--:--";
   return new Date(todayAttendance.value.check_in).toLocaleTimeString("en-US", {
@@ -494,6 +511,20 @@ onUnmounted(() => {
       </div>
     </div>
 
+    <!-- Overnight Open Session Banner -->
+    <div
+      v-if="isPreviousDayOpenSession"
+      class="p-4 sm:p-5 rounded-xl bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800 text-amber-900 dark:text-amber-200 flex items-start gap-3 shadow-sm"
+    >
+      <Clock class="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+      <div>
+        <h4 class="font-bold text-sm">Open Shift from Previous Day</h4>
+        <p class="text-xs text-amber-800 dark:text-amber-300 mt-1 leading-relaxed">
+          You clocked in on <strong>{{ checkInDateLabel }}</strong> at <strong class="font-mono">{{ checkInTime }}</strong> and have not clocked out yet. Please clock out below to close this session.
+        </p>
+      </div>
+    </div>
+
     <!-- Live Feedback Notification Banner -->
     <div v-if="feedbackMessage.type" class="animate-fade-in">
       <div
@@ -599,7 +630,10 @@ onUnmounted(() => {
           <div class="p-3.5 sm:p-4 bg-gray-50 rounded-[12px] border border-[#DCDEDD]">
             <div class="flex items-center justify-between gap-3">
               <span class="text-brand-dark text-sm sm:text-base font-medium">Clock In</span>
-              <span class="text-brand-dark font-mono tabular-nums text-sm sm:text-base font-semibold">{{ checkInTime }}</span>
+              <span class="text-brand-dark font-mono tabular-nums text-sm sm:text-base font-semibold">
+                <template v-if="isPreviousDayOpenSession">{{ checkInDateLabel }}, {{ checkInTime }}</template>
+                <template v-else>{{ checkInTime }}</template>
+              </span>
             </div>
           </div>
 
@@ -806,6 +840,9 @@ onUnmounted(() => {
           <p class="text-brand-light text-base">
             <template v-if="isCompleted">
               You have completed both clock in and clock out for today. Thank you for your hard work!
+            </template>
+            <template v-else-if="isPreviousDayOpenSession">
+              Close your open shift from {{ checkInDateLabel }} ({{ checkInTime }}) with your current location and selfie.
             </template>
             <template v-else-if="isCheckedIn">
               Record your clock out time along with your current location.
