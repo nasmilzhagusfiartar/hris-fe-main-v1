@@ -63,14 +63,14 @@ const resolvedDescription = computed(() => {
       class="rounded-2xl flex items-center justify-center mb-3"
       :class="[
         compact ? 'w-12 h-12' : 'w-14 h-14',
-        isError ? 'bg-red-50 text-red-500' : 'bg-gray-100 text-gray-400',
+        isError ? 'bg-red-50 dark:bg-red-950/60 text-red-500 dark:text-red-400' : 'bg-gray-100 dark:bg-slate-800 text-gray-400 dark:text-slate-400',
       ]"
     >
       <component :is="resolvedIcon" :class="compact ? 'w-6 h-6' : 'w-7 h-7'" />
     </div>
 
     <h4
-      class="text-brand-dark font-semibold"
+      class="text-brand-dark dark:text-slate-100 font-semibold"
       :class="compact ? 'text-base' : 'text-lg'"
     >
       {{ resolvedTitle }}
@@ -78,7 +78,7 @@ const resolvedDescription = computed(() => {
 
     <p
       v-if="resolvedDescription"
-      class="text-brand-light text-sm mt-1 max-w-md"
+      class="text-brand-light dark:text-slate-400 text-sm mt-1 max-w-md"
     >
       {{ resolvedDescription }}
     </p>
@@ -88,7 +88,7 @@ const resolvedDescription = computed(() => {
         v-if="isError"
         type="button"
         @click="emit('retry')"
-        class="inline-flex items-center gap-2 px-4 py-2 rounded-[10px] border border-[#DCDEDD] bg-white hover:border-[#0C51D9] hover:text-[#0C51D9] text-sm font-semibold text-gray-700 transition-colors cursor-pointer"
+        class="inline-flex items-center gap-2 px-4 py-2 rounded-[10px] border border-[#DCDEDD] dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-[#0C51D9] hover:text-[#0C51D9] dark:hover:text-blue-400 text-sm font-semibold text-gray-700 dark:text-slate-200 transition-colors cursor-pointer"
       >
         <RefreshCw class="w-4 h-4" />
         Retry
@@ -98,7 +98,7 @@ const resolvedDescription = computed(() => {
         v-else-if="hasActiveFilters"
         type="button"
         @click="emit('reset-filters')"
-        class="inline-flex items-center gap-2 px-4 py-2 rounded-[10px] border border-[#DCDEDD] bg-white hover:border-[#0C51D9] hover:text-[#0C51D9] text-sm font-semibold text-gray-700 transition-colors cursor-pointer"
+        class="inline-flex items-center gap-2 px-4 py-2 rounded-[10px] border border-[#DCDEDD] dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-[#0C51D9] hover:text-[#0C51D9] dark:hover:text-blue-400 text-sm font-semibold text-gray-700 dark:text-slate-200 transition-colors cursor-pointer"
       >
         <RotateCcw class="w-4 h-4" />
         Reset filters

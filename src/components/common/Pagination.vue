@@ -129,23 +129,23 @@ const handlePerPageChange = (event) => {
   >
     <!-- Showing X–Y of Z & Per Page Selector -->
     <div class="flex flex-wrap items-center justify-between md:justify-start gap-3">
-      <p class="text-sm text-gray-600 font-medium">
+      <p class="text-sm text-gray-600 dark:text-slate-300 font-medium">
         Showing
-        <span class="font-bold text-gray-900">{{ displayFrom }}–{{ displayTo }}</span>
+        <span class="font-bold text-gray-900 dark:text-slate-100">{{ displayFrom }}–{{ displayTo }}</span>
         of
-        <span class="font-bold text-gray-900">{{ total }}</span>
+        <span class="font-bold text-gray-900 dark:text-slate-100">{{ total }}</span>
         {{ itemLabel }}
       </p>
 
       <div v-if="showPerPage" class="flex items-center gap-2">
-        <span class="text-xs sm:text-sm text-gray-500">Show</span>
+        <span class="text-xs sm:text-sm text-gray-500 dark:text-slate-400">Show</span>
         <div class="relative">
           <select
             :value="perPage"
             :disabled="loading"
             aria-label="Rows per page"
             @change="handlePerPageChange"
-            class="appearance-none bg-white text-gray-800 font-semibold text-xs sm:text-sm pl-3 pr-8 py-2 min-h-[38px] border border-[#DCDEDD] rounded-lg hover:border-[#0C51D9] focus:border-[#0C51D9] focus:outline-none disabled:opacity-50 cursor-pointer"
+            class="appearance-none bg-white dark:bg-slate-800 text-gray-800 dark:text-slate-100 dark:[color-scheme:dark] font-semibold text-xs sm:text-sm pl-3 pr-8 py-2 min-h-[38px] border border-[#DCDEDD] dark:border-slate-700 rounded-lg hover:border-[#0C51D9] focus:border-[#0C51D9] focus:outline-none disabled:opacity-50 cursor-pointer"
             style="appearance: none; -webkit-appearance: none; -moz-appearance: none;"
           >
             <option v-for="opt in resolvedPerPageOptions" :key="opt" :value="opt">
@@ -153,10 +153,10 @@ const handlePerPageChange = (event) => {
             </option>
           </select>
           <ChevronDown
-            class="w-4 h-4 text-gray-400 absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none"
+            class="w-4 h-4 text-gray-400 dark:text-slate-400 absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none"
           />
         </div>
-        <span class="text-xs sm:text-sm text-gray-500">per page</span>
+        <span class="text-xs sm:text-sm text-gray-500 dark:text-slate-400">per page</span>
       </div>
     </div>
 
@@ -167,7 +167,7 @@ const handlePerPageChange = (event) => {
         @click="handlePageChange(currentPage - 1)"
         :disabled="currentPage <= 1 || loading"
         aria-label="Previous page"
-        class="inline-flex items-center justify-center min-w-[40px] min-h-[40px] px-2.5 border border-[#DCDEDD] rounded-lg bg-white text-gray-700 hover:border-[#0C51D9] hover:text-[#0C51D9] hover:bg-blue-50/40 transition-colors disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+        class="inline-flex items-center justify-center min-w-[40px] min-h-[40px] px-2.5 border border-[#DCDEDD] dark:border-slate-700 rounded-lg bg-white dark:bg-slate-800 text-gray-700 dark:text-slate-200 hover:border-[#0C51D9] hover:text-[#0C51D9] dark:hover:text-blue-400 hover:bg-blue-50/40 dark:hover:bg-slate-700 transition-colors disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
       >
         <ChevronLeft class="w-4 h-4" />
       </button>
@@ -183,14 +183,14 @@ const handlePerPageChange = (event) => {
             'inline-flex items-center justify-center min-w-[40px] min-h-[40px] px-3 border rounded-lg text-sm font-semibold transition-colors disabled:opacity-50 cursor-pointer',
             item.value === currentPage
               ? 'bg-[#0C51D9] border-[#0C51D9] text-white shadow-sm'
-              : 'bg-white border-[#DCDEDD] text-gray-700 hover:border-[#0C51D9] hover:text-[#0C51D9] hover:bg-blue-50/40',
+              : 'bg-white dark:bg-slate-800 border-[#DCDEDD] dark:border-slate-700 text-gray-700 dark:text-slate-200 hover:border-[#0C51D9] hover:text-[#0C51D9] dark:hover:text-blue-400 hover:bg-blue-50/40 dark:hover:bg-slate-700',
           ]"
         >
           {{ item.value }}
         </button>
         <span
           v-else
-          class="inline-flex items-center justify-center min-w-[32px] min-h-[40px] text-sm font-semibold text-gray-400 select-none"
+          class="inline-flex items-center justify-center min-w-[32px] min-h-[40px] text-sm font-semibold text-gray-400 dark:text-slate-500 select-none"
         >
           {{ item.value }}
         </span>
@@ -201,7 +201,7 @@ const handlePerPageChange = (event) => {
         @click="handlePageChange(currentPage + 1)"
         :disabled="currentPage >= lastPage || loading"
         aria-label="Next page"
-        class="inline-flex items-center justify-center min-w-[40px] min-h-[40px] px-2.5 border border-[#DCDEDD] rounded-lg bg-white text-gray-700 hover:border-[#0C51D9] hover:text-[#0C51D9] hover:bg-blue-50/40 transition-colors disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+        class="inline-flex items-center justify-center min-w-[40px] min-h-[40px] px-2.5 border border-[#DCDEDD] dark:border-slate-700 rounded-lg bg-white dark:bg-slate-800 text-gray-700 dark:text-slate-200 hover:border-[#0C51D9] hover:text-[#0C51D9] dark:hover:text-blue-400 hover:bg-blue-50/40 dark:hover:bg-slate-700 transition-colors disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
       >
         <ChevronRight class="w-4 h-4" />
       </button>
@@ -213,13 +213,13 @@ const handlePerPageChange = (event) => {
         type="button"
         @click="handlePageChange(currentPage - 1)"
         :disabled="currentPage <= 1 || loading"
-        class="inline-flex items-center justify-center gap-1 min-h-[40px] px-3.5 border border-[#DCDEDD] rounded-lg bg-white text-gray-700 text-sm font-semibold disabled:opacity-40 cursor-pointer"
+        class="inline-flex items-center justify-center gap-1 min-h-[40px] px-3.5 border border-[#DCDEDD] dark:border-slate-700 rounded-lg bg-white dark:bg-slate-800 text-gray-700 dark:text-slate-200 text-sm font-semibold disabled:opacity-40 cursor-pointer"
       >
         <ChevronLeft class="w-4 h-4" />
         <span>Prev</span>
       </button>
 
-      <span class="text-sm font-bold text-gray-800 px-3 py-2 bg-gray-100 rounded-lg">
+      <span class="text-sm font-bold text-gray-800 dark:text-slate-100 px-3 py-2 bg-gray-100 dark:bg-slate-800 rounded-lg">
         {{ currentPage }} / {{ lastPage }}
       </span>
 
@@ -227,7 +227,7 @@ const handlePerPageChange = (event) => {
         type="button"
         @click="handlePageChange(currentPage + 1)"
         :disabled="currentPage >= lastPage || loading"
-        class="inline-flex items-center justify-center gap-1 min-h-[40px] px-3.5 border border-[#DCDEDD] rounded-lg bg-white text-gray-700 text-sm font-semibold disabled:opacity-40 cursor-pointer"
+        class="inline-flex items-center justify-center gap-1 min-h-[40px] px-3.5 border border-[#DCDEDD] dark:border-slate-700 rounded-lg bg-white dark:bg-slate-800 text-gray-700 dark:text-slate-200 text-sm font-semibold disabled:opacity-40 cursor-pointer"
       >
         <span>Next</span>
         <ChevronRight class="w-4 h-4" />

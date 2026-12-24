@@ -800,19 +800,19 @@ onBeforeUnmount(() => {
   <div class="space-y-6">
     <!-- Page Header -->
     <div
-      class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 bg-white border border-[#DCDEDD] rounded-[20px] p-6"
+      class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 bg-white dark:bg-slate-900 border border-[#DCDEDD] dark:border-slate-700 rounded-[20px] p-6"
     >
       <div class="flex items-start sm:items-center gap-4">
         <div
-          class="w-12 h-12 rounded-[14px] bg-blue-50 border border-blue-100 flex items-center justify-center shrink-0"
+          class="w-12 h-12 rounded-[14px] bg-blue-50 dark:bg-blue-950/60 border border-blue-100 dark:border-blue-800 flex items-center justify-center shrink-0"
         >
-          <ShieldCheck class="w-6 h-6 text-[#0C51D9]" />
+          <ShieldCheck class="w-6 h-6 text-[#0C51D9] dark:text-blue-400" />
         </div>
         <div>
-          <h1 class="text-xl sm:text-2xl font-bold text-brand-dark">
+          <h1 class="text-xl sm:text-2xl font-bold text-brand-dark dark:text-slate-100">
             {{ t("cti.auditTitle") }}
           </h1>
-          <p class="mt-0.5 text-sm text-brand-light">
+          <p class="mt-0.5 text-sm text-brand-light dark:text-slate-400">
             {{ t("cti.auditSubtitle") }}
           </p>
         </div>
@@ -823,7 +823,7 @@ onBeforeUnmount(() => {
           type="button"
           @click="fetchAuditLogs(currentPage)"
           :disabled="loading"
-          class="inline-flex items-center gap-2 px-3.5 py-2.5 min-h-[40px] border border-[#DCDEDD] rounded-[12px] text-sm font-semibold text-brand-dark bg-white hover:border-[#0C51D9] hover:bg-gray-50 transition-all disabled:opacity-50"
+          class="inline-flex items-center gap-2 px-3.5 py-2.5 min-h-[40px] border border-[#DCDEDD] dark:border-slate-700 rounded-[12px] text-sm font-semibold text-brand-dark dark:text-slate-200 bg-white dark:bg-slate-800 hover:border-[#0C51D9] hover:bg-gray-50 dark:hover:bg-slate-700 transition-all disabled:opacity-50"
           :aria-label="t('common.refresh')"
         >
           <RefreshCw class="w-4 h-4" :class="{ 'animate-spin': loading }" />
@@ -844,16 +844,16 @@ onBeforeUnmount(() => {
     </div>
 
     <!-- Current Active Session Summary Card -->
-    <div class="bg-white border border-[#DCDEDD] rounded-[20px] p-6">
+    <div class="bg-white dark:bg-slate-900 border border-[#DCDEDD] dark:border-slate-700 rounded-[20px] p-6">
       <div class="flex items-center justify-between mb-4">
         <div class="flex items-center gap-2.5">
           <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
-          <h2 class="text-sm font-bold text-gray-700 uppercase tracking-wider">
+          <h2 class="text-sm font-bold text-gray-700 dark:text-slate-300 uppercase tracking-wider">
             {{ t("cti.yourCurrentSession") }}
           </h2>
         </div>
         <span
-          class="text-xs font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-full"
+          class="text-xs font-medium text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 px-2.5 py-1 rounded-full"
         >
           Active Session
         </span>
@@ -862,27 +862,28 @@ onBeforeUnmount(() => {
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
         <!-- User Info -->
         <div
-          class="lg:col-span-4 bg-gray-50/80 border border-gray-200/80 rounded-[14px] p-4 flex items-center gap-3.5"
+          class="lg:col-span-4 bg-gray-50/80 dark:bg-slate-800/70 border border-gray-200/80 dark:border-slate-700 rounded-[14px] p-4 flex items-center gap-3.5 min-w-0"
         >
           <img
             :src="getImageUrl(authStore.user?.profile_photo, currentUserName)"
             :alt="currentUserName"
             @error="handleImageError($event, currentUserName)"
-            class="w-12 h-12 rounded-full object-cover border border-gray-200 shrink-0"
+            class="w-12 h-12 rounded-full object-cover border border-gray-200 dark:border-slate-700 shrink-0"
           />
           <div class="min-w-0 flex-1">
-            <p class="text-sm font-bold text-gray-900 truncate">
+            <p class="text-sm font-bold text-gray-900 dark:text-slate-100 truncate">
               {{ currentUserName }}
             </p>
-            <p class="text-xs text-gray-500 truncate">{{ currentUserEmail }}</p>
-            <div class="mt-1.5 flex items-center gap-1.5 flex-wrap">
+            <p class="text-xs text-gray-500 dark:text-slate-400 truncate">{{ currentUserEmail }}</p>
+            <div class="mt-1.5 flex items-center gap-1.5 flex-wrap min-w-0">
               <span
-                class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-blue-100 text-blue-800"
+                class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-blue-100 dark:bg-blue-950/70 text-blue-800 dark:text-blue-200"
               >
                 {{ currentUserRoles }}
               </span>
               <span
-                class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-mono bg-gray-200/80 text-gray-800"
+                :title="currentIpAddress"
+                class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-mono bg-gray-200/80 dark:bg-slate-700 text-gray-800 dark:text-slate-200 max-w-full truncate"
               >
                 IP: {{ currentIpAddress }}
               </span>
@@ -892,10 +893,10 @@ onBeforeUnmount(() => {
 
         <!-- Parsed Device & Environment Info -->
         <div
-          class="lg:col-span-4 bg-gray-50/80 border border-gray-200/80 rounded-[14px] p-4 flex flex-col justify-between gap-2"
+          class="lg:col-span-4 bg-gray-50/80 dark:bg-slate-800/70 border border-gray-200/80 dark:border-slate-700 rounded-[14px] p-4 flex flex-col justify-between gap-2"
         >
           <div class="flex items-center justify-between gap-2">
-            <span class="text-xs font-medium text-gray-500">Device &amp; Browser</span>
+            <span class="text-xs font-medium text-gray-500 dark:text-slate-400">Device &amp; Browser</span>
             <span
               class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold border"
               :class="getDeviceBadgeClass(currentDevice.device_type)"
@@ -907,28 +908,28 @@ onBeforeUnmount(() => {
               {{ currentDevice.device_type || "Desktop" }}
             </span>
           </div>
-          <div class="flex items-center gap-4 text-sm font-semibold text-gray-900">
+          <div class="flex items-center gap-4 text-sm font-semibold text-gray-900 dark:text-slate-100">
             <div class="flex items-center gap-1.5">
-              <Globe class="w-4 h-4 text-blue-600 shrink-0" />
+              <Globe class="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0" />
               <span>{{ currentDevice.browser_label || "Browser" }}</span>
             </div>
             <div class="flex items-center gap-1.5">
-              <Cpu class="w-4 h-4 text-indigo-600 shrink-0" />
+              <Cpu class="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0" />
               <span>{{ currentDevice.os_label || "OS" }}</span>
             </div>
           </div>
-          <div class="text-xs text-gray-500 flex items-center justify-between pt-1 border-t border-gray-200/70">
-            <span>Timezone: <strong class="text-gray-700">{{ browserTimezone }}</strong></span>
-            <span>Screen: <strong class="text-gray-700 font-mono">{{ screenRes }}</strong></span>
+          <div class="text-xs text-gray-500 dark:text-slate-400 flex items-center justify-between pt-1 border-t border-gray-200/70 dark:border-slate-700">
+            <span>Timezone: <strong class="text-gray-700 dark:text-slate-200">{{ browserTimezone }}</strong></span>
+            <span>Screen: <strong class="text-gray-700 dark:text-slate-200 font-mono">{{ screenRes }}</strong></span>
           </div>
         </div>
 
         <!-- Full Raw User Agent with Copy Button -->
         <div
-          class="lg:col-span-4 bg-gray-50/80 border border-gray-200/80 rounded-[14px] p-4 flex flex-col justify-between gap-2"
+          class="lg:col-span-4 bg-gray-50/80 dark:bg-slate-800/70 border border-gray-200/80 dark:border-slate-700 rounded-[14px] p-4 flex flex-col justify-between gap-2"
         >
           <div class="flex items-center justify-between gap-2">
-            <span class="text-xs font-semibold text-gray-600">
+            <span class="text-xs font-semibold text-gray-600 dark:text-slate-300">
               Current Session Raw User Agent
             </span>
             <button
@@ -937,8 +938,8 @@ onBeforeUnmount(() => {
               class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-semibold border transition-colors"
               :class="
                 copiedKey === 'current-ua'
-                  ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                  : 'bg-white text-gray-700 border-gray-200 hover:border-[#0C51D9] hover:text-[#0C51D9]'
+                  ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800'
+                  : 'bg-white dark:bg-slate-800 text-gray-700 dark:text-slate-200 border-gray-200 dark:border-slate-600 hover:border-[#0C51D9] hover:text-[#0C51D9] dark:hover:text-blue-400'
               "
             >
               <Check v-if="copiedKey === 'current-ua'" class="w-3.5 h-3.5" />
@@ -947,7 +948,7 @@ onBeforeUnmount(() => {
             </button>
           </div>
           <p
-            class="text-xs font-mono text-gray-700 bg-white border border-gray-200 rounded-lg p-2.5 break-all leading-relaxed select-all"
+            class="text-xs font-mono text-gray-700 dark:text-slate-200 bg-white dark:bg-slate-950 border border-gray-200 dark:border-slate-700 rounded-lg p-2.5 break-all leading-relaxed select-all"
           >
             {{ currentRawUa }}
           </p>
@@ -956,22 +957,22 @@ onBeforeUnmount(() => {
     </div>
 
     <!-- Audit Activity Log Table Card -->
-    <div class="bg-white border border-[#DCDEDD] rounded-[20px] p-6">
+    <div class="bg-white dark:bg-slate-900 border border-[#DCDEDD] dark:border-slate-700 rounded-[20px] p-6">
       <!-- Filter & Search Toolbar -->
       <div class="flex flex-col gap-4 mb-6">
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
           <div>
-            <h3 class="text-lg font-bold text-brand-dark">
+            <h3 class="text-lg font-bold text-brand-dark dark:text-slate-100">
               User Activity Log Table
             </h3>
-            <p class="text-xs text-brand-light">
+            <p class="text-xs text-brand-light dark:text-slate-400">
               Showing most recent access history first (default: last 7 days, max range 90 days • Time in {{ activeTimezoneLabel }})
             </p>
           </div>
 
-          <div class="flex items-center gap-2 text-xs text-gray-500">
+          <div class="flex items-center gap-2 text-xs text-gray-500 dark:text-slate-400">
             <span>Total Logs:</span>
-            <span class="font-bold text-gray-900 bg-gray-100 px-2.5 py-1 rounded-full">
+            <span class="font-bold text-gray-900 dark:text-slate-100 bg-gray-100 dark:bg-slate-800 px-2.5 py-1 rounded-full">
               {{ meta.total || 0 }}
             </span>
           </div>
@@ -992,7 +993,7 @@ onBeforeUnmount(() => {
                 maxlength="300"
                 placeholder="Search email, IP, or activity..."
                 aria-label="Search audit logs"
-                class="w-full pl-9 pr-9 py-2 text-sm border border-[#DCDEDD] dark:border-slate-700 rounded-[12px] bg-white dark:bg-slate-900 text-gray-900 dark:text-slate-100 placeholder:text-gray-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-[#0C51D9] focus:ring-2 focus:ring-blue-100 dark:focus:ring-blue-900/40 transition-all"
+                class="w-full pl-9 pr-9 py-2 text-sm border border-[#DCDEDD] dark:border-slate-700 rounded-[12px] bg-white dark:bg-slate-800 text-gray-900 dark:text-slate-100 placeholder:text-gray-400 dark:placeholder:text-slate-400 focus:outline-none focus:border-[#0C51D9] focus:ring-2 focus:ring-blue-100 dark:focus:ring-blue-900/40 transition-all"
               />
               <button
                 v-if="searchQuery"
@@ -1016,7 +1017,7 @@ onBeforeUnmount(() => {
               <button
                 type="button"
                 @click="openTimePicker"
-                class="w-full inline-flex items-center justify-between gap-2 px-3 py-2 text-sm border border-[#DCDEDD] dark:border-slate-700 rounded-[12px] bg-white dark:bg-slate-900 text-gray-900 dark:text-slate-100 hover:border-[#0C51D9] transition-all"
+                class="w-full inline-flex items-center justify-between gap-2 px-3 py-2 text-sm border border-[#DCDEDD] dark:border-slate-700 rounded-[12px] bg-white dark:bg-slate-800 text-gray-900 dark:text-slate-100 hover:border-[#0C51D9] transition-all"
               >
                 <span class="inline-flex items-center gap-2 truncate">
                   <Calendar class="w-4 h-4 text-[#0C51D9] shrink-0" />
@@ -1061,19 +1062,19 @@ onBeforeUnmount(() => {
                   <div class="font-bold text-gray-900 dark:text-slate-100">Custom Range (WIB, max 90 days)</div>
                   <div class="space-y-2">
                     <div>
-                      <label class="block text-[11px] font-semibold text-gray-500 dark:text-slate-400 mb-1">Start</label>
+                      <label class="block text-[11px] font-semibold text-gray-500 dark:text-slate-300 mb-1">Start</label>
                       <input
                         v-model="draftCustomStart"
                         type="datetime-local"
-                        class="w-full px-2.5 py-1.5 text-xs font-mono border border-[#DCDEDD] dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-gray-900 dark:text-slate-100 focus:outline-none focus:border-[#0C51D9]"
+                        class="w-full px-2.5 py-1.5 text-xs font-mono border border-[#DCDEDD] dark:border-slate-700 rounded-lg bg-white dark:bg-slate-800 text-gray-900 dark:text-slate-100 dark:[color-scheme:dark] focus:outline-none focus:border-[#0C51D9]"
                       />
                     </div>
                     <div>
-                      <label class="block text-[11px] font-semibold text-gray-500 dark:text-slate-400 mb-1">End</label>
+                      <label class="block text-[11px] font-semibold text-gray-500 dark:text-slate-300 mb-1">End</label>
                       <input
                         v-model="draftCustomEnd"
                         type="datetime-local"
-                        class="w-full px-2.5 py-1.5 text-xs font-mono border border-[#DCDEDD] dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-gray-900 dark:text-slate-100 focus:outline-none focus:border-[#0C51D9]"
+                        class="w-full px-2.5 py-1.5 text-xs font-mono border border-[#DCDEDD] dark:border-slate-700 rounded-lg bg-white dark:bg-slate-800 text-gray-900 dark:text-slate-100 dark:[color-scheme:dark] focus:outline-none focus:border-[#0C51D9]"
                       />
                     </div>
                   </div>
@@ -1114,7 +1115,7 @@ onBeforeUnmount(() => {
             <select
               v-model="categoryFilter"
               aria-label="Filter by category"
-              class="w-full px-3 py-2 text-xs font-medium border border-[#DCDEDD] dark:border-slate-700 rounded-[12px] bg-white dark:bg-slate-900 text-gray-900 dark:text-slate-100 focus:outline-none focus:border-[#0C51D9]"
+              class="w-full px-3 py-2 text-xs font-medium border border-[#DCDEDD] dark:border-slate-700 rounded-[12px] bg-white dark:bg-slate-800 text-gray-900 dark:text-slate-100 dark:[color-scheme:dark] focus:outline-none focus:border-[#0C51D9]"
             >
               <option v-for="opt in CATEGORY_OPTIONS" :key="opt.value" :value="opt.value">
                 {{ opt.label }}
@@ -1129,7 +1130,7 @@ onBeforeUnmount(() => {
             <select
               v-model="statusFilter"
               aria-label="Filter by status"
-              class="w-full px-3 py-2 text-xs font-medium border border-[#DCDEDD] dark:border-slate-700 rounded-[12px] bg-white dark:bg-slate-900 text-gray-900 dark:text-slate-100 focus:outline-none focus:border-[#0C51D9]"
+              class="w-full px-3 py-2 text-xs font-medium border border-[#DCDEDD] dark:border-slate-700 rounded-[12px] bg-white dark:bg-slate-800 text-gray-900 dark:text-slate-100 dark:[color-scheme:dark] focus:outline-none focus:border-[#0C51D9]"
             >
               <option v-for="opt in STATUS_OPTIONS" :key="opt.value" :value="opt.value">
                 {{ opt.label }}
@@ -1144,7 +1145,7 @@ onBeforeUnmount(() => {
             <select
               v-model="codeFilter"
               aria-label="Filter by status code"
-              class="w-full px-3 py-2 text-xs font-medium border border-[#DCDEDD] dark:border-slate-700 rounded-[12px] bg-white dark:bg-slate-900 text-gray-900 dark:text-slate-100 focus:outline-none focus:border-[#0C51D9]"
+              class="w-full px-3 py-2 text-xs font-medium border border-[#DCDEDD] dark:border-slate-700 rounded-[12px] bg-white dark:bg-slate-800 text-gray-900 dark:text-slate-100 dark:[color-scheme:dark] focus:outline-none focus:border-[#0C51D9]"
             >
               <option v-for="opt in CODE_OPTIONS" :key="opt.value" :value="opt.value">
                 {{ opt.label }}
@@ -1159,7 +1160,7 @@ onBeforeUnmount(() => {
             <select
               v-model="methodFilter"
               aria-label="Filter by HTTP method"
-              class="w-full px-3 py-2 text-xs font-medium border border-[#DCDEDD] dark:border-slate-700 rounded-[12px] bg-white dark:bg-slate-900 text-gray-900 dark:text-slate-100 focus:outline-none focus:border-[#0C51D9]"
+              class="w-full px-3 py-2 text-xs font-medium border border-[#DCDEDD] dark:border-slate-700 rounded-[12px] bg-white dark:bg-slate-800 text-gray-900 dark:text-slate-100 dark:[color-scheme:dark] focus:outline-none focus:border-[#0C51D9]"
             >
               <option v-for="opt in METHOD_OPTIONS" :key="opt.value" :value="opt.value">
                 {{ opt.label }}
@@ -1200,13 +1201,13 @@ onBeforeUnmount(() => {
       <!-- Error State -->
       <div
         v-if="error"
-        class="rounded-[16px] border border-red-200 bg-red-50/70 p-6 text-center my-4"
+        class="rounded-[16px] border border-red-200 dark:border-red-800 bg-red-50/70 dark:bg-red-950/40 p-6 text-center my-4"
       >
-        <AlertTriangle class="w-10 h-10 text-red-600 mx-auto mb-2" />
-        <h4 class="text-base font-bold text-red-900 mb-1">
+        <AlertTriangle class="w-10 h-10 text-red-600 dark:text-red-400 mx-auto mb-2" />
+        <h4 class="text-base font-bold text-red-900 dark:text-red-200 mb-1">
           Failed to Load Activity Logs
         </h4>
-        <p class="text-sm text-red-700 mb-4">{{ error }}</p>
+        <p class="text-sm text-red-700 dark:text-red-300 mb-4">{{ error }}</p>
         <button
           type="button"
           @click="fetchAuditLogs(currentPage)"
@@ -1221,45 +1222,45 @@ onBeforeUnmount(() => {
       <div v-else-if="loading" class="space-y-3">
         <!-- Desktop Skeleton Table -->
         <div
-          class="hidden md:block border border-gray-200 rounded-[14px] overflow-hidden"
+          class="hidden md:block border border-gray-200 dark:border-slate-700 rounded-[14px] overflow-hidden"
         >
-          <div class="bg-gray-50 px-4 py-3 border-b border-gray-200 grid grid-cols-12 gap-4">
-            <div class="col-span-2 h-4 bg-gray-200 rounded animate-pulse"></div>
-            <div class="col-span-3 h-4 bg-gray-200 rounded animate-pulse"></div>
-            <div class="col-span-2 h-4 bg-gray-200 rounded animate-pulse"></div>
-            <div class="col-span-2 h-4 bg-gray-200 rounded animate-pulse"></div>
-            <div class="col-span-2 h-4 bg-gray-200 rounded animate-pulse"></div>
-            <div class="col-span-1 h-4 bg-gray-200 rounded animate-pulse"></div>
+          <div class="bg-gray-50 dark:bg-slate-800 px-4 py-3 border-b border-gray-200 dark:border-slate-700 grid grid-cols-12 gap-4">
+            <div class="col-span-2 h-4 bg-gray-200 dark:bg-slate-700 rounded animate-pulse"></div>
+            <div class="col-span-3 h-4 bg-gray-200 dark:bg-slate-700 rounded animate-pulse"></div>
+            <div class="col-span-2 h-4 bg-gray-200 dark:bg-slate-700 rounded animate-pulse"></div>
+            <div class="col-span-2 h-4 bg-gray-200 dark:bg-slate-700 rounded animate-pulse"></div>
+            <div class="col-span-2 h-4 bg-gray-200 dark:bg-slate-700 rounded animate-pulse"></div>
+            <div class="col-span-1 h-4 bg-gray-200 dark:bg-slate-700 rounded animate-pulse"></div>
           </div>
           <div
             v-for="n in 6"
             :key="n"
-            class="px-4 py-4 border-b border-gray-100 grid grid-cols-12 gap-4 items-center"
+            class="px-4 py-4 border-b border-gray-100 dark:border-slate-800 grid grid-cols-12 gap-4 items-center"
           >
             <div class="col-span-2 space-y-2">
-              <div class="h-3.5 bg-gray-200 rounded w-4/5 animate-pulse"></div>
-              <div class="h-2.5 bg-gray-100 rounded w-1/2 animate-pulse"></div>
+              <div class="h-3.5 bg-gray-200 dark:bg-slate-700 rounded w-4/5 animate-pulse"></div>
+              <div class="h-2.5 bg-gray-100 dark:bg-slate-800 rounded w-1/2 animate-pulse"></div>
             </div>
             <div class="col-span-3 flex items-center gap-3">
-              <div class="w-9 h-9 rounded-full bg-gray-200 animate-pulse shrink-0"></div>
+              <div class="w-9 h-9 rounded-full bg-gray-200 dark:bg-slate-700 animate-pulse shrink-0"></div>
               <div class="space-y-1.5 flex-1">
-                <div class="h-3.5 bg-gray-200 rounded w-3/4 animate-pulse"></div>
-                <div class="h-2.5 bg-gray-100 rounded w-1/2 animate-pulse"></div>
+                <div class="h-3.5 bg-gray-200 dark:bg-slate-700 rounded w-3/4 animate-pulse"></div>
+                <div class="h-2.5 bg-gray-100 dark:bg-slate-800 rounded w-1/2 animate-pulse"></div>
               </div>
             </div>
             <div class="col-span-2">
-              <div class="h-6 bg-gray-200 rounded w-28 animate-pulse"></div>
+              <div class="h-6 bg-gray-200 dark:bg-slate-700 rounded w-28 animate-pulse"></div>
             </div>
             <div class="col-span-2 space-y-1.5">
-              <div class="h-3.5 bg-gray-200 rounded w-3/4 animate-pulse"></div>
-              <div class="h-2.5 bg-gray-100 rounded w-1/2 animate-pulse"></div>
+              <div class="h-3.5 bg-gray-200 dark:bg-slate-700 rounded w-3/4 animate-pulse"></div>
+              <div class="h-2.5 bg-gray-100 dark:bg-slate-800 rounded w-1/2 animate-pulse"></div>
             </div>
             <div class="col-span-2 space-y-1.5">
-              <div class="h-5 bg-gray-200 rounded-full w-20 animate-pulse"></div>
-              <div class="h-2.5 bg-gray-100 rounded w-4/5 animate-pulse"></div>
+              <div class="h-5 bg-gray-200 dark:bg-slate-700 rounded-full w-20 animate-pulse"></div>
+              <div class="h-2.5 bg-gray-100 dark:bg-slate-800 rounded w-4/5 animate-pulse"></div>
             </div>
             <div class="col-span-1 flex justify-center">
-              <div class="h-8 bg-gray-200 rounded-lg w-16 animate-pulse"></div>
+              <div class="h-8 bg-gray-200 dark:bg-slate-700 rounded-lg w-16 animate-pulse"></div>
             </div>
           </div>
         </div>
@@ -1269,20 +1270,20 @@ onBeforeUnmount(() => {
           <div
             v-for="n in 4"
             :key="n"
-            class="border border-gray-200 rounded-[14px] p-4 space-y-3"
+            class="border border-gray-200 dark:border-slate-700 rounded-[14px] p-4 space-y-3"
           >
             <div class="flex justify-between items-center">
-              <div class="h-5 bg-gray-200 rounded-full w-20 animate-pulse"></div>
-              <div class="h-3.5 bg-gray-200 rounded w-32 animate-pulse"></div>
+              <div class="h-5 bg-gray-200 dark:bg-slate-700 rounded-full w-20 animate-pulse"></div>
+              <div class="h-3.5 bg-gray-200 dark:bg-slate-700 rounded w-32 animate-pulse"></div>
             </div>
             <div class="flex items-center gap-3">
-              <div class="w-10 h-10 rounded-full bg-gray-200 animate-pulse"></div>
+              <div class="w-10 h-10 rounded-full bg-gray-200 dark:bg-slate-700 animate-pulse"></div>
               <div class="space-y-1.5 flex-1">
-                <div class="h-4 bg-gray-200 rounded w-1/2 animate-pulse"></div>
-                <div class="h-3 bg-gray-100 rounded w-2/3 animate-pulse"></div>
+                <div class="h-4 bg-gray-200 dark:bg-slate-700 rounded w-1/2 animate-pulse"></div>
+                <div class="h-3 bg-gray-100 dark:bg-slate-800 rounded w-2/3 animate-pulse"></div>
               </div>
             </div>
-            <div class="h-8 bg-gray-100 rounded-lg animate-pulse"></div>
+            <div class="h-8 bg-gray-100 dark:bg-slate-800 rounded-lg animate-pulse"></div>
           </div>
         </div>
       </div>
@@ -1437,7 +1438,7 @@ onBeforeUnmount(() => {
                             target="_blank"
                             rel="noopener noreferrer"
                             title="Check IP on AbuseIPDB"
-                            class="px-1 py-0.5 rounded text-[10px] font-semibold bg-amber-50 text-amber-700 border border-amber-200 hover:bg-amber-100"
+                            class="px-1 py-0.5 rounded text-[10px] font-semibold bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800 hover:bg-amber-100 dark:hover:bg-amber-900/60"
                             @click.stop
                           >
                             AbuseIPDB
@@ -1447,7 +1448,7 @@ onBeforeUnmount(() => {
                             target="_blank"
                             rel="noopener noreferrer"
                             title="Check IP on VirusTotal"
-                            class="px-1 py-0.5 rounded text-[10px] font-semibold bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-100"
+                            class="px-1 py-0.5 rounded text-[10px] font-semibold bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800 hover:bg-blue-100 dark:hover:bg-blue-900/60"
                             @click.stop
                           >
                             VT
@@ -1540,8 +1541,8 @@ onBeforeUnmount(() => {
                 />
                 <span>{{ log.activity?.label }}</span>
               </span>
-              <span class="text-xs font-semibold text-gray-600 flex items-center gap-1">
-                <Clock class="w-3.5 h-3.5 text-gray-400" />
+              <span class="text-xs font-semibold text-gray-600 dark:text-slate-300 flex items-center gap-1">
+                <Clock class="w-3.5 h-3.5 text-gray-400 dark:text-slate-400" />
                 {{ log.accessed_at_formatted }}
               </span>
             </div>
@@ -1557,11 +1558,11 @@ onBeforeUnmount(() => {
                 "
                 :alt="log.user?.name || 'User'"
                 @error="handleImageError($event, log.user?.name || 'User')"
-                class="w-10 h-10 rounded-full object-cover border border-gray-200 shrink-0"
+                class="w-10 h-10 rounded-full object-cover border border-gray-200 dark:border-slate-700 shrink-0"
               />
               <div class="min-w-0 flex-1">
                 <div class="flex items-center gap-1.5 min-w-0">
-                  <p class="text-sm font-bold text-gray-900 truncate">
+                  <p class="text-sm font-bold text-gray-900 dark:text-slate-100 truncate">
                     {{ log.user?.name || "Guest" }}
                   </p>
                   <span
@@ -1571,9 +1572,9 @@ onBeforeUnmount(() => {
                     Deleted
                   </span>
                 </div>
-                <p class="text-xs text-gray-500 truncate">
+                <p class="text-xs text-gray-500 dark:text-slate-400 truncate">
                   {{ log.user?.email || "-" }} •
-                  <span class="font-semibold text-blue-700">{{
+                  <span class="font-semibold text-blue-700 dark:text-blue-300">{{
                     log.user?.role || "User"
                   }}</span>
                 </p>
@@ -1591,7 +1592,7 @@ onBeforeUnmount(() => {
                     target="_blank"
                     rel="noopener noreferrer"
                     title="Check IP on AbuseIPDB"
-                    class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-amber-50 text-amber-700 border border-amber-200"
+                    class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800"
                     @click.stop
                   >
                     AbuseIPDB
@@ -1601,7 +1602,7 @@ onBeforeUnmount(() => {
                     target="_blank"
                     rel="noopener noreferrer"
                     title="Check IP on VirusTotal"
-                    class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-blue-50 text-blue-700 border border-blue-200"
+                    class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800"
                     @click.stop
                   >
                     VT
@@ -1611,14 +1612,14 @@ onBeforeUnmount(() => {
             </div>
 
             <!-- Activity Description -->
-            <p class="text-xs text-gray-700 bg-gray-50 rounded-lg p-2.5 border border-gray-100">
-              <strong class="text-gray-900">{{ log.activity?.module }}:</strong>
+            <p class="text-xs text-gray-700 dark:text-slate-300 bg-gray-50 dark:bg-slate-800/80 rounded-lg p-2.5 border border-gray-100 dark:border-slate-700">
+              <strong class="text-gray-900 dark:text-slate-100">{{ log.activity?.module }}:</strong>
               {{ log.activity?.description }}
             </p>
 
             <!-- Parsed Device Info + Detail Action -->
-            <div class="flex items-center justify-between gap-2 pt-1 border-t border-gray-100">
-              <div class="flex items-center gap-2 flex-wrap text-xs text-gray-600">
+            <div class="flex items-center justify-between gap-2 pt-1 border-t border-gray-100 dark:border-slate-800">
+              <div class="flex items-center gap-2 flex-wrap text-xs text-gray-600 dark:text-slate-300">
                 <span
                   class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-semibold border"
                   :class="getDeviceBadgeClass(log.device?.device_type)"
@@ -1629,10 +1630,10 @@ onBeforeUnmount(() => {
                   />
                   {{ log.device?.device_type }}
                 </span>
-                <span class="font-semibold text-gray-800">
+                <span class="font-semibold text-gray-800 dark:text-slate-100">
                   {{ log.device?.browser_label }}
                 </span>
-                <span class="text-gray-400">•</span>
+                <span class="text-gray-400 dark:text-slate-500">•</span>
                 <span>{{ log.device?.os_label }}</span>
               </div>
 
@@ -1661,11 +1662,12 @@ onBeforeUnmount(() => {
     </div>
 
     <!-- MODAL DETAIL LOG AUDIT (Read-Only, Full Raw User Agent with word-break: break-all + Copy) -->
-    <div
-      v-if="selectedLog"
-      class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4"
-      @click.self="closeDetailModal"
-    >
+    <Teleport to="body">
+      <div
+        v-if="selectedLog"
+        class="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 backdrop-blur-xs p-4"
+        @click.self="closeDetailModal"
+      >
       <div
         class="bg-white dark:bg-slate-900 border border-[#DCDEDD] dark:border-slate-700 rounded-[20px] shadow-2xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden"
         role="dialog"
@@ -1674,19 +1676,19 @@ onBeforeUnmount(() => {
       >
         <!-- Modal Header -->
         <div
-          class="px-6 py-4 border-b border-gray-200 flex items-center justify-between bg-gray-50/70"
+          class="px-6 py-4 border-b border-gray-200 dark:border-slate-700 flex items-center justify-between bg-gray-50/70 dark:bg-slate-800/80"
         >
           <div class="flex items-center gap-3">
             <div
-              class="w-10 h-10 rounded-[12px] bg-blue-50 border border-blue-100 flex items-center justify-center"
+              class="w-10 h-10 rounded-[12px] bg-blue-50 dark:bg-blue-950/60 border border-blue-100 dark:border-blue-800 flex items-center justify-center"
             >
-              <ShieldCheck class="w-5 h-5 text-[#0C51D9]" />
+              <ShieldCheck class="w-5 h-5 text-[#0C51D9] dark:text-blue-400" />
             </div>
             <div>
-              <h3 id="audit-detail-title" class="text-base font-bold text-gray-900">
+              <h3 id="audit-detail-title" class="text-base font-bold text-gray-900 dark:text-slate-100">
                 User Activity Log Detail
               </h3>
-              <p class="text-xs text-gray-500 font-mono">
+              <p class="text-xs text-gray-500 dark:text-slate-400 font-mono">
                 ID: {{ selectedLog.id }} • #{{ selectedLog.sequence }}
               </p>
             </div>
@@ -1695,7 +1697,7 @@ onBeforeUnmount(() => {
           <button
             type="button"
             @click="closeDetailModal"
-            class="w-9 h-9 rounded-full border border-gray-200 flex items-center justify-center text-gray-500 hover:text-gray-800 hover:border-gray-400 transition-colors"
+            class="w-9 h-9 rounded-full border border-gray-200 dark:border-slate-700 flex items-center justify-center text-gray-500 dark:text-slate-300 hover:text-gray-800 dark:hover:text-white hover:border-gray-400 dark:hover:border-slate-500 transition-colors"
             aria-label="Close detail modal"
           >
             <X class="w-4 h-4" />
@@ -1706,7 +1708,7 @@ onBeforeUnmount(() => {
         <div class="p-6 overflow-y-auto space-y-5">
           <!-- Activity & Time Banner -->
           <div
-            class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 p-4 rounded-[14px] bg-gray-50 border border-gray-200"
+            class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 p-4 rounded-[14px] bg-gray-50 dark:bg-slate-800/70 border border-gray-200 dark:border-slate-700"
           >
             <div class="space-y-1">
               <div class="flex items-center gap-2 flex-wrap">
@@ -1721,22 +1723,22 @@ onBeforeUnmount(() => {
                   <span>{{ selectedLog.activity?.label }}</span>
                 </span>
                 <span
-                  class="text-xs font-semibold text-gray-700 bg-white border border-gray-200 px-2.5 py-0.5 rounded-md"
+                  class="text-xs font-semibold text-gray-700 dark:text-slate-200 bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-700 px-2.5 py-0.5 rounded-md"
                 >
                   Module: {{ selectedLog.activity?.module }}
                 </span>
               </div>
-              <p class="text-sm font-semibold text-gray-900 pt-1">
+              <p class="text-sm font-semibold text-gray-900 dark:text-slate-100 pt-1">
                 {{ selectedLog.activity?.description }}
               </p>
             </div>
 
             <div class="text-left sm:text-right shrink-0">
-              <div class="text-xs font-bold text-gray-900 flex sm:justify-end items-center gap-1">
-                <Clock class="w-3.5 h-3.5 text-blue-600" />
+              <div class="text-xs font-bold text-gray-900 dark:text-slate-100 flex sm:justify-end items-center gap-1">
+                <Clock class="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
                 <span>{{ selectedLog.accessed_at_formatted }}</span>
               </div>
-              <p class="text-[11px] font-mono text-gray-500 mt-0.5">
+              <p class="text-[11px] font-mono text-gray-500 dark:text-slate-400 mt-0.5">
                 {{ selectedLog.accessed_at }}
               </p>
             </div>
@@ -1745,9 +1747,9 @@ onBeforeUnmount(() => {
           <!-- User & Network Grid -->
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <!-- User Info -->
-            <div class="border border-gray-200 rounded-[14px] p-4 space-y-3">
-              <div class="flex items-center gap-2 text-xs font-bold text-gray-500 uppercase tracking-wider">
-                <UserIcon class="w-3.5 h-3.5 text-blue-600" />
+            <div class="border border-gray-200 dark:border-slate-700 rounded-[14px] p-4 space-y-3">
+              <div class="flex items-center gap-2 text-xs font-bold text-gray-500 dark:text-slate-400 uppercase tracking-wider">
+                <UserIcon class="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
                 <span>User Information</span>
               </div>
               <div class="flex items-center gap-3">
@@ -1762,11 +1764,11 @@ onBeforeUnmount(() => {
                   @error="
                     handleImageError($event, selectedLog.user?.name || 'User')
                   "
-                  class="w-11 h-11 rounded-full object-cover border border-gray-200 shrink-0"
+                  class="w-11 h-11 rounded-full object-cover border border-gray-200 dark:border-slate-700 shrink-0"
                 />
                 <div class="min-w-0 flex-1">
                   <div class="flex items-center gap-1.5 min-w-0">
-                    <p class="text-sm font-bold text-gray-900 truncate">
+                    <p class="text-sm font-bold text-gray-900 dark:text-slate-100 truncate">
                       {{ selectedLog.user?.name || "Guest / Unauthenticated" }}
                     </p>
                     <span
@@ -1776,11 +1778,11 @@ onBeforeUnmount(() => {
                       Deleted
                     </span>
                   </div>
-                  <p class="text-xs text-gray-600 truncate">
+                  <p class="text-xs text-gray-600 dark:text-slate-300 truncate">
                     {{ selectedLog.user?.email || "-" }}
                   </p>
                   <span
-                    class="inline-flex items-center mt-1 px-2 py-0.5 rounded text-[11px] font-semibold bg-blue-50 text-blue-700 border border-blue-200"
+                    class="inline-flex items-center mt-1 px-2 py-0.5 rounded text-[11px] font-semibold bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800"
                   >
                     Role: {{ selectedLog.user?.role || "Guest" }}
                   </span>
@@ -1789,10 +1791,10 @@ onBeforeUnmount(() => {
             </div>
 
             <!-- Parsed Device Info -->
-            <div class="border border-gray-200 rounded-[14px] p-4 space-y-2.5">
+            <div class="border border-gray-200 dark:border-slate-700 rounded-[14px] p-4 space-y-2.5">
               <div class="flex items-center justify-between">
-                <div class="flex items-center gap-2 text-xs font-bold text-gray-500 uppercase tracking-wider">
-                  <Monitor class="w-3.5 h-3.5 text-indigo-600" />
+                <div class="flex items-center gap-2 text-xs font-bold text-gray-500 dark:text-slate-400 uppercase tracking-wider">
+                  <Monitor class="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
                   <span>Parsed Device Info</span>
                 </div>
                 <span
@@ -1809,14 +1811,14 @@ onBeforeUnmount(() => {
 
               <div class="space-y-1.5 text-xs pt-1">
                 <div class="flex justify-between">
-                  <span class="text-gray-500">Browser &amp; Version:</span>
-                  <span class="font-semibold text-gray-900">
+                  <span class="text-gray-500 dark:text-slate-400">Browser &amp; Version:</span>
+                  <span class="font-semibold text-gray-900 dark:text-slate-100">
                     {{ selectedLog.device?.browser_label || "-" }}
                   </span>
                 </div>
                 <div class="flex justify-between">
-                  <span class="text-gray-500">Operating System:</span>
-                  <span class="font-semibold text-gray-900">
+                  <span class="text-gray-500 dark:text-slate-400">Operating System:</span>
+                  <span class="font-semibold text-gray-900 dark:text-slate-100">
                     {{ selectedLog.device?.os_label || "-" }}
                   </span>
                 </div>
@@ -1834,7 +1836,7 @@ onBeforeUnmount(() => {
                         :href="selectedLog.ip_reputation_links.abuseipdb"
                         target="_blank"
                         rel="noopener noreferrer"
-                        class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-amber-50 text-amber-700 border border-amber-200 hover:bg-amber-100"
+                        class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800 hover:bg-amber-100 dark:hover:bg-amber-900/60"
                       >
                         AbuseIPDB
                       </a>
@@ -1842,7 +1844,7 @@ onBeforeUnmount(() => {
                         :href="selectedLog.ip_reputation_links.virustotal"
                         target="_blank"
                         rel="noopener noreferrer"
-                        class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-100"
+                        class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800 hover:bg-blue-100 dark:hover:bg-blue-900/60"
                       >
                         VirusTotal
                       </a>
@@ -1854,13 +1856,13 @@ onBeforeUnmount(() => {
           </div>
 
           <!-- Raw User Agent Section (Full, word-break: break-all, Copy button) -->
-          <div class="border border-gray-200 rounded-[14px] p-4 space-y-2.5 bg-gray-50/50">
+          <div class="border border-gray-200 dark:border-slate-700 rounded-[14px] p-4 space-y-2.5 bg-gray-50/50 dark:bg-slate-800/60">
             <div class="flex items-center justify-between gap-2">
               <div>
-                <h4 class="text-xs font-bold text-gray-700 uppercase tracking-wider">
+                <h4 class="text-xs font-bold text-gray-700 dark:text-slate-200 uppercase tracking-wider">
                   Raw User Agent (Full)
                 </h4>
-                <p class="text-[11px] text-gray-500">
+                <p class="text-[11px] text-gray-500 dark:text-slate-400">
                   Displayed in full without character truncation
                 </p>
               </div>
@@ -1871,8 +1873,8 @@ onBeforeUnmount(() => {
                 class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border transition-all shrink-0"
                 :class="
                   copiedKey === 'modal-ua'
-                    ? 'bg-emerald-50 text-emerald-700 border-emerald-300'
-                    : 'bg-white text-gray-700 border-gray-300 hover:border-[#0C51D9] hover:text-[#0C51D9]'
+                    ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border-emerald-300 dark:border-emerald-800'
+                    : 'bg-white dark:bg-slate-800 text-gray-700 dark:text-slate-200 border-gray-300 dark:border-slate-600 hover:border-[#0C51D9] hover:text-[#0C51D9] dark:hover:text-blue-400'
                 "
               >
                 <Check v-if="copiedKey === 'modal-ua'" class="w-3.5 h-3.5" />
@@ -1884,7 +1886,7 @@ onBeforeUnmount(() => {
             </div>
 
             <div
-              class="p-3.5 rounded-xl bg-slate-900 text-slate-100 font-mono text-xs leading-relaxed break-all select-all border border-slate-800"
+              class="p-3.5 rounded-xl bg-slate-900 dark:bg-slate-950 text-slate-100 font-mono text-xs leading-relaxed break-all select-all border border-slate-800 dark:border-slate-700"
               style="word-break: break-all"
             >
               {{ selectedLog.user_agent || "No User-Agent string available" }}
@@ -1892,29 +1894,29 @@ onBeforeUnmount(() => {
           </div>
 
           <!-- Technical HTTP Request Metadata -->
-          <div class="border border-gray-200 rounded-[14px] p-4 space-y-3">
-            <div class="flex items-center gap-2 text-xs font-bold text-gray-500 uppercase tracking-wider">
-              <Server class="w-3.5 h-3.5 text-gray-600" />
+          <div class="border border-gray-200 dark:border-slate-700 rounded-[14px] p-4 space-y-3">
+            <div class="flex items-center gap-2 text-xs font-bold text-gray-500 dark:text-slate-400 uppercase tracking-wider">
+              <Server class="w-3.5 h-3.5 text-gray-600 dark:text-slate-400" />
               <span>Request &amp; Endpoint Metadata</span>
             </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-              <div class="bg-gray-50 p-2.5 rounded-lg border border-gray-100">
-                <span class="text-gray-500 block mb-1">Endpoint &amp; Method</span>
+              <div class="bg-gray-50 dark:bg-slate-800/70 p-2.5 rounded-lg border border-gray-100 dark:border-slate-700">
+                <span class="text-gray-500 dark:text-slate-400 block mb-1">Endpoint &amp; Method</span>
                 <div class="flex items-center gap-1.5 flex-wrap font-mono">
                   <span
-                    class="px-2 py-0.5 rounded font-bold text-[11px] bg-blue-100 text-blue-800"
+                    class="px-2 py-0.5 rounded font-bold text-[11px] bg-blue-100 dark:bg-blue-950/70 text-blue-800 dark:text-blue-200"
                   >
                     {{ selectedLog.request?.method }}
                   </span>
-                  <span class="text-gray-900 break-all">
+                  <span class="text-gray-900 dark:text-slate-100 break-all">
                     {{ selectedLog.request?.uri }}
                   </span>
                 </div>
               </div>
 
-              <div class="bg-gray-50 p-2.5 rounded-lg border border-gray-100">
-                <span class="text-gray-500 block mb-1">HTTP Status &amp; Duration</span>
+              <div class="bg-gray-50 dark:bg-slate-800/70 p-2.5 rounded-lg border border-gray-100 dark:border-slate-700">
+                <span class="text-gray-500 dark:text-slate-400 block mb-1">HTTP Status &amp; Duration</span>
                 <div class="flex items-center gap-2">
                   <span
                     class="px-2 py-0.5 rounded font-mono font-bold text-[11px] border"
@@ -1924,22 +1926,22 @@ onBeforeUnmount(() => {
                   </span>
                   <span
                     v-if="selectedLog.request?.duration_ms !== null"
-                    class="text-gray-700 font-mono"
+                    class="text-gray-700 dark:text-slate-200 font-mono"
                   >
                     {{ selectedLog.request.duration_ms }} ms
                   </span>
                   <span
                     v-if="selectedLog.request?.memory_mb"
-                    class="text-gray-500 font-mono"
+                    class="text-gray-500 dark:text-slate-400 font-mono"
                   >
                     • {{ selectedLog.request.memory_mb }} MB
                   </span>
                 </div>
               </div>
 
-              <div class="bg-gray-50 p-2.5 rounded-lg border border-gray-100 sm:col-span-2">
-                <span class="text-gray-500 block mb-1">Controller Action</span>
-                <span class="font-mono text-gray-800 break-all">
+              <div class="bg-gray-50 dark:bg-slate-800/70 p-2.5 rounded-lg border border-gray-100 dark:border-slate-700 sm:col-span-2">
+                <span class="text-gray-500 dark:text-slate-400 block mb-1">Controller Action</span>
+                <span class="font-mono text-gray-800 dark:text-slate-200 break-all">
                   {{ selectedLog.request?.controller_action || "-" }}
                 </span>
               </div>
@@ -1949,17 +1951,18 @@ onBeforeUnmount(() => {
 
         <!-- Modal Footer -->
         <div
-          class="px-6 py-3.5 border-t border-gray-200 bg-gray-50 flex items-center justify-end"
+          class="px-6 py-3.5 border-t border-gray-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-800/80 flex items-center justify-end"
         >
           <button
             type="button"
             @click="closeDetailModal"
-            class="px-4 py-2 rounded-[10px] text-xs font-semibold bg-white border border-gray-300 text-gray-700 hover:bg-gray-100 transition-colors"
+            class="px-4 py-2 rounded-[10px] text-xs font-semibold bg-white dark:bg-slate-800 border border-gray-300 dark:border-slate-600 text-gray-700 dark:text-slate-200 hover:bg-gray-100 dark:hover:bg-slate-700 transition-colors"
           >
             Close
           </button>
         </div>
       </div>
-    </div>
+      </div>
+    </Teleport>
   </div>
 </template>
