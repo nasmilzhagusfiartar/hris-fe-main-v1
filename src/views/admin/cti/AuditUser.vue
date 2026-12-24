@@ -1425,8 +1425,8 @@ onBeforeUnmount(() => {
                           v-if="log.ip_address"
                           type="button"
                           @click.stop="filterByText(log.ip_address)"
-                          class="font-mono text-[11px] text-gray-700 dark:text-slate-300 hover:text-[#0C51D9] dark:hover:text-blue-400 hover:underline"
-                          :title="`Search ${log.ip_address}`"
+                          class="font-mono text-[11px] text-gray-700 dark:text-slate-300 hover:text-[#0C51D9] dark:hover:text-blue-400 hover:underline max-w-[170px] truncate inline-block align-middle text-left"
+                          :title="log.ip_address"
                         >
                           {{ log.ip_address }}
                         </button>
@@ -1578,9 +1578,10 @@ onBeforeUnmount(() => {
                   }}</span>
                 </p>
               </div>
-              <div class="flex flex-col items-end gap-1 shrink-0">
+              <div class="flex flex-col items-end gap-1 min-w-0 max-w-[46%] shrink-0">
                 <span
-                  class="px-2 py-1 rounded text-xs font-mono bg-gray-100 text-gray-800 border border-gray-200"
+                  :title="log.ip_address"
+                  class="px-2 py-0.5 rounded text-[11px] font-mono bg-gray-100 dark:bg-slate-800 text-gray-800 dark:text-slate-200 border border-gray-200 dark:border-slate-700 max-w-full truncate"
                 >
                   {{ log.ip_address }}
                 </span>
@@ -1819,11 +1820,12 @@ onBeforeUnmount(() => {
                     {{ selectedLog.device?.os_label || "-" }}
                   </span>
                 </div>
-                <div class="flex justify-between items-center gap-2">
-                  <span class="text-gray-500">IP Address:</span>
-                  <div class="flex items-center gap-1.5 flex-wrap justify-end">
+                <div class="flex justify-between items-start gap-2">
+                  <span class="text-gray-500 dark:text-slate-400 shrink-0">IP Address:</span>
+                  <div class="flex items-center gap-1.5 flex-wrap justify-end min-w-0">
                     <span
-                      class="font-mono font-semibold text-gray-900 bg-gray-100 px-2 py-0.5 rounded border border-gray-200"
+                      :title="selectedLog.ip_address"
+                      class="font-mono text-[11px] font-semibold text-gray-900 dark:text-slate-100 bg-gray-100 dark:bg-slate-800 px-2 py-0.5 rounded border border-gray-200 dark:border-slate-700 break-all text-right"
                     >
                       {{ selectedLog.ip_address }}
                     </span>

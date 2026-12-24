@@ -479,7 +479,11 @@ onMounted(fetchUsers);
               </td>
               <td class="py-3 px-4 text-xs text-gray-600 dark:text-slate-300 whitespace-nowrap">
                 <div>{{ formatDateTime(u.last_login_at) }}</div>
-                <div v-if="u.last_login_ip" class="text-[11px] font-mono text-gray-400 dark:text-slate-500 mt-0.5">
+                <div
+                  v-if="u.last_login_ip"
+                  :title="u.last_login_ip"
+                  class="text-[11px] font-mono text-gray-500 dark:text-slate-400 mt-0.5 max-w-[170px] truncate"
+                >
                   {{ u.last_login_ip }}
                 </div>
               </td>
