@@ -196,26 +196,30 @@ export const useAttendanceStore = defineStore("attendance", {
             }
         },
 
-        async fetchTodayAttendances(limit = 10) {
+        async fetchAttendancesByDate(date, { limit = 10, notClockedOut = false } = {}) {
             this.loading = true;
             this.error = null;
 
             try {
-                const today = new Date().toISOString().split('T')[0];
-                const response = await axiosInstance.get('attendances', {
-                    params: {
-                        date: today,
-                        limit
-                    }
-                });
+                const params = { date, limit };
+                if (notClockedOut) {
+                    params.not_clocked_out = 1;
+                }
+                const response = await axiosInstance.get('attendances', { params });
 
-                return response.data.data;
+                return response.data.data || [];
             } catch (error) {
                 this.error = handleError(error);
                 throw error;
             } finally {
                 this.loading = false;
             }
+        },
+
+        async fetchTodayAttendances(limit = 10) {
+            const now = new Date();
+            const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+            return this.fetchAttendancesByDate(today, { limit });
         },
 
         async fetchEmployeeAttendanceStatistics(employeeId, month = null) {

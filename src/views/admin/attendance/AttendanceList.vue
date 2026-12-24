@@ -1,39 +1,85 @@
 <script setup>
-import { ref, computed, onMounted } from "vue";
+import { ref, computed, watch, onMounted } from "vue";
+import { useRoute } from "vue-router";
 import {
-  TrendingUp,
   CheckCircle,
-  Star,
-  XCircle,
   Clock,
   CalendarX,
-  Laptop,
-  Clock4,
-  CalendarClock,
+  Calendar,
   Users,
-  Check,
-  X,
   Camera,
 } from "lucide-vue-next";
 import { useAttendanceStore } from "@/stores/attendance";
-import { useLeaveRequestStore } from "@/stores/leaveRequest";
 import {
-  getLeaveTypeBadgeClass,
-  getLeaveRequestStatusBadgeClass,
-} from "@/utils/styleHelpers.js";
-import {
-  formatDateShort,
   formatTime as formatTimeUtil,
 } from "@/utils/dateUtils.js";
-import { capitalize } from "@/utils/formatUtils.js";
-import { can, canOneOf } from "@/helpers/permissionHelper";
 import { FEATURES } from "@/config/features";
 import { getImageUrl, handleImageError } from "@/helpers/imageHelper";
 import EmptyState from "@/components/common/EmptyState.vue";
 import AttendanceDetailModal from "@/components/common/AttendanceDetailModal.vue";
 
+const route = useRoute();
 const attendanceStore = useAttendanceStore();
-const leaveRequestStore = useLeaveRequestStore();
+
+const formatLocalYmd = (d) => {
+  const year = d.getFullYear();
+  const month = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+};
+
+const getTodayYmd = () => formatLocalYmd(new Date());
+const getYesterdayYmd = () => {
+  const d = new Date();
+  d.setDate(d.getDate() - 1);
+  return formatLocalYmd(d);
+};
+
+const todayYmd = ref(getTodayYmd());
+const yesterdayYmd = ref(getYesterdayYmd());
+
+const resolveInitialDate = () => {
+  const qDate = typeof route.query.date === "string" ? route.query.date : "";
+  if (/^\d{4}-\d{2}-\d{2}$/.test(qDate) && qDate <= todayYmd.value) {
+    return qDate;
+  }
+  return todayYmd.value;
+};
+
+const selectedDate = ref(resolveInitialDate());
+
+const isSelectedToday = computed(() => selectedDate.value === todayYmd.value);
+const isSelectedYesterday = computed(
+  () => selectedDate.value === yesterdayYmd.value
+);
+
+const formatHeadingDate = (ymd) => {
+  if (!ymd || !/^\d{4}-\d{2}-\d{2}$/.test(ymd)) return "";
+  const [y, m, d] = ymd.split("-").map(Number);
+  const dt = new Date(y, m - 1, d);
+  return dt.toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+};
+
+const listHeading = computed(() =>
+  isSelectedToday.value
+    ? "Today's Attendance"
+    : `Attendance on ${formatHeadingDate(selectedDate.value)}`
+);
+
+const listSubheading = computed(() => {
+  if (filterNotClockedOutOnly.value) {
+    return isSelectedToday.value
+      ? "Employees who haven't clocked out yet (including overnight open sessions)"
+      : `Employees without clock-out on ${formatHeadingDate(selectedDate.value)}`;
+  }
+  return isSelectedToday.value
+    ? "Who's in the office today"
+    : `Attendance records for ${formatHeadingDate(selectedDate.value)}`;
+});
 
 const statistics = ref({
   date: null,
@@ -42,31 +88,41 @@ const statistics = ref({
   not_clocked_out: 0,
   incomplete_checkouts: 0,
 });
-const leaveRequests = ref([]);
-const todayAttendances = ref([]);
-const loadingLeaveRequests = ref(false);
+const attendances = ref([]);
 const loadingAttendances = ref(false);
-const filterIncompleteOnly = ref(false);
 const filterNotClockedOutOnly = ref(false);
-const showAllLeaveRequests = ref(false);
 const showAllAttendances = ref(false);
 
-const displayedAttendances = computed(() => {
-  if (!filterNotClockedOutOnly.value) return todayAttendances.value;
-  return (todayAttendances.value || []).filter(
-    (att) => att.check_in && !att.check_out
-  );
-});
+const displayedAttendances = computed(() => attendances.value || []);
 
-const toggleNotClockedOutFilter = () => {
-  filterNotClockedOutOnly.value = !filterNotClockedOutOnly.value;
+const selectToday = () => {
+  selectedDate.value = todayYmd.value;
 };
 
-const showPresentTodayOnly = () => {
+const selectYesterday = () => {
+  selectedDate.value = yesterdayYmd.value;
+};
+
+const handleDateInput = (event) => {
+  const val = event?.target?.value;
+  if (!val) {
+    selectedDate.value = todayYmd.value;
+    return;
+  }
+  selectedDate.value = val > todayYmd.value ? todayYmd.value : val;
+};
+
+const toggleNotClockedOutFilter = async () => {
+  filterNotClockedOutOnly.value = !filterNotClockedOutOnly.value;
+  await loadAttendances();
+};
+
+const showPresentTodayOnly = async () => {
   filterNotClockedOutOnly.value = false;
-  if (filterIncompleteOnly.value) {
-    filterIncompleteOnly.value = false;
-    loadTodayAttendances();
+  if (selectedDate.value !== todayYmd.value) {
+    selectedDate.value = todayYmd.value;
+  } else {
+    await loadAttendances();
   }
 };
 
@@ -79,57 +135,32 @@ const closeAttendanceDetail = () => {
   selectedAttendance.value = null;
 };
 
-// Modal state
-const showApproveModalState = ref(false);
-const showRejectModalState = ref(false);
-const selectedLeaveRequest = ref(null);
-const processingAction = ref(false);
-
 const loadStatistics = async () => {
   try {
     const data = await attendanceStore.fetchAdminStatistics();
     statistics.value = {
+      date: data?.date || todayYmd.value,
       present_today: data?.present_today || 0,
-      present_change: data?.present_change || 0,
-      absent_today: data?.absent_today || 0,
-      absent_change: data?.absent_change || 0,
-      incomplete_checkouts: data?.incomplete_checkouts || 0,
       on_leave_today: data?.on_leave_today || 0,
-      remote_today: data?.remote_today || 0,
-      attendance_rate: data?.attendance_rate || 0,
-      rate_change: data?.rate_change || 0,
-      pending_requests: data?.pending_requests || 0,
+      not_clocked_out: data?.not_clocked_out || 0,
+      incomplete_checkouts: data?.incomplete_checkouts || 0,
     };
   } catch (error) {
     console.error("Error loading statistics:", error);
-    // Keep the default values from the initial ref
   }
 };
 
-const loadLeaveRequests = async () => {
-  loadingLeaveRequests.value = true;
-  try {
-    const limit = showAllLeaveRequests.value ? 50 : 5;
-    leaveRequests.value = await leaveRequestStore.fetchLatestLeaveRequests(limit);
-  } catch (error) {
-    console.error("Error loading leave requests:", error);
-  } finally {
-    loadingLeaveRequests.value = false;
-  }
-};
-
-const toggleAllLeaveRequests = async () => {
-  showAllLeaveRequests.value = !showAllLeaveRequests.value;
-  await loadLeaveRequests();
-};
-
-const loadTodayAttendances = async () => {
+const loadAttendances = async () => {
   loadingAttendances.value = true;
   try {
-    const limit = showAllAttendances.value ? 100 : 5;
-    todayAttendances.value = filterIncompleteOnly.value
-      ? await attendanceStore.fetchIncompleteCheckouts(showAllAttendances.value ? 100 : 20)
-      : await attendanceStore.fetchTodayAttendances(limit);
+    const limit = showAllAttendances.value ? 100 : 20;
+    attendances.value = await attendanceStore.fetchAttendancesByDate(
+      selectedDate.value,
+      {
+        limit,
+        notClockedOut: filterNotClockedOutOnly.value,
+      }
+    );
   } catch (error) {
     console.error("Error loading attendances:", error);
   } finally {
@@ -139,83 +170,25 @@ const loadTodayAttendances = async () => {
 
 const toggleAllAttendances = async () => {
   showAllAttendances.value = !showAllAttendances.value;
-  await loadTodayAttendances();
+  await loadAttendances();
 };
 
-const toggleIncompleteFilter = async () => {
-  filterIncompleteOnly.value = !filterIncompleteOnly.value;
-  await loadTodayAttendances();
-};
-
-const formatDate = (date) => (date ? formatDateShort(date) : "N/A");
 const formatTime = (time) => (time ? formatTimeUtil(time) : "N/A");
 
-// Use shared helpers
-
-const showApproveModal = (request) => {
-  selectedLeaveRequest.value = request;
-  showApproveModalState.value = true;
-};
-
-const showRejectModal = (request) => {
-  selectedLeaveRequest.value = request;
-  showRejectModalState.value = true;
-};
-
-const closeApproveModal = () => {
-  showApproveModalState.value = false;
-  selectedLeaveRequest.value = null;
-};
-
-const closeRejectModal = () => {
-  showRejectModalState.value = false;
-  selectedLeaveRequest.value = null;
-};
-
-const confirmApprove = async () => {
-  if (!selectedLeaveRequest.value) return;
-
-  processingAction.value = true;
-  try {
-    await leaveRequestStore.approveLeaveRequest(selectedLeaveRequest.value.id);
-
-    // Refresh data
-    await loadLeaveRequests();
-    await loadStatistics();
-
-    closeApproveModal();
-  } catch (error) {
-    console.error("Error approving leave request:", error);
-  } finally {
-    processingAction.value = false;
+watch(selectedDate, (newVal) => {
+  if (!newVal) {
+    selectedDate.value = todayYmd.value;
+    return;
   }
-};
-
-const confirmReject = async () => {
-  if (!selectedLeaveRequest.value) return;
-
-  processingAction.value = true;
-  try {
-    await leaveRequestStore.rejectLeaveRequest(selectedLeaveRequest.value.id);
-
-    // Refresh data
-    await loadLeaveRequests();
-    await loadStatistics();
-
-    closeRejectModal();
-  } catch (error) {
-    console.error("Error rejecting leave request:", error);
-  } finally {
-    processingAction.value = false;
+  if (newVal > todayYmd.value) {
+    selectedDate.value = todayYmd.value;
+    return;
   }
-};
+  loadAttendances();
+});
 
 onMounted(async () => {
-  await Promise.all([
-    loadStatistics(),
-    loadLeaveRequests(),
-    loadTodayAttendances(),
-  ]);
+  await Promise.all([loadStatistics(), loadAttendances()]);
 });
 </script>
 
@@ -297,30 +270,74 @@ onMounted(async () => {
 
     <!-- Content Grid -->
     <div class="grid grid-cols-1 gap-6">
-      <!-- Today's Attendance -->
-      <div class="bg-white border border-[#DCDEDD] rounded-[20px] p-6">
-        <div class="flex items-center justify-between mb-6">
+      <!-- Attendance List by Date -->
+      <div class="bg-white dark:bg-slate-900 border border-[#DCDEDD] dark:border-slate-700 rounded-[20px] p-5 sm:p-6">
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 mb-6">
           <div class="flex items-center gap-3">
             <div
-              class="w-12 h-12 bg-green-50 rounded-[12px] flex items-center justify-center"
+              class="w-12 h-12 bg-green-50 dark:bg-green-950/40 rounded-[12px] flex items-center justify-center shrink-0"
             >
-              <Users class="w-6 h-6 text-green-600" />
+              <Users class="w-6 h-6 text-green-600 dark:text-green-400" />
             </div>
             <div>
-              <h3 class="text-brand-dark text-lg font-bold">
-                Today's Attendance
+              <h3 class="text-brand-dark dark:text-slate-100 text-lg font-bold">
+                {{ listHeading }}
               </h3>
-              <p class="text-brand-light text-sm">Who's in the office today</p>
+              <p class="text-brand-light dark:text-slate-400 text-sm">
+                {{ listSubheading }}
+              </p>
             </div>
           </div>
-          <button
-            type="button"
-            @click="toggleAllAttendances"
-            :disabled="loadingAttendances"
-            class="btn-secondary text-brand-dark text-sm font-semibold border border-[#DCDEDD] rounded-[8px] hover:border-[#0C51D9] hover:border-2 hover:bg-gray-50 transition-all duration-300 px-3 py-2 cursor-pointer disabled:opacity-50"
-          >
-            {{ showAllAttendances ? "Show Less" : "View All" }}
-          </button>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <!-- Quick Date Buttons -->
+            <button
+              type="button"
+              @click="selectToday"
+              :class="
+                isSelectedToday
+                  ? 'bg-[#0C51D9] text-white border-[#0C51D9]'
+                  : 'bg-white dark:bg-slate-800 text-brand-dark dark:text-slate-200 border-[#DCDEDD] dark:border-slate-700 hover:border-[#0C51D9]'
+              "
+              class="text-xs sm:text-sm font-semibold border rounded-[8px] px-3 py-2 transition-colors cursor-pointer"
+            >
+              Today
+            </button>
+            <button
+              type="button"
+              @click="selectYesterday"
+              :class="
+                isSelectedYesterday
+                  ? 'bg-[#0C51D9] text-white border-[#0C51D9]'
+                  : 'bg-white dark:bg-slate-800 text-brand-dark dark:text-slate-200 border-[#DCDEDD] dark:border-slate-700 hover:border-[#0C51D9]'
+              "
+              class="text-xs sm:text-sm font-semibold border rounded-[8px] px-3 py-2 transition-colors cursor-pointer"
+            >
+              Yesterday
+            </button>
+
+            <!-- Native Date Picker (max today) -->
+            <div class="relative flex items-center">
+              <Calendar class="w-4 h-4 text-gray-400 dark:text-slate-400 absolute left-3 pointer-events-none" />
+              <input
+                type="date"
+                :value="selectedDate"
+                :max="todayYmd"
+                @change="handleDateInput"
+                aria-label="Filter attendance by date"
+                class="pl-9 pr-3 py-1.5 text-xs sm:text-sm font-medium rounded-[8px] border border-[#DCDEDD] dark:border-slate-700 bg-white dark:bg-slate-800 text-brand-dark dark:text-slate-100 focus:outline-none focus:border-[#0C51D9]"
+              />
+            </div>
+
+            <button
+              type="button"
+              @click="toggleAllAttendances"
+              :disabled="loadingAttendances"
+              class="btn-secondary text-brand-dark dark:text-slate-200 text-xs sm:text-sm font-semibold border border-[#DCDEDD] dark:border-slate-700 rounded-[8px] hover:border-[#0C51D9] hover:bg-gray-50 dark:hover:bg-slate-800 transition-all duration-300 px-3 py-2 cursor-pointer disabled:opacity-50"
+            >
+              {{ showAllAttendances ? "Show Less" : "View All" }}
+            </button>
+          </div>
         </div>
 
         <div v-if="loadingAttendances" class="text-center py-12">
@@ -348,34 +365,45 @@ onMounted(async () => {
               "
               class="w-12 h-12 rounded-full object-cover"
             />
-            <div class="flex-1">
-              <div class="flex items-center gap-2 mb-1">
-                <h4 class="text-brand-dark text-sm font-semibold">
+            <div class="flex-1 min-w-0">
+              <div class="flex flex-wrap items-center gap-2 mb-1">
+                <h4 class="text-brand-dark dark:text-slate-100 text-sm font-semibold truncate">
                   {{ attendance.employee?.user?.name }}
                 </h4>
+                <span
+                  v-if="attendance.is_overnight_open_session"
+                  class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-200"
+                >
+                  Overnight ({{ formatHeadingDate(attendance.date) }})
+                </span>
               </div>
-              <p class="text-brand-light text-sm">
+              <p class="text-brand-light dark:text-slate-400 text-sm">
                 {{ attendance.employee?.jobInformation?.job_title }}
               </p>
-              <p v-if="FEATURES.teams" class="text-brand-light text-sm">
+              <p v-if="FEATURES.teams" class="text-brand-light dark:text-slate-400 text-sm">
                 Team
                 {{ attendance.employee?.jobInformation?.team?.name || "N/A" }}
               </p>
             </div>
             <div class="flex items-center gap-3 shrink-0">
               <span
-                class="px-2 py-1 bg-green-100 text-green-700 rounded-md text-xs font-semibold"
+                class="px-2 py-1 bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-300 rounded-md text-xs font-semibold"
               >
                 Present
               </span>
               <div class="text-right">
                 <div
-                  class="flex items-center gap-1 text-brand-dark text-sm font-medium"
+                  class="flex items-center gap-1 text-brand-dark dark:text-slate-100 text-sm font-medium"
                 >
-                  <Clock class="w-4 h-4 text-gray-500" />
+                  <Clock class="w-4 h-4 text-gray-500 dark:text-slate-400" />
                   {{ formatTime(attendance.check_in) }}
+                  <span v-if="attendance.check_out" class="text-xs text-gray-500 dark:text-slate-400">
+                    – {{ formatTime(attendance.check_out) }}
+                  </span>
                 </div>
-                <p class="text-brand-light text-xs">Check-in time</p>
+                <p class="text-brand-light dark:text-slate-400 text-xs">
+                  {{ attendance.check_out ? "In – Out" : "Check-in time" }}
+                </p>
               </div>
               <button
                 type="button"
@@ -393,8 +421,8 @@ onMounted(async () => {
           <EmptyState
             v-if="!loadingAttendances && displayedAttendances.length === 0"
             :icon="Users"
-            :title="filterNotClockedOutOnly ? 'Everyone has clocked out' : 'No attendance records yet'"
-            :description="filterNotClockedOutOnly ? 'All employees who clocked in today have already clocked out.' : 'Attendance check-ins will appear here as employees clock in.'"
+            :title="filterNotClockedOutOnly ? 'Everyone has clocked out' : 'No attendance records on this date'"
+            :description="filterNotClockedOutOnly ? 'All employees who clocked in on this date have already clocked out.' : 'No employees recorded attendance on this date.'"
             compact
           />
         </div>
